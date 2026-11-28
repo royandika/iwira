@@ -1,0 +1,49 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Riwayat Review Editor{% endblock %}
+
+{% block breadcrumbs %}
+  {% include "dashboard/partials/breadcrumbs.html" %}
+{% endblock %}
+
+{% block content %}
+
+  <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+    <div class="mb-5">
+      <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">Catatan Review Editorial Anda</h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400">Rekap rekomendasi dan catatan yang telah dikirimkan pada naskah yang ditugaskan.</p>
+    </div>
+
+    <div class="divide-y divide-gray-200 dark:divide-gray-800">
+      {% for rev in reviews %}
+        <div class="py-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="me-2 text-xs font-semibold text-gray-500 dark:text-gray-400">{{ rev.submission.submission_code }}</span>
+              <a href="{% url 'dashboard:editor_submission_detail' rev.submission.pk %}" class="text-sm font-semibold text-gray-800 hover:text-brand-600 dark:text-white/90">
+                {{ rev.submission.title }}
+              </a>
+              {% if rev.manuscript_version %}
+                <span class="ms-2 text-xs text-gray-400">(v{{ rev.manuscript_version.version_number }})</span>
+              {% endif %}
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="inline-flex rounded-lg bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-600 dark:bg-green-500/15 dark:text-green-400">
+                {{ rev.get_decision_display }}
+              </span>
+              <span class="text-xs text-gray-400">{{ rev.created_at|date:"d M Y H:i" }}</span>
+            </div>
+          </div>
+          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">{{ rev.review_note }}</p>
+          {% if rev.internal_note %}
+            <div class="mt-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+              <strong>Catatan Internal Redaksi:</strong> {{ rev.internal_note }}
+            </div>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada review yang Anda kirimkan.</p>
+      {% endfor %}
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,15 @@
+Halo {{ recipient.display_name }},
+
+{{ headline }}
+{% if submission %}
+Naskah: [{{ submission.submission_code }}] {{ submission.title }}
+Status Saat Ini: {{ submission.get_current_status_display }}
+{% endif %}
+{{ body_text }}
+{% if action_url %}
+Silakan buka portal dashboard untuk menindaklanjuti:
+{{ action_url }}
+{% endif %}
+
+Terima kasih,
+Tim Redaksi Penerbit Iwira

@@ -1,0 +1,50 @@
+# Decap CMS Configuration for Penerbit Iwira (PT Iwira Media Solusi)
+
+# Local backend for local development mode (runs with 'npm run cms' or 'npx decap-server')
+local_backend: true
+
+backend:
+  name: git-gateway
+  branch: main # Ganti dengan branch utama git Anda (main/master)
+
+# Media upload paths
+media_folder: "public/images/uploads"
+public_folder: "/images/uploads"
+
+# Display settings
+site_url: "https://iwiramedia.com"
+display_url: "https://iwiramedia.com"
+logo_url: "/images/favicon.png"
+
+# Slug configuration
+slug:
+  encoding: "ascii"
+  clean_accents: true
+  sanitize_replacement: "-"
+
+collections:
+  # 1. Koleksi Artikel Blog / Ruang Literasi
+  - name: "blog"
+    label: "Artikel & Ruang Literasi"
+    label_singular: "Artikel"
+    folder: "src/content/blog"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    fields:
+      - { label: "Judul Artikel", name: "title", widget: "string" }
+      - { label: "Deskripsi Singkat / Ringkasan", name: "description", widget: "string" }
+      - { label: "Penulis", name: "author", widget: "string", default: "Tim Redaksi Iwira" }
+      - { label: "Foto Profil Penulis", name: "authorImage", widget: "image", required: false, default: "@/images/blog/jacob.avif" }
+      - { label: "Alt Foto Penulis", name: "authorImageAlt", widget: "string", default: "Foto Penulis" }
+      - { label: "Tanggal Publikasi", name: "pubDate", widget: "datetime", format: "YYYY-MM-DD", dateFormat: "YYYY-MM-DD", timeFormat: false }
+      - { label: "Gambar Sampul Utama", name: "cardImage", widget: "image", default: "@/images/blog/post-1.avif" }
+      - { label: "Alt Gambar Sampul", name: "cardImageAlt", widget: "string", default: "Sampul Artikel" }
+      - { label: "Estimasi Waktu Baca (Menit)", name: "readTime", widget: "number", value_type: "int", default: 5 }
+      - { label: "Kategori / Tags", name: "tags", widget: "list", default: ["literasi", "buku ajar", "isbn"] }
+      - label: "Paragraf Konten"
+        name: "contents"
+        widget: "list"
+        summary: "{{fields.content}}"
+        field: { label: "Paragraf", name: "content", widget: "text" }
+
+

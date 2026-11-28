@@ -1,0 +1,11 @@
+Halo {{ user.display_name }},
+
+Terima kasih telah mendaftar sebagai Penulis di Portal Penerbit Iwira (PT Iwira Media Solusi).
+
+Silakan aktifkan akun Anda dengan membuka tautan verifikasi berikut (berlaku selama {{ expiry_hours }} jam):
+{{ verify_url }}
+
+Jika Anda tidak merasa melakukan pendaftaran ini, Anda dapat mengabaikan email ini.
+
+Salam literasi,
+Tim Redaksi Penerbit Iwira

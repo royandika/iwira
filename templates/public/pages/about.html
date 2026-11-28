@@ -1,0 +1,92 @@
+{% extends 'public/base.html' %}
+{% load static %}
+
+{% block content %}
+<section class="mx-auto max-w-3xl px-4 pt-6 pb-12 sm:px-6 lg:px-8 lg:pt-10">
+  <div class="max-w-2xl lg:max-w-3xl">
+    <h1 class="mb-3 text-2xl font-bold tracking-tight text-neutral-800 md:text-3xl lg:text-4xl dark:text-neutral-100">
+      {{ page.title }}
+    </h1>
+    <p class="mb-8 text-lg leading-relaxed text-pretty text-neutral-600 sm:text-xl dark:text-neutral-300">
+      {{ page.lead }}
+    </p>
+
+    <div class="mb-8 space-y-6 md:space-y-8">
+      <div class="space-y-4">
+        {% for paragraph in page.intro_paragraphs %}
+        <p class="text-base leading-relaxed text-pretty text-neutral-700 sm:text-lg dark:text-neutral-300">
+          {{ paragraph }}
+        </p>
+        {% endfor %}
+      </div>
+
+      <div class="space-y-4 pt-2">
+        <h2 class="text-xl font-bold tracking-tight text-neutral-800 sm:text-2xl dark:text-neutral-100">
+          Visi &amp; Misi Perusahaan
+        </h2>
+        <div class="rounded-xl border-l-4 border-yellow-500 bg-neutral-100/70 p-5 dark:bg-neutral-800/60">
+          <p class="text-xs font-bold tracking-wider text-yellow-700 uppercase dark:text-yellow-400">Visi Kami</p>
+          <p class="mt-1.5 text-base leading-relaxed text-neutral-800 italic sm:text-lg dark:text-neutral-200">
+            {{ page.vision }}
+          </p>
+        </div>
+        <div class="space-y-2.5 pt-2">
+          <p class="text-xs font-bold tracking-wider text-neutral-500 uppercase dark:text-neutral-400">Misi Strategis:</p>
+          <ul class="space-y-2.5 text-sm text-neutral-700 sm:text-base dark:text-neutral-300">
+            {% for mission in page.missions %}
+            <li class="flex items-start gap-x-3">
+              <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-yellow-400/20 text-xs font-bold text-yellow-800 dark:bg-yellow-400/10 dark:text-yellow-400">{{ forloop.counter }}</span>
+              <span>{{ mission }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+
+      <div class="space-y-4 pt-2">
+        <h2 class="text-xl font-bold tracking-tight text-neutral-800 sm:text-2xl dark:text-neutral-100">
+          Legalitas &amp; Kepatuhan Hukum Korporasi
+        </h2>
+        <p class="text-sm leading-relaxed text-neutral-600 sm:text-base dark:text-neutral-300">
+          {{ page.legal_intro }}
+        </p>
+        <div class="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs dark:border-neutral-800 dark:bg-neutral-800/80">
+          <dl class="divide-y divide-neutral-200 dark:divide-neutral-700/60">
+            {% for label, value in page.legal_items %}
+            <div class="grid grid-cols-1 px-4 py-3 sm:grid-cols-3 sm:gap-4 {% cycle 'bg-neutral-50/50 dark:bg-neutral-900/30' 'bg-white dark:bg-neutral-800/50' %}">
+              <dt class="text-xs font-semibold tracking-wide text-neutral-500 uppercase dark:text-neutral-400">{{ label }}</dt>
+              <dd class="mt-1 text-sm font-medium text-neutral-800 sm:col-span-2 sm:mt-0 dark:text-neutral-200">{{ value }}</dd>
+            </div>
+            {% endfor %}
+          </dl>
+        </div>
+      </div>
+
+      <div class="space-y-4 pt-2">
+        <h2 class="text-xl font-bold tracking-tight text-neutral-800 sm:text-2xl dark:text-neutral-100">
+          Nilai-Nilai Fundamental (Core Values)
+        </h2>
+        <p class="text-sm leading-relaxed text-neutral-600 sm:text-base dark:text-neutral-300">
+          {{ page.core_values_intro }}
+        </p>
+        <div class="grid gap-4 sm:grid-cols-2">
+          {% for val_title, val_desc in page.core_values %}
+          <div class="rounded-xl border border-neutral-200/90 bg-white p-5 shadow-xs dark:border-neutral-700/70 dark:bg-neutral-800/60">
+            <h3 class="text-base font-bold text-neutral-800 dark:text-neutral-100">{{ val_title }}</h3>
+            <p class="mt-2 text-xs leading-relaxed text-neutral-600 sm:text-sm dark:text-neutral-300">{{ val_desc }}</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-yellow-500/20 bg-yellow-500/5 p-5 text-neutral-700 dark:bg-yellow-400/5 dark:text-neutral-300">
+        <p class="text-sm leading-relaxed sm:text-base">
+          <strong class="font-semibold text-neutral-900 dark:text-neutral-100">{{ page.partnership_title }}</strong> {{ page.partnership_text }}
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% include 'public/partials/related_links.html' %}
+{% endblock %}

@@ -1,0 +1,9 @@
+{% if messages %}
+<div class="mx-auto mt-6 max-w-[85rem] px-4 sm:px-6 lg:px-8 2xl:max-w-full space-y-3">
+  {% for message in messages %}
+  <div class="rounded-xl border px-4 py-3 text-sm font-medium {% if 'success' in message.tags %}border-green-300 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-900/30 dark:text-green-200{% elif 'error' in message.tags %}border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-900/30 dark:text-red-200{% else %}border-yellow-300 bg-yellow-50 text-neutral-800 dark:border-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-200{% endif %}" role="alert">
+    {{ message }}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

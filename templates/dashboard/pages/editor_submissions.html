@@ -1,0 +1,67 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}Naskah Ditugaskan{% endblock %}
+
+{% block breadcrumbs %}
+  {% include "dashboard/partials/breadcrumbs.html" %}
+{% endblock %}
+
+{% block content %}
+
+  <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+    <div class="mb-5">
+      <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">Naskah yang Ditugaskan kepada Anda</h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400">Konfirmasi penugasan, unduh berkas naskah secara aman, dan kirimkan hasil telaah editorial.</p>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
+        <thead>
+          <tr class="text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+            <th class="py-3 pe-4">Kode</th>
+            <th class="py-3 pe-4">Judul Naskah</th>
+            <th class="py-3 pe-4">Penulis</th>
+            <th class="py-3 pe-4">Versi</th>
+            <th class="py-3 pe-4">Status</th>
+            <th class="py-3 text-end">Aksi</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+          {% for sub in submissions %}
+            <tr>
+              <td class="py-3.5 pe-4 text-xs font-semibold text-gray-700 dark:text-gray-300">
+                {{ sub.submission_code }}
+              </td>
+              <td class="py-3.5 pe-4">
+                <p class="text-sm font-medium text-gray-800 dark:text-white/90">{{ sub.title }}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ sub.category }}</p>
+              </td>
+              <td class="py-3.5 pe-4 text-sm text-gray-700 dark:text-gray-300">
+                {{ sub.author.display_name }}
+              </td>
+              <td class="py-3.5 pe-4 text-xs text-gray-600 dark:text-gray-400">
+                {{ sub.versions.count }} berkas
+              </td>
+              <td class="py-3.5 pe-4 text-sm">
+                <span class="inline-flex rounded-lg bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
+                  {{ sub.get_current_status_display }}
+                </span>
+              </td>
+              <td class="py-3.5 text-end">
+                <a href="{% url 'dashboard:editor_submission_detail' sub.pk %}" class="inline-flex items-center rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-600">
+                  Buka Telaah
+                </a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                Belum ada naskah yang ditugaskan kepada Anda saat ini.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

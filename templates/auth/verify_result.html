@@ -1,0 +1,67 @@
+{% extends 'dashboard/auth_base.html' %}
+{% load static %}
+
+{% block title %}Status Verifikasi Email | Portal Penerbit Iwira{% endblock %}
+
+{% block content %}
+<div class="flex w-full flex-1 flex-col lg:w-1/2">
+  <div class="mx-auto mb-5 w-full max-w-md sm:pt-10">
+    <a href="{% url 'public:home' %}" class="inline-flex items-center text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300">
+      <svg class="stroke-current rtl:rotate-180" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M12.7083 5L7.5 10.2083L12.7083 15.4167" stroke="" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      Kembali ke Beranda
+    </a>
+  </div>
+
+  <div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center pb-10">
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-xs dark:border-gray-800 dark:bg-white/3">
+      {% if status_state == 'success' or status_state == 'already' %}
+        <div class="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-green-50 text-green-600 dark:bg-green-500/15 dark:text-green-400">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <h1 class="mb-2 text-title-sm font-semibold text-gray-800 dark:text-white/90">
+          {% if status_state == 'already' %}Email Sudah Terverifikasi{% else %}Email Berhasil Diverifikasi{% endif %}
+        </h1>
+        <p class="text-sm leading-relaxed text-gray-600 dark:text-gray-400">
+          Akun <strong class="text-gray-800 dark:text-white/90">{{ verified_user.email }}</strong> telah aktif dan siap digunakan untuk masuk ke Dashboard Penulis.
+        </p>
+        <div class="mt-6">
+          <a href="{% url 'auth:login' %}" class="flex w-full items-center justify-center rounded-lg bg-brand-500 px-4 py-3 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">
+            Masuk Sekarang
+          </a>
+        </div>
+      {% else %}
+        <div class="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+        </div>
+        <h1 class="mb-2 text-title-sm font-semibold text-gray-800 dark:text-white/90">
+          {% if status_state == 'expired' %}Tautan Verifikasi Kedaluwarsa{% else %}Tautan Verifikasi Tidak Valid{% endif %}
+        </h1>
+        <p class="text-sm leading-relaxed text-gray-600 dark:text-gray-400">
+          {{ error_message }}
+        </p>
+        <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+          <a href="{% url 'auth:resend_verification' %}" class="flex flex-1 items-center justify-center rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">
+            Kirim Ulang Verifikasi
+          </a>
+          <a href="{% url 'auth:login' %}" class="flex flex-1 items-center justify-center rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
+            Ke Halaman Masuk
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="relative hidden h-full w-full items-center justify-center bg-brand-950 lg:grid lg:w-1/2 dark:bg-white/5">
+  <div class="z-1 flex h-full items-center justify-center">
+    <div class="absolute top-0 right-0 -z-1 w-full max-w-62.5 xl:max-w-112.5"><img src="{% static 'dashboard/images/shape/grid-01.svg' %}" alt="grid" /></div>
+    <div class="absolute bottom-0 left-0 -z-1 w-full max-w-62.5 rotate-180 xl:max-w-112.5"><img src="{% static 'dashboard/images/shape/grid-01.svg' %}" alt="grid" /></div>
+    <div class="flex max-w-xs flex-col items-center">
+      <a href="{% url 'public:home' %}" class="mb-4 block"><img width="231" height="48" src="{% static 'dashboard/images/logo/auth-logo.svg' %}" alt="Penerbit Iwira" /></a>
+      <p class="text-center text-gray-400 dark:text-white/60">Verifikasi Keamanan Akun — PT Iwira Media Solusi</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

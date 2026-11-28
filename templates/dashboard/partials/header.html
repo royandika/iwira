@@ -1,0 +1,194 @@
+{% load static %}
+<header
+  x-data="{ isApplicationMenuOpen: false }"
+  @keydown.window="(e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $refs.searchInput?.focus(); } }"
+  class="sticky top-0 z-50 flex w-full shrink-0 border-gray-200 bg-white xl:border-b dark:border-gray-800 dark:bg-gray-900"
+>
+  <div class="flex grow flex-col items-center justify-between xl:flex-row xl:px-6">
+    <div class="flex w-full items-center justify-between gap-2 border-b border-gray-200 px-3 py-3 sm:gap-4 xl:justify-normal xl:border-b-0 xl:px-0 xl:py-4 dark:border-gray-800">
+      <button
+        type="button"
+        @click.stop="sidebarToggle = !sidebarToggle"
+        aria-label="Toggle Sidebar"
+        class="group/button relative inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-gray-300 bg-transparent text-gray-500 shadow-theme-xs transition-all select-none hover:bg-gray-50 hover:text-gray-800 focus-visible:ring-3 focus-visible:ring-gray-300/50 focus-visible:outline-hidden active:translate-y-px lg:size-11 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700/50 dark:hover:text-white"
+      >
+        <svg x-show="sidebarToggle && window.innerWidth < 1280" class="size-6" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+        <svg x-show="!sidebarToggle || window.innerWidth >= 1280" class="size-auto! rtl:-scale-x-100" width="16" height="12" viewBox="0 0 16 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M0.583252 1C0.583252 0.585788 0.919038 0.25 1.33325 0.25H14.6666C15.0808 0.25 15.4166 0.585786 15.4166 1C15.4166 1.41421 15.0808 1.75 14.6666 1.75L1.33325 1.75C0.919038 1.75 0.583252 1.41422 0.583252 1ZM0.583252 11C0.583252 10.5858 0.919038 10.25 1.33325 10.25L14.6666 10.25C15.0808 10.25 15.4166 10.5858 15.4166 11C15.4166 11.4142 15.0808 11.75 14.6666 11.75L1.33325 11.75C0.919038 11.75 0.583252 11.4142 0.583252 11ZM1.33325 5.25C0.919038 5.25 0.583252 5.58579 0.583252 6C0.583252 6.41421 0.919038 6.75 1.33325 6.75L7.99992 6.75C8.41413 6.75 8.74992 6.41421 8.74992 6C8.74992 5.58579 8.41413 5.25 7.99992 5.25L1.33325 5.25Z" fill="currentColor" />
+        </svg>
+      </button>
+
+      <a href="{% url 'dashboard:index' %}" class="xl:hidden">
+        <img class="h-8 w-38.5 dark:hidden" src="{% static 'dashboard/images/logo/logo.svg' %}" alt="Logo" />
+        <img class="hidden h-8 w-38.5 dark:block" src="{% static 'dashboard/images/logo/logo-dark.svg' %}" alt="Logo" />
+      </a>
+
+      <button
+        type="button"
+        @click="isApplicationMenuOpen = !isApplicationMenuOpen"
+        aria-label="Toggle application menu"
+        class="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] border-none bg-transparent text-gray-700 transition-all select-none hover:bg-gray-50 hover:text-gray-800 focus-visible:ring-3 focus-visible:ring-gray-300/50 focus-visible:outline-hidden xl:hidden dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-700/50 dark:hover:text-white"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" />
+        </svg>
+      </button>
+
+      <div class="hidden xl:block">
+        <form @submit.prevent>
+          <div class="xl:w-107.5">
+            <div data-slot="input-group" role="group" class="group/input-group relative flex h-11 w-full min-w-0 items-center rounded-[10px] border border-gray-200 bg-transparent shadow-theme-xs outline-hidden transition-colors has-[[data-slot=input-group-control]:focus]:border-brand-300 has-[[data-slot=input-group-control]:focus]:ring-3 has-[[data-slot=input-group-control]:focus]:ring-brand-500/20 dark:border-gray-800 dark:bg-white/3 dark:has-[[data-slot=input-group-control]:focus]:border-brand-500/40">
+              <div role="group" data-slot="input-group-addon" class="flex h-auto cursor-text items-center justify-center gap-2 py-1.5 ps-3.5 text-sm font-medium text-gray-500 select-none dark:text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" class="size-5 text-gray-500 dark:text-gray-400">
+                  <path d="M14.382 14.383l3.325 3.326m-1.249-8.334a7.082 7.082 0 01-7.083 7.081 7.082 7.082 0 110-14.163 7.082 7.082 0 017.083 7.082z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <input
+                x-ref="searchInput"
+                data-slot="input-group-control"
+                type="text"
+                placeholder="Cari menu, naskah, atau buku..."
+                class="h-full flex-1 rounded-none border-0 bg-transparent px-2 text-sm text-gray-800 shadow-none ring-0 outline-hidden placeholder:text-gray-400 focus:border-transparent focus:ring-0 focus:outline-hidden dark:text-white/90 dark:placeholder:text-white/30"
+              />
+              <div role="group" data-slot="input-group-addon" class="flex h-auto cursor-text items-center justify-center gap-2 py-1.5 pe-3.5 text-sm font-medium text-gray-500 select-none dark:text-gray-400">
+                <span @click="$refs.searchInput.focus()" class="inline-flex h-5.5 w-fit shrink-0 cursor-pointer items-center justify-center gap-0.5 rounded-lg border border-gray-200 bg-gray-50 px-1.75 py-[4.5px] text-xs font-medium tracking-[-0.2px] whitespace-nowrap text-gray-500 select-none dark:border-gray-800 dark:bg-white/3 dark:text-gray-400">
+                  <span>⌘</span><span>K</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="w-full items-center justify-between gap-4 px-5 py-4 shadow-theme-md xl:flex xl:justify-end xl:px-0 xl:shadow-none" :class="isApplicationMenuOpen ? 'flex' : 'hidden'">
+      <div class="flex items-center gap-2 2xsm:gap-3">
+        <button
+          type="button"
+          @click.prevent="darkMode = !darkMode; document.documentElement.classList.toggle('dark', darkMode); localStorage.setItem('darkMode', JSON.stringify(darkMode))"
+          class="relative inline-flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-gray-300 bg-transparent text-gray-700 shadow-theme-xs transition-all select-none hover:bg-gray-50 hover:text-gray-800 focus-visible:ring-3 focus-visible:ring-gray-300/50 focus-visible:outline-hidden active:translate-y-px dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700/50 dark:hover:text-white"
+          aria-label="Toggle theme"
+        >
+          <svg x-cloak x-show="darkMode" class="size-auto!" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.5" />
+            <path d="M12 2v2m0 16v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M2 12h2m16 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+          <svg x-cloak x-show="!darkMode" class="size-auto!" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M6.247 6.668a6.668 6.668 0 0011.207 4.885A7.708 7.708 0 118.03 2.129a6.645 6.645 0 00-1.783 4.54z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+
+        <!-- Notification Area -->
+        <div class="relative" x-data="dropdown({ placement: 'bottom-end', offset: 8, notifying: {{ dashboard_unread_count|default:0 }} > 0 })" @click.outside="open = false" @keydown.escape.window="open = false">
+          <button
+            x-ref="trigger"
+            type="button"
+            @click="toggle(); if (open) notifying = false"
+            class="relative inline-flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-gray-300 bg-transparent text-gray-700 shadow-theme-xs transition-all select-none hover:bg-gray-50 hover:text-gray-800 focus-visible:ring-3 focus-visible:ring-gray-300/50 focus-visible:outline-hidden active:translate-y-px dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700/50 dark:hover:text-white"
+            aria-label="Toggle notifications"
+          >
+            <span class="absolute inset-e-0 -top-0.5 z-10 h-2 w-2 translate-x-1/2 rounded-full bg-orange-400 rtl:-inset-e-1.5" :class="!notifying ? 'hidden' : 'flex'">
+              <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-75"></span>
+            </span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" class="size-auto!">
+              <path d="M9.861 1.876v1.25m0 0a5.625 5.625 0 015.625 5.625v6.041H4.236V8.751a5.625 5.625 0 015.625-5.625zm-1.25 14.166h2.5m-7.917-2.5h13.334" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          <div x-ref="dropdown" x-cloak x-show="open" x-transition:enter="animate-in fade-in-0 zoom-in-95 duration-100" x-transition:leave="animate-out fade-out-0 zoom-out-95 fill-mode-forwards duration-75" class="fixed z-50 flex w-87.5 max-w-[calc(100vw-1rem)] flex-col gap-1 overflow-hidden rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg outline-none sm:w-90.25 dark:border-gray-800 dark:bg-[#1E2635]">
+            <div class="flex items-center justify-between pb-3">
+              <div class="flex items-center gap-2">
+                <h5 class="text-title-sm font-semibold text-gray-800 dark:text-gray-200">Notifikasi</h5>
+                {% if dashboard_unread_count %}
+                  <span class="inline-flex rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">{{ dashboard_unread_count }}</span>
+                {% endif %}
+              </div>
+              <button type="button" @click="open = false" class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border-none bg-transparent text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700/50" aria-label="Close notifications">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-5"><path d="M18 6L6 18M6 6l12 12" /></svg>
+              </button>
+            </div>
+            <div class="-mx-3 my-0 h-px bg-gray-100 dark:bg-gray-700"></div>
+            <div class="flex custom-scrollbar max-h-72 flex-col overflow-y-auto pe-2">
+              {% for notif in dashboard_notifications %}
+              <a href="{{ notif.url }}" class="group/dropdown-menu-item flex items-start gap-3 rounded-lg p-3 hover:bg-gray-100 dark:hover:bg-white/5 {% if not notif.is_read %}bg-brand-50/40 dark:bg-brand-500/5{% endif %}">
+                <span class="mt-1.5 size-2.5 shrink-0 rounded-full {% if notif.is_read %}bg-gray-300 dark:bg-gray-600{% elif notif.tone == 'warning' %}bg-amber-500{% elif notif.tone == 'success' %}bg-green-500{% else %}bg-brand-500{% endif %}"></span>
+                <span class="block flex-1 text-start">
+                  <span class="mb-0.5 block text-sm font-medium text-gray-800 dark:text-white/90">{{ notif.title }}</span>
+                  <span class="text-xs text-gray-500 dark:text-gray-400">{{ notif.subtitle }}</span>
+                </span>
+              </a>
+              {% empty %}
+              <p class="p-4 text-center text-xs text-gray-500 dark:text-gray-400">Tidak ada notifikasi saat ini.</p>
+              {% endfor %}
+            </div>
+            <div class="-mx-3 mt-1 border-t border-gray-100 px-3 pt-2.5 dark:border-gray-700">
+              <a href="{% url 'dashboard:notifications' %}" class="block rounded-lg py-1.5 text-center text-xs font-semibold text-brand-600 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/10">
+                Lihat Semua Notifikasi
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- User Menu Dropdown -->
+      <div class="relative" x-data="dropdown({ placement: 'bottom-end', offset: 8 })" @click.outside="open = false" @keydown.escape.window="open = false">
+        <button
+          type="button"
+          x-ref="trigger"
+          @click="toggle()"
+          class="dropdown-toggle flex items-center text-gray-700 dark:text-gray-400"
+        >
+          <span class="me-3 h-11 w-11 overflow-hidden rounded-lg">
+            {% if request.user.avatar %}
+              <img src="{{ request.user.avatar.url }}" alt="{{ request.user.display_name }}" class="size-11 object-cover" />
+            {% else %}
+              <img src="{% static 'dashboard/images/user/owner.png' %}" alt="{{ request.user.display_name }}" class="size-11 object-cover" />
+            {% endif %}
+          </span>
+          <span class="me-1 text-start">
+            <span class="block text-sm font-medium text-gray-800 dark:text-white/90">{{ request.user.display_name }}</span>
+            <span class="block text-[11px] font-medium text-gray-500 dark:text-gray-400">{{ request.user.get_role_display }}</span>
+          </span>
+          <svg class="size-5 text-gray-500 transition-transform duration-200 dark:text-gray-400" :class="open ? 'rotate-180' : 'rotate-0'" width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M4.792 7.396L10 12.604l5.208-5.208" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+
+        <div x-cloak x-show="open" x-ref="menu" x-transition:enter="animate-in fade-in-0 zoom-in-95 duration-100" x-transition:leave="animate-out fade-out-0 zoom-out-95 fill-mode-forwards duration-75" class="fixed z-50 flex w-65 flex-col gap-1 rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg outline-none dark:border-gray-800 dark:bg-[#1E2635]">
+          <div class="px-3 py-2">
+            <span class="block text-sm font-medium text-gray-700 dark:text-gray-200">
+              {{ request.user.display_name }}
+            </span>
+            <span class="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
+              {{ request.user.email }}
+            </span>
+            <span class="mt-1.5 inline-flex rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
+              {{ request.user.get_role_display }}
+            </span>
+          </div>
+          <div class="-mx-3 my-1.5 h-px bg-gray-100 dark:bg-gray-700"></div>
+          <a href="{% url 'dashboard:profile' %}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5">
+            Profil Pengguna
+          </a>
+          <a href="{% url 'auth:password_change' %}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5">
+            Ubah Password
+          </a>
+          {% if request.user.role == 'ADMIN' or request.user.is_superuser %}
+          <a href="{% url 'dashboard:settings' %}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5">
+            System Settings
+          </a>
+          {% endif %}
+          <div class="-mx-3 my-1.5 h-px bg-gray-100 dark:bg-gray-700"></div>
+          <form method="post" action="{% url 'auth:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-start text-sm font-medium text-red-500 hover:bg-red-50 hover:text-red-600 dark:text-red-400 dark:hover:bg-red-500/10">
+              Keluar
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>

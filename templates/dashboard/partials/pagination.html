@@ -1,0 +1,18 @@
+{% if page_obj and page_obj.has_other_pages %}
+<div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-5 py-4 dark:border-gray-800">
+  <p class="text-xs text-gray-500 dark:text-gray-400">
+    Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}
+  </p>
+  <div class="flex items-center gap-1.5">
+    {% if page_obj.has_previous %}
+      <a href="?page={{ page_obj.previous_page_number }}" class="inline-flex h-9 items-center justify-center rounded-lg border border-gray-200 px-3 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Sebelumnya</a>
+    {% endif %}
+    {% for num in page_obj.paginator.page_range %}
+      <a href="?page={{ num }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-xs font-medium {% if page_obj.number == num %}bg-brand-500 text-white{% else %}border border-gray-200 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800{% endif %}">{{ num }}</a>
+    {% endfor %}
+    {% if page_obj.has_next %}
+      <a href="?page={{ page_obj.next_page_number }}" class="inline-flex h-9 items-center justify-center rounded-lg border border-gray-200 px-3 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Berikutnya</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}

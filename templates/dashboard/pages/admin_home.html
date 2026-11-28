@@ -1,0 +1,127 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Dashboard Admin | Portal Penerbit Iwira{% endblock %}
+
+{% block breadcrumbs %}
+  {% include 'dashboard/partials/breadcrumbs.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800 dark:bg-white/3">
+  <div>
+    <span class="inline-flex rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
+      {{ dashboard_role_badge }}
+    </span>
+    <h1 class="mt-2 text-xl font-semibold text-gray-800 dark:text-white/90">
+      Selamat datang, {{ request.user.display_name }}
+    </h1>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+      {{ dashboard_role_subtitle }}
+    </p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a href="{% url 'dashboard:users' %}" class="inline-flex items-center justify-center rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600">
+      Kelola Users
+    </a>
+    <a href="{% url 'dashboard:settings' %}" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
+      System Settings
+    </a>
+  </div>
+</div>
+
+<div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 md:gap-6">
+  <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3">
+    <span class="text-sm text-gray-500 dark:text-gray-400">Total Akun Pengguna</span>
+    <div class="mt-3 flex items-end justify-between">
+      <h4 class="text-title-sm font-bold text-gray-800 dark:text-white/90">{{ total_users }}</h4>
+      <span class="inline-flex rounded-lg bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-600 dark:bg-green-500/15 dark:text-green-500">{{ active_users_count }} Aktif</span>
+    </div>
+  </div>
+  <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3">
+    <span class="text-sm text-gray-500 dark:text-gray-400">Distribusi Peran</span>
+    <div class="mt-3 flex flex-wrap gap-2 text-xs text-gray-600 dark:text-gray-300">
+      <span class="rounded bg-gray-100 px-2 py-0.5 dark:bg-gray-800">Admin: {{ role_counts.admin }}</span>
+      <span class="rounded bg-gray-100 px-2 py-0.5 dark:bg-gray-800">Publisher: {{ role_counts.publisher }}</span>
+      <span class="rounded bg-gray-100 px-2 py-0.5 dark:bg-gray-800">Editor: {{ role_counts.editor }}</span>
+      <span class="rounded bg-gray-100 px-2 py-0.5 dark:bg-gray-800">Author: {{ role_counts.author }}</span>
+    </div>
+  </div>
+  <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3">
+    <span class="text-sm text-gray-500 dark:text-gray-400">Total Pengajuan Naskah</span>
+    <div class="mt-3 flex items-end justify-between">
+      <h4 class="text-title-sm font-bold text-gray-800 dark:text-white/90">{{ total_submissions }}</h4>
+      <span class="inline-flex rounded-lg bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">Sistem Naskah</span>
+    </div>
+  </div>
+  <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3">
+    <span class="text-sm text-gray-500 dark:text-gray-400">Pesan Kontak Publik</span>
+    <div class="mt-3 flex items-end justify-between">
+      <h4 class="text-title-sm font-bold text-gray-800 dark:text-white/90">{{ total_contacts }}</h4>
+      <span class="inline-flex rounded-lg bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-600 dark:bg-amber-500/15 dark:text-orange-400">Konsultasi</span>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+  <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+    <div class="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-gray-800">
+      <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Activity Logs Terbaru</h3>
+      <a href="{% url 'dashboard:activity_logs' %}" class="text-xs font-medium text-brand-500 hover:text-brand-600">Lihat Semua →</a>
+    </div>
+    <div class="max-w-full overflow-x-auto px-4 sm:px-6">
+      <table class="min-w-full">
+        <thead class="border-b border-gray-100 dark:border-gray-800">
+          <tr>
+            <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Aksi</th>
+            <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Pengguna</th>
+            <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Target</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+          {% for log in recent_logs %}
+          <tr>
+            <td class="py-3 text-sm font-medium text-gray-800 dark:text-white/90">{{ log.action }}</td>
+            <td class="py-3 text-sm text-gray-600 dark:text-gray-300">{{ log.actor.email|default:"System" }}</td>
+            <td class="py-3 text-sm text-gray-500 dark:text-gray-400">{{ log.target_label|default:"-" }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="3" class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada aktivitas tercatat.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+    <div class="border-b border-gray-100 px-5 py-4 dark:border-gray-800">
+      <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Konsultasi Kontak Terbaru</h3>
+    </div>
+    <div class="max-w-full overflow-x-auto px-4 sm:px-6">
+      <table class="min-w-full">
+        <thead class="border-b border-gray-100 dark:border-gray-800">
+          <tr>
+            <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Pengirim</th>
+            <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Topik</th>
+            <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+          {% for c in recent_contacts %}
+          <tr>
+            <td class="py-3 text-sm font-medium text-gray-800 dark:text-white/90">{{ c.full_name }}</td>
+            <td class="py-3 text-sm text-gray-600 dark:text-gray-300">{{ c.subject|default:"Konsultasi Umum" }}</td>
+            <td class="py-3 text-sm"><span class="inline-flex rounded-lg bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">{{ c.get_status_display }}</span></td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="3" class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada pesan konsultasi masuk.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

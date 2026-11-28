@@ -1,0 +1,14 @@
+{% extends 'public/base.html' %}
+{% load static %}
+
+{% block title %}Laman tidak ditemukan | Penerbit Iwira{% endblock %}
+
+{% block content %}
+  <section class="grid h-svh place-content-center"> <div class="mx-auto max-w-(--breakpoint-xl) px-4 py-8 lg:px-6 lg:py-16"> <div class="mx-auto max-w-(--breakpoint-sm) text-center"> <h1 class="text-dark mb-4 text-7xl font-extrabold text-yellow-500 lg:text-9xl dark:text-yellow-400">
+404
+</h1> <p id="subtitle" class="mb-4 text-3xl font-bold tracking-tight text-balance text-neutral-700 md:text-4xl dark:text-neutral-300"> Halaman yang Anda cari tidak dapat ditemukan! </p> <p id="content" class="mb-4 text-lg text-pretty text-neutral-600 dark:text-neutral-400"> Halaman mungkin telah dipindahkan atau tautan tidak valid. Silakan kembali ke halaman sebelumnya atau buka Beranda. </p>  <button class="group inline-flex items-center justify-center gap-x-2 rounded-lg px-4 py-3 text-sm font-bold text-neutral-50 ring-zinc-500 transition duration-300 focus-visible:ring-3 outline-hidden border border-transparent bg-orange-400 hover:bg-orange-500 active:bg-orange-500 dark:focus:outline-hidden disabled:pointer-events-none disabled:opacity-50 2xl:text-base dark:ring-zinc-200" id="go-back"> Kembali  <svg class="h-4 w-4 shrink-0 transition duration-300 group-hover:translate-x-1" height="24" viewBox="0 0 24 24" width="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><title></title><path d="m9 18 6-6-6-6" class></path></svg> </button> </div> </div> </section>  
+{% endblock %}
+
+{% block extra_scripts %}
+<script>const t=document.getElementById("go-back");if(t){t.addEventListener("click",()=>{history.back()});}</script>
+{% endblock %}

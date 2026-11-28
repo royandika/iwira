@@ -1,0 +1,42 @@
+{% load static %}<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+  <title>{% block title %}Dashboard | Penerbit Iwira{% endblock %}</title>
+  <link rel="icon" href="{% static 'dashboard/favicon.ico' %}">
+  <link href="{% static 'dashboard/css/style.css' %}" rel="stylesheet">
+  {% block extra_head %}{% endblock %}
+</head>
+<body
+  x-data="{ page: '{{ active_page|default:'ecommerce' }}', 'loaded': true, 'darkMode': false, 'stickyMenu': false, 'sidebarToggle': false, 'scrollTop': false }"
+  x-init="
+    darkMode = JSON.parse(localStorage.getItem('darkMode')) ?? false;
+    $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)))"
+  :class="{'dark bg-gray-900': darkMode === true}"
+>
+  {% include 'dashboard/partials/preloader.html' %}
+
+  <div class="flex h-screen overflow-hidden">
+    {% include 'dashboard/partials/sidebar.html' %}
+
+    <div class="relative flex flex-1 flex-col overflow-x-hidden overflow-y-auto">
+      <main id="main-content" class="flex min-h-screen flex-col">
+        {% include 'dashboard/partials/header.html' %}
+
+        <div class="mx-auto w-full max-w-(--breakpoint-2xl) flex-1 p-4 pb-20 md:p-6 md:pb-6">
+          {% include 'dashboard/partials/alerts.html' %}
+          {% block breadcrumbs %}{% endblock %}
+          {% block content %}{% endblock %}
+        </div>
+
+        {% include 'dashboard/partials/footer.html' %}
+      </main>
+    </div>
+  </div>
+
+  <script defer src="{% static 'dashboard/js/bundle.js' %}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

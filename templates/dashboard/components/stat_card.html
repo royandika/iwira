@@ -1,0 +1,16 @@
+<div class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/3">
+  <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-white/90 [&>svg]:size-6">
+    {{ icon_svg|safe }}
+  </div>
+  <div class="mt-5 flex items-end justify-between">
+    <div>
+      <span class="text-sm text-gray-500 dark:text-gray-400">{{ label }}</span>
+      <h4 class="mt-2 text-title-sm font-bold text-gray-800 dark:text-white/90">{{ value }}</h4>
+    </div>
+    {% if badge_text %}
+    <span class="inline-flex h-6 w-fit shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 py-0.5 text-sm font-medium whitespace-nowrap select-none {% if badge_tone == 'danger' %}bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-500{% elif badge_tone == 'warning' %}bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-orange-400{% else %}bg-green-50 text-green-600 dark:bg-green-500/15 dark:text-green-500{% endif %}">
+      {{ badge_text }}
+    </span>
+    {% endif %}
+  </div>
+</div>

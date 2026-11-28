@@ -1,0 +1,54 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}{% if is_edit %}Edit Buku{% else %}Tambah Buku{% endif %} | Portal Penerbit Iwira{% endblock %}
+
+{% block breadcrumbs %}
+  {% include 'dashboard/partials/breadcrumbs.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+  <div class="border-b border-gray-100 px-6 py-5 dark:border-gray-800">
+    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">
+      {% if is_edit %}Edit Data Buku: {{ book.title }}{% else %}Tambah Buku Baru{% endif %}
+    </h3>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">ISBN opsional untuk status DRAFT dan divalidasi keunikan + checksum saat diisi.</p>
+  </div>
+  <form method="post" enctype="multipart/form-data" class="space-y-5 p-4 sm:p-6">
+    {% csrf_token %}
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+      {% include 'dashboard/components/form_field.html' with field=form.title %}
+      {% include 'dashboard/components/form_field.html' with field=form.subtitle %}
+    </div>
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+      {% include 'dashboard/components/form_field.html' with field=form.slug %}
+      {% include 'dashboard/components/form_field.html' with field=form.author %}
+      {% include 'dashboard/components/form_field.html' with field=form.category %}
+    </div>
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-4">
+      {% include 'dashboard/components/form_field.html' with field=form.isbn %}
+      {% include 'dashboard/components/form_field.html' with field=form.e_isbn %}
+      {% include 'dashboard/components/form_field.html' with field=form.publication_year %}
+      {% include 'dashboard/components/form_field.html' with field=form.pages %}
+    </div>
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-4">
+      {% include 'dashboard/components/form_field.html' with field=form.format %}
+      {% include 'dashboard/components/form_field.html' with field=form.price %}
+      {% include 'dashboard/components/form_field.html' with field=form.ebook_price %}
+      {% include 'dashboard/components/form_field.html' with field=form.publication_status %}
+    </div>
+    {% include 'dashboard/components/form_field.html' with field=form.cover %}
+    {% if book.cover %}
+      <div>
+        <p class="mb-1 text-xs text-gray-500 dark:text-gray-400">Sampul Saat Ini:</p>
+        <img src="{{ book.cover.url }}" alt="{{ book.title }}" class="h-32 w-24 rounded-lg border border-gray-200 object-cover dark:border-gray-800">
+      </div>
+    {% endif %}
+    {% include 'dashboard/components/form_field.html' with field=form.description %}
+    <div class="flex justify-end gap-3 pt-2">
+      <a href="{% url 'dashboard:books' %}" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Batal</a>
+      <button type="submit" class="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">Simpan Perubahan</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

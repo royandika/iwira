@@ -1,0 +1,27 @@
+{% load static %}
+<article class="group flex flex-col justify-between overflow-hidden rounded-2xl border border-neutral-200 bg-white p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-neutral-800 dark:bg-neutral-900">
+  <div>
+    <div class="flex items-center gap-4">
+      <img src="{% static author.avatar %}" alt="{{ author.name }}" loading="lazy" decoding="async" class="h-16 w-16 shrink-0 rounded-full object-cover ring-2 ring-yellow-400/60">
+      <div>
+        <span class="inline-block rounded-full bg-yellow-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-yellow-600 dark:bg-yellow-400/10 dark:text-yellow-400">
+          {{ author.specialty }}
+        </span>
+        <h2 class="mt-1 text-lg font-bold text-neutral-800 group-hover:text-orange-400 dark:text-neutral-200 dark:group-hover:text-orange-300">
+          <a href="{% url 'public:author_detail' author.slug %}">{{ author.name }}</a>
+        </h2>
+        <p class="text-xs text-neutral-500 dark:text-neutral-400">{{ author.affiliation }}</p>
+      </div>
+    </div>
+    <p class="mt-4 line-clamp-3 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+      {{ author.bio }}
+    </p>
+  </div>
+  <div class="mt-5 flex items-center justify-between border-t border-neutral-100 pt-4 text-xs dark:border-neutral-800">
+    <span class="font-medium text-neutral-500 dark:text-neutral-400">{{ author.books_count }} Buku Terbit</span>
+    <a href="{% url 'public:author_detail' author.slug %}" class="inline-flex items-center gap-x-1 font-bold text-orange-400 hover:text-orange-500 dark:text-orange-300">
+      Lihat Profil
+      <svg class="h-3.5 w-3.5 transition group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+    </a>
+  </div>
+</article>

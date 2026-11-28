@@ -1,0 +1,97 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Layanan Penerbitan | Portal Penerbit Iwira{% endblock %}
+
+{% block breadcrumbs %}
+  {% include 'dashboard/partials/breadcrumbs.html' %}
+{% endblock %}
+
+{% block content %}
+<div x-data="{ isServiceModalOpen: {{ open_modal|yesno:'true,false' }} }" class="space-y-6">
+  <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+    <div class="flex flex-col gap-3 border-b border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:border-gray-800">
+      <div>
+        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Publishing Services</h3>
+        <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Kelola nama layanan, deskripsi, harga (opsional), status publikasi, dan urutan tampilan.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="{% url 'public:services' %}" target="_blank" class="rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Pratinjau Publik</a>
+        <button type="button" @click="isServiceModalOpen = true" class="rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">+ Tambah Layanan</button>
+      </div>
+    </div>
+
+    <div class="max-w-full overflow-x-auto px-4 sm:px-6">
+      <table class="min-w-full">
+        <thead class="border-b border-gray-100 dark:border-gray-800">
+          <tr>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Urutan</th>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Nama Layanan</th>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Harga</th>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Status</th>
+            <th class="py-3.5 text-end text-xs font-medium text-gray-500 dark:text-gray-400">Aksi</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+          {% for svc in services %}
+          <tr>
+            <td class="py-3.5 text-sm text-gray-600 dark:text-gray-300">{{ svc.display_order }}</td>
+            <td class="py-3.5">
+              <p class="text-sm font-medium text-gray-800 dark:text-white/90">{{ svc.name }}</p>
+              <p class="text-xs text-gray-500 dark:text-gray-400">{{ svc.description|truncatechars:90 }}</p>
+            </td>
+            <td class="py-3.5 text-sm text-gray-700 dark:text-gray-300">{% if svc.price %}Rp {{ svc.price|floatformat:0 }}{% else %}Konsultasi{% endif %}</td>
+            <td class="py-3.5 text-sm">
+              {% if svc.is_published %}
+                <span class="inline-flex rounded-lg bg-green-50 px-2 py-0.5 text-xs font-medium text-green-600 dark:bg-green-500/15 dark:text-green-500">Published</span>
+              {% else %}
+                <span class="inline-flex rounded-lg bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">Draft</span>
+              {% endif %}
+            </td>
+            <td class="py-3.5 text-end text-sm">
+              <div class="inline-flex items-center gap-2">
+                <a href="{% url 'dashboard:service_edit' svc.pk %}" class="rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Edit</a>
+                <form method="post" action="{% url 'dashboard:service_delete' svc.pk %}" class="inline">
+                  {% csrf_token %}
+                  <button type="submit" class="cursor-pointer rounded-lg border border-red-200 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-500/10">Hapus</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada layanan penerbitan tersimpan.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TailAdmin Modal -->
+  <div x-cloak x-show="isServiceModalOpen" class="fixed inset-0 z-99999 flex items-center justify-center overflow-y-auto p-5" role="dialog" aria-modal="true">
+    <div class="fixed inset-0 h-full w-full bg-gray-400/50 backdrop-blur-[32px]" @click="isServiceModalOpen = false"></div>
+    <div @click.outside="isServiceModalOpen = false" class="relative w-full max-w-[600px] rounded-3xl bg-white p-6 lg:p-8 dark:bg-gray-900">
+      <h4 class="mb-4 text-xl font-semibold text-gray-800 dark:text-white/90">Tambah Layanan Penerbitan</h4>
+      <form method="post" action="{% url 'dashboard:services' %}" class="space-y-4">
+        {% csrf_token %}
+        {% include 'dashboard/components/form_field.html' with field=form.name %}
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {% include 'dashboard/components/form_field.html' with field=form.badge %}
+          {% include 'dashboard/components/form_field.html' with field=form.price %}
+          {% include 'dashboard/components/form_field.html' with field=form.display_order %}
+        </div>
+        {% include 'dashboard/components/form_field.html' with field=form.description %}
+        {% include 'dashboard/components/form_field.html' with field=form.features_text %}
+        <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+          {{ form.is_published }}
+          <span>Publikasikan Layanan</span>
+        </label>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" @click="isServiceModalOpen = false" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Batal</button>
+          <button type="submit" class="rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">Simpan Layanan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

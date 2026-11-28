@@ -1,0 +1,79 @@
+{% with url_name=request.resolver_match.url_name %}
+<header class="sticky inset-x-0 top-4 z-50 flex w-full flex-wrap text-sm md:flex-nowrap md:justify-start">
+  <nav class="relative mx-2 w-full rounded-[36px] border border-yellow-100/40 bg-yellow-50/60 px-4 py-3 backdrop-blur-md md:flex md:items-center md:justify-between md:px-6 md:py-0 lg:px-8 xl:mx-auto dark:border-neutral-700/40 dark:bg-neutral-800/80 dark:backdrop-blur-md" aria-label="Global">
+    <div class="flex items-center justify-between">
+      <a class="flex-none rounded-lg text-xl font-bold ring-zinc-500 outline-hidden focus-visible:ring-3 dark:ring-zinc-200 dark:focus:outline-hidden" href="{% url 'public:home' %}" aria-label="Brand">
+        <span class="inline-flex items-center text-xl tracking-tight whitespace-nowrap select-none sm:text-2xl" data-astro-cid-anndpidy>
+          <span class="font-dancing text-2xl font-bold text-black sm:text-3xl dark:text-white" data-astro-cid-anndpidy>Penerbit</span>
+          <span class="ml-1.5 font-cinzel text-xl font-bold text-red-600 sm:text-2xl dark:text-red-500" data-astro-cid-anndpidy>Iwira</span>
+        </span>
+      </a>
+      <div class="mr-5 ml-auto md:hidden">
+        <button type="button" class="hs-collapse-toggle flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold text-neutral-600 transition duration-300 hover:bg-neutral-200 disabled:pointer-events-none disabled:opacity-50 dark:text-neutral-400 dark:hover:bg-neutral-700 dark:focus:outline-hidden" data-hs-collapse="#navbar-collapse-with-animation" aria-controls="navbar-collapse-with-animation" aria-label="Toggle navigation">
+          <svg class="hs-collapse-open:hidden h-[1.25rem] w-[1.25rem] shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" x2="21" y1="6" y2="6"></line>
+            <line x1="3" x2="21" y1="12" y2="12"></line>
+            <line x1="3" x2="21" y1="18" y2="18"></line>
+          </svg>
+          <svg class="hs-collapse-open:block hidden h-[1.25rem] w-[1.25rem] shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <span class="inline-block md:hidden">
+        <button type="button" aria-label="Dark Theme Toggle" title="Toggle theme" class="hs-dark-mode group hs-dark-mode-active:hidden flex h-8 w-8 items-center justify-center rounded-full font-medium text-neutral-600 ring-zinc-500 outline-hidden transition duration-300 hover:bg-neutral-200 hover:text-orange-400 dark:text-neutral-400 dark:ring-zinc-200 dark:hover:text-orange-300 dark:focus:outline-hidden" data-hs-theme-click-value="dark">
+          <svg class="size-4 shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+        </button>
+        <button type="button" aria-label="Light Theme Toggle" title="Toggle theme" class="hs-dark-mode group hs-dark-mode-active:flex hidden h-8 w-8 items-center justify-center rounded-full font-medium text-neutral-600 ring-zinc-500 outline-hidden transition duration-300 hover:text-orange-400 dark:text-neutral-400 dark:ring-zinc-200 dark:hover:bg-neutral-700 dark:hover:text-orange-300 dark:focus:outline-hidden" data-hs-theme-click-value="light">
+          <svg class="size-4.5 shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 8a2 2 0 1 0 4 4"></path><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+        </button>
+      </span>
+    </div>
+
+    <div id="navbar-collapse-with-animation" class="hs-collapse hidden grow basis-full overflow-hidden transition-all duration-300 md:block">
+      <div class="mt-5 flex flex-col gap-x-0 gap-y-4 md:mt-0 md:flex-row md:items-center md:justify-end md:gap-x-4 md:gap-y-0 md:ps-7 lg:gap-x-6">
+        <a id="home" href="{% url 'public:home' %}" {% if url_name == 'home' %}aria-current="page"{% endif %} class="rounded-lg text-base font-medium ring-zinc-500 outline-hidden focus-visible:ring-3 md:py-3 md:text-sm 2xl:text-base dark:ring-zinc-200 dark:focus:outline-hidden {% if url_name == 'home' %}text-orange-400 dark:text-orange-300{% else %}text-neutral-600 hover:text-neutral-500 dark:text-neutral-400 dark:hover:text-neutral-500{% endif %}">
+          Beranda
+        </a>
+        <a id="tentang" href="{% url 'public:about' %}" {% if url_name == 'about' %}aria-current="page"{% endif %} class="rounded-lg text-base font-medium ring-zinc-500 outline-hidden focus-visible:ring-3 md:py-3 md:text-sm 2xl:text-base dark:ring-zinc-200 dark:focus:outline-hidden {% if url_name == 'about' %}text-orange-400 dark:text-orange-300{% else %}text-neutral-600 hover:text-neutral-500 dark:text-neutral-400 dark:hover:text-neutral-500{% endif %}">
+          Tentang
+        </a>
+        <a id="katalog" href="{% url 'public:books' %}" {% if url_name == 'books' or url_name == 'book_detail' or url_name == 'books_alias' or url_name == 'book_detail_alias' %}aria-current="page"{% endif %} class="rounded-lg text-base font-medium ring-zinc-500 outline-hidden focus-visible:ring-3 md:py-3 md:text-sm 2xl:text-base dark:ring-zinc-200 dark:focus:outline-hidden {% if url_name == 'books' or url_name == 'book_detail' or url_name == 'books_alias' or url_name == 'book_detail_alias' %}text-orange-400 dark:text-orange-300{% else %}text-neutral-600 hover:text-neutral-500 dark:text-neutral-400 dark:hover:text-neutral-500{% endif %}">
+          Katalog Buku
+        </a>
+        <a id="layanan" href="{% url 'public:services' %}" {% if url_name == 'services' %}aria-current="page"{% endif %} class="rounded-lg text-base font-medium ring-zinc-500 outline-hidden focus-visible:ring-3 md:py-3 md:text-sm 2xl:text-base dark:ring-zinc-200 dark:focus:outline-hidden {% if url_name == 'services' %}text-orange-400 dark:text-orange-300{% else %}text-neutral-600 hover:text-neutral-500 dark:text-neutral-400 dark:hover:text-neutral-500{% endif %}">
+          Layanan
+        </a>
+        <a id="panduan-penulis" href="{% url 'public:author_guide' %}" {% if url_name == 'author_guide' or url_name == 'authors' or url_name == 'author_detail' %}aria-current="page"{% endif %} class="rounded-lg text-base font-medium ring-zinc-500 outline-hidden focus-visible:ring-3 md:py-3 md:text-sm 2xl:text-base dark:ring-zinc-200 dark:focus:outline-hidden {% if url_name == 'author_guide' or url_name == 'authors' or url_name == 'author_detail' %}text-orange-400 dark:text-orange-300{% else %}text-neutral-600 hover:text-neutral-500 dark:text-neutral-400 dark:hover:text-neutral-500{% endif %}">
+          Panduan Penulis
+        </a>
+        <a id="pengumuman" href="{% url 'public:announcements' %}" {% if url_name == 'announcements' or url_name == 'announcement_detail' or url_name == 'blog' or url_name == 'blog_detail' %}aria-current="page"{% endif %} class="rounded-lg text-base font-medium ring-zinc-500 outline-hidden focus-visible:ring-3 md:py-3 md:text-sm 2xl:text-base dark:ring-zinc-200 dark:focus:outline-hidden {% if url_name == 'announcements' or url_name == 'announcement_detail' or url_name == 'blog' or url_name == 'blog_detail' %}text-orange-400 dark:text-orange-300{% else %}text-neutral-600 hover:text-neutral-500 dark:text-neutral-400 dark:hover:text-neutral-500{% endif %}">
+          Pengumuman
+        </a>
+        <a id="kontak" href="{% url 'public:contact' %}" {% if url_name == 'contact' %}aria-current="page"{% endif %} class="rounded-lg text-base font-medium ring-zinc-500 outline-hidden focus-visible:ring-3 md:py-3 md:text-sm 2xl:text-base dark:ring-zinc-200 dark:focus:outline-hidden {% if url_name == 'contact' %}text-orange-400 dark:text-orange-300{% else %}text-neutral-600 hover:text-neutral-500 dark:text-neutral-400 dark:hover:text-neutral-500{% endif %}">
+          Kontak
+        </a>
+        {% if request.user.is_authenticated %}
+        <a href="{% url 'dashboard:index' %}" class="rounded-lg text-base font-medium text-neutral-600 ring-zinc-500 outline-hidden hover:text-orange-400 focus-visible:ring-3 md:py-3 md:text-sm 2xl:text-base dark:text-neutral-400 dark:ring-zinc-200 dark:hover:text-orange-300 dark:focus:outline-hidden">
+          Dashboard
+        </a>
+        {% else %}
+        <a href="{% url 'auth:login' %}" class="rounded-lg text-base font-medium text-neutral-600 ring-zinc-500 outline-hidden hover:text-orange-400 focus-visible:ring-3 md:py-3 md:text-sm 2xl:text-base dark:text-neutral-400 dark:ring-zinc-200 dark:hover:text-orange-300 dark:focus:outline-hidden">
+          Masuk
+        </a>
+        {% endif %}
+
+        <span class="hidden md:inline-block">
+          <button type="button" aria-label="Dark Theme Toggle" title="Toggle theme" class="hs-dark-mode group hs-dark-mode-active:hidden flex h-8 w-8 items-center justify-center rounded-full font-medium text-neutral-600 ring-zinc-500 outline-hidden transition duration-300 hover:bg-neutral-200 hover:text-orange-400 dark:text-neutral-400 dark:ring-zinc-200 dark:hover:text-orange-300 dark:focus:outline-hidden" data-hs-theme-click-value="dark">
+            <svg class="size-4 shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+          </button>
+          <button type="button" aria-label="Light Theme Toggle" title="Toggle theme" class="hs-dark-mode group hs-dark-mode-active:flex hidden h-8 w-8 items-center justify-center rounded-full font-medium text-neutral-600 ring-zinc-500 outline-hidden transition duration-300 hover:text-orange-400 dark:text-neutral-400 dark:ring-zinc-200 dark:hover:bg-neutral-700 dark:hover:text-orange-300 dark:focus:outline-hidden" data-hs-theme-click-value="light">
+            <svg class="size-4.5 shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 8a2 2 0 1 0 4 4"></path><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+          </button>
+        </span>
+      </div>
+    </div>
+  </nav>
+</header>
+{% endwith %}

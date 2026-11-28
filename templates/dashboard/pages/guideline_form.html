@@ -1,0 +1,34 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Edit Panduan Penulis | Portal Penerbit Iwira{% endblock %}
+
+{% block breadcrumbs %}
+  {% include 'dashboard/partials/breadcrumbs.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/3">
+  <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Edit Panduan: {{ guideline.title }}</h3>
+  <form method="post" class="mt-5 space-y-4">
+    {% csrf_token %}
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {% include 'dashboard/components/form_field.html' with field=form.title %}
+      {% include 'dashboard/components/form_field.html' with field=form.slug %}
+    </div>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {% include 'dashboard/components/form_field.html' with field=form.section_group %}
+      {% include 'dashboard/components/form_field.html' with field=form.display_order %}
+    </div>
+    {% include 'dashboard/components/form_field.html' with field=form.summary %}
+    {% include 'dashboard/components/form_field.html' with field=form.content %}
+    <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+      {{ form.is_published }}
+      <span>Publikasikan Panduan</span>
+    </label>
+    <div class="flex justify-end gap-3 pt-2">
+      <a href="{% url 'dashboard:guidelines' %}" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Batal</a>
+      <button type="submit" class="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-600">Simpan Panduan</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

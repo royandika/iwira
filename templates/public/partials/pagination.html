@@ -1,0 +1,19 @@
+{% if page_obj and page_obj.has_other_pages %}
+<nav class="mt-10 flex items-center justify-center gap-2" aria-label="Pagination">
+  {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}{% if query_category %}&category={{ query_category|urlencode }}{% endif %}" class="inline-flex items-center gap-x-1.5 rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-200 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700">
+      Sebelumnya
+    </a>
+  {% endif %}
+  {% for num in page_obj.paginator.page_range %}
+    <a href="?page={{ num }}{% if query_category %}&category={{ query_category|urlencode }}{% endif %}" {% if page_obj.number == num %}aria-current="page"{% endif %} class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-sm font-semibold transition {% if page_obj.number == num %}bg-yellow-500 text-neutral-900 dark:bg-yellow-400{% else %}border border-neutral-300 bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700{% endif %}">
+      {{ num }}
+    </a>
+  {% endfor %}
+  {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}{% if query_category %}&category={{ query_category|urlencode }}{% endif %}" class="inline-flex items-center gap-x-1.5 rounded-lg border border-neutral-300 bg-neutral-100 px-3 py-2 text-sm font-medium text-neutral-700 transition hover:bg-neutral-200 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700">
+      Berikutnya
+    </a>
+  {% endif %}
+</nav>
+{% endif %}

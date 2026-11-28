@@ -1,0 +1,15 @@
+https://chatgpt.com/c/6b0a16d6-df90-83ec-83ff-ab2235e4a968
+
+-- PROMPT 01 --
+Saya ingin membuat sebuah sistem informasi untuk penerbit buku ber-ISBN (Penerbit Iwira). Sistem informasi ini terdiri dari: 1. Halaman publik yang dapat diakses secara umum, menampilkan informasi penerbit seperti yang tampil pada www.iwira.web.id.
+2. Halaman dashboard yang hanya dapat diakses oleh user melalui login. User terdiri dari:
+	- User admin, yang dapat me-manage data sensitif dan penting web seperti data user dan data lain.
+	- User penerbit, yang dapat me-manage data-data seperti posting pengumuman, katalog buku, layanan terbit, panduan penulis, kontak, menunjuk editor untuk mem-proses submit dari author, dll
+	- User editor, yang dapat me-manage proses submitting draft buku dari author, seperti pada web OJS jurnal, namun lebih sederhana dan ringkas, tapi tetap layak sebagai sistem submit buku untuk penerbit.
+	- User author, yang dapat melakukan submit draft karya, memantau proses dan progress submitting, serta berkomunikasi dengan editor yang ditunjuk penerbit
+3. Halaman login dan sign-up, gunakan nama modul 'auth'. User yang berhasil login akan diarahkan ke dashboard sesuai level kredensial-nya. Author dapat sign-up secara mandiri dengan verifikasi via email, dimana sistem akan mengirimkan kode unik (atau dalam bentuk link) ke email author yg didaftarkan, dan akun akan aktif jika author telah berhasil melakukan verifikasi dengan memasukkan kode unik tsb atau meng-klik link url yang berisi kode unik utk verifikasi tsb.
+Buatkan rancangan sistem informasi utk keperluan tersebut secara jelas, detil, terstruktur, rapi, ringkas, mudah di-implementasikan dan mudah difahami oleh AI maupun manusia.
+
+-- PROMPT 02 --
+Mengenai desain tampilan web, gunakan desain basic dan sederhana untuk keperluan developing, karena kedepannya saya akan menggunakan template/theme desain yang berbeda untuk halaman web publik dan halaman dashboard. ATur agar kedepannya implementasi template desain dapat lebih mudah dilakukan. Saya ingin mengimplemantasikan rancangan tersebut sebagai prompt untuk Antigravity CLI, namun dilakukan secara bertahap, agar mudah dikontrol dan dilakukan QA. Buatkan langkah-langkah dan prompting yang terstruktur, efektif, efisien, jelas dan praktis.
+

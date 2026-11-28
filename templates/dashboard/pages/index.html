@@ -1,0 +1,202 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block title %}Dashboard | Portal Penerbit Iwira{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800 dark:bg-white/3">
+  <div>
+    <span class="inline-flex rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
+      {{ dashboard_role_badge|default:request.user.get_role_display }}
+    </span>
+    <h1 class="mt-2 text-xl font-semibold text-gray-800 dark:text-white/90">
+      {{ page_title|default:"Dashboard Penerbitan" }} — {{ request.user.display_name }}
+    </h1>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+      {{ dashboard_role_subtitle|default:"Portal operasional Penerbit Iwira (PT Iwira Media Solusi)." }}
+    </p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a href="{% url 'dashboard:profile' %}" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
+      Profil Saya
+    </a>
+    <a href="{% url 'auth:password_change' %}" class="inline-flex items-center justify-center rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600">
+      Ubah Password
+    </a>
+  </div>
+</div>
+
+<div class="grid grid-cols-12 gap-4 md:gap-6">
+  <div class="col-span-12 space-y-6 xl:col-span-7">
+    <!-- Metric Cards -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">
+      <div class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/3">
+        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-white/90 [&>svg]:size-6">
+          <svg class="size-6 text-gray-800 dark:text-white/90" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 21.072V11.029m0 0c-.23 0-.46-.053-.67-.159m.67.159c.23 0 .46-.053.671-.159m0 0a1.5 1.5 0 01-1.341 0m1.341 0l7.55-3.774M11.33 10.87L3.78 7.096m16.441 0a1.499 1.499 0 00-.592-.533L12.67 3.084a1.5 1.5 0 00-1.341 0L4.372 6.563c-.247.123-.45.309-.592.533m16.441 0a1.5 1.5 0 01.237.808v8.19a1.5 1.5 0 01-.83 1.341l-6.957 3.479a1.5 1.5 0 01-1.341 0l-6.958-3.479a1.5 1.5 0 01-.829-1.342V7.904c0-.292.085-.571.237-.808" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="mt-5 flex items-end justify-between">
+          <div>
+            <span class="text-sm text-gray-500 dark:text-gray-400">Buku Terbit Ber-ISBN</span>
+            <h4 class="mt-2 text-title-sm font-bold text-gray-800 dark:text-white/90">{{ total_books }}</h4>
+          </div>
+          <span class="inline-flex h-6 w-fit shrink-0 items-center justify-center gap-1 rounded-lg bg-green-50 px-2.5 py-0.5 text-sm font-medium text-green-600 dark:bg-green-500/15 dark:text-green-500">
+            +100% Resmi
+          </span>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/3">
+        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-white/90 [&>svg]:size-6">
+          <svg class="size-6 text-gray-800 dark:text-white/90" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M14.109 5.104a2.947 2.947 0 11.001 5.39m1.687 2.727c3.802.224 5.024 2.788 5.416 4.47.186.797-.47 1.458-1.289 1.458H17.59m-5.839-11.35a2.947 2.947 0 11-5.894 0 2.947 2.947 0 015.894 0zM8.75 13.205c4.234 0 5.554 2.726 5.964 4.486.186.797-.47 1.458-1.29 1.458H4.076c-.818 0-1.475-.662-1.29-1.458.411-1.76 1.73-4.486 5.964-4.486z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="mt-5 flex items-end justify-between">
+          <div>
+            <span class="text-sm text-gray-500 dark:text-gray-400">Penulis &amp; Akademisi</span>
+            <h4 class="mt-2 text-title-sm font-bold text-gray-800 dark:text-white/90">{{ total_authors }}</h4>
+          </div>
+          <span class="inline-flex h-6 w-fit shrink-0 items-center justify-center gap-1 rounded-lg bg-brand-50 px-2.5 py-0.5 text-sm font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
+            {{ total_users }} Akun Aktif
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Monthly Publications Chart -->
+    <div class="rounded-2xl border border-gray-200 bg-white px-5 pt-5 pb-5 sm:px-6 sm:pt-6 sm:pb-5 dark:border-gray-800 dark:bg-white/3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Statistik Terbitan Bulanan</h3>
+        <a href="{% url 'dashboard:books' %}" class="text-xs font-medium text-brand-500 hover:text-brand-600">Kelola Buku →</a>
+      </div>
+      <div class="custom-scrollbar max-w-full overflow-x-auto">
+        <div id="monthlySalesChart" class="min-w-162.5 xl:min-w-full"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Target Card -->
+  <div class="col-span-12 xl:col-span-5">
+    <div class="flex h-full flex-col justify-between rounded-2xl border border-gray-200 bg-gray-100 dark:border-gray-800 dark:bg-white/3">
+      <div class="shadow-default flex flex-1 flex-col justify-between rounded-2xl bg-white px-5 pt-5 pb-5 sm:px-6 sm:pt-6 sm:pb-11 dark:bg-gray-900">
+        <div>
+          <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Target Penerbitan ISBN</h3>
+          <p class="mt-1 text-sm font-normal text-gray-500 dark:text-gray-400">Progres validasi naskah &amp; pengajuan ISBN periode berjalan</p>
+        </div>
+        <div>
+          <div class="relative">
+            <div class="max-h-45 overflow-hidden">
+              <div id="monthlyTargetChart" class="h-full [&_.apexcharts-datalabels-group]:translate-y-0! [&_.apexcharts-datalabels-group_.apexcharts-text]:fill-gray-800! [&_.apexcharts-datalabels-group_.apexcharts-text]:font-semibold! dark:[&_.apexcharts-datalabels-group_.apexcharts-text]:fill-white/90!"></div>
+            </div>
+            <span class="absolute bottom-2.5 left-1/2 -translate-x-1/2 rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-600 dark:bg-green-500/15 dark:text-green-500">
+              +10%
+            </span>
+          </div>
+          <p class="mx-auto mt-4.5 w-full max-w-95 text-center text-sm text-gray-500 sm:text-base dark:text-gray-400">
+            Seluruh katalog aktif telah memiliki ISBN &amp; KDT resmi terdaftar di Perpusnas RI.
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center justify-center gap-5 px-6 py-3.5 sm:gap-8 sm:py-5">
+        <div>
+          <p class="mb-1 text-center text-xs text-gray-500 sm:text-sm dark:text-gray-400">Judul Buku</p>
+          <p class="text-center text-base font-semibold text-gray-800 sm:text-lg dark:text-white/90">{{ total_books }}</p>
+        </div>
+        <div class="h-7 w-px bg-gray-200 dark:bg-gray-800"></div>
+        <div>
+          <p class="mb-1 text-center text-xs text-gray-500 sm:text-sm dark:text-gray-400">Artikel</p>
+          <p class="text-center text-base font-semibold text-gray-800 sm:text-lg dark:text-white/90">{{ total_articles }}</p>
+        </div>
+        <div class="h-7 w-px bg-gray-200 dark:bg-gray-800"></div>
+        <div>
+          <p class="mb-1 text-center text-xs text-gray-500 sm:text-sm dark:text-gray-400">Pengguna</p>
+          <p class="text-center text-base font-semibold text-gray-800 sm:text-lg dark:text-white/90">{{ total_users }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statistics Chart -->
+  <div class="col-span-12">
+    <div x-data="{ selectedTab: 'overview', setTab(tab) { this.selectedTab = tab; if (window.updateStatisticsChart) { window.updateStatisticsChart({ tab: this.selectedTab }); } } }" class="rounded-2xl border border-gray-200 bg-white px-5 pt-5 pb-5 sm:px-6 sm:pt-6 dark:border-gray-800 dark:bg-white/3">
+      <div class="mb-6 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Tren Naskah &amp; Distribusi</h3>
+          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Ringkasan aktivitas naskah masuk dan pencetakan POD/Offset</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 sm:justify-end">
+          <div class="flex items-center gap-0.5 rounded-lg bg-gray-100 p-0.5 dark:bg-gray-900">
+            <button type="button" @click="setTab('overview')" :class="selectedTab === 'overview' ? 'bg-white text-gray-900 shadow-theme-xs dark:bg-gray-800 dark:text-white' : 'text-gray-500 dark:text-gray-400'" class="h-8 rounded-md px-3 text-sm font-medium transition-colors">Ringkasan</button>
+            <button type="button" @click="setTab('sales')" :class="selectedTab === 'sales' ? 'bg-white text-gray-900 shadow-theme-xs dark:bg-gray-800 dark:text-white' : 'text-gray-500 dark:text-gray-400'" class="h-8 rounded-md px-3 text-sm font-medium transition-colors">Cetakan</button>
+            <button type="button" @click="setTab('revenue')" :class="selectedTab === 'revenue' ? 'bg-white text-gray-900 shadow-theme-xs dark:bg-gray-800 dark:text-white' : 'text-gray-500 dark:text-gray-400'" class="h-8 rounded-md px-3 text-sm font-medium transition-colors">ISBN</button>
+          </div>
+          <div class="relative inline-flex items-center">
+            <input id="statisticsChartDatePicker" class="h-9 w-48 max-w-full cursor-pointer rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 shadow-theme-xs outline-none dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300" placeholder="Pilih rentang tanggal" readonly="readonly" />
+          </div>
+        </div>
+      </div>
+      <div class="custom-scrollbar max-w-full overflow-x-auto">
+        <div class="min-w-250 xl:min-w-full">
+          <div id="statisticsChart" class="h-full"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Books Table -->
+  <div class="col-span-12">
+    <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white px-4 pt-4 pb-3 sm:px-6 dark:border-gray-800 dark:bg-white/3">
+      <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">Katalog Buku Terbaru</h3>
+        </div>
+        <div class="flex items-center gap-3">
+          <a href="{% url 'dashboard:books' %}" class="inline-flex items-center justify-center gap-2 rounded-[10px] border border-gray-300 bg-transparent px-4 py-2 text-sm font-medium text-gray-700 shadow-theme-xs hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700/50">
+            Lihat Semua
+          </a>
+        </div>
+      </div>
+      <div class="max-w-full overflow-x-auto">
+        <table class="min-w-full">
+          <thead class="border-y border-gray-100 dark:border-gray-800">
+            <tr>
+              <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Judul Buku</th>
+              <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Kategori</th>
+              <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">ISBN</th>
+              <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Harga Cetak</th>
+              <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+            {% for book in books %}
+            <tr>
+              <td class="py-3">
+                <div class="flex items-center gap-3">
+                  <div class="h-12.5 w-12.5 overflow-hidden rounded-md">
+                    <img src="{% static book.cover %}" class="h-12.5 w-12.5 object-cover" alt="{{ book.title }}" />
+                  </div>
+                  <div>
+                    <p class="text-sm font-medium text-gray-800 dark:text-white/90">{{ book.title }}</p>
+                    <span class="text-xs text-gray-500 dark:text-gray-400">{{ book.author }}</span>
+                  </div>
+                </div>
+              </td>
+              <td class="py-3 text-sm text-gray-500 dark:text-gray-400">{{ book.category }}</td>
+              <td class="py-3 text-sm text-gray-500 dark:text-gray-400">{{ book.isbn }}</td>
+              <td class="py-3 text-sm text-gray-500 dark:text-gray-400">{{ book.price_print }}</td>
+              <td class="py-3 text-sm">
+                <span class="inline-flex h-5.5 w-fit items-center justify-center rounded-lg bg-green-50 px-2 py-0.5 text-xs font-medium text-green-600 dark:bg-green-500/15 dark:text-green-500">
+                  Terbit
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

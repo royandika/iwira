@@ -1,0 +1,366 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}{{ submission.submission_code }} - {{ submission.title }}{% endblock %}
+
+{% block breadcrumbs %}
+  {% include "dashboard/partials/breadcrumbs.html" %}
+{% endblock %}
+
+{% block content %}
+
+  <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
+    <!-- Left / Main Column -->
+    <div class="space-y-6 xl:col-span-8">
+      <!-- Metadata Header Card -->
+      <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-gray-200 pb-4 dark:border-gray-800">
+          <div>
+            <div class="mb-2 flex flex-wrap items-center gap-2">
+              <span class="rounded-md bg-gray-100 px-2.5 py-1 text-xs font-bold text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                {{ submission.submission_code }}
+              </span>
+              <span class="inline-flex rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
+                {{ submission.get_current_status_display }}
+              </span>
+            </div>
+            <h1 class="text-xl font-semibold text-gray-800 dark:text-white/90">{{ submission.title }}</h1>
+            {% if submission.subtitle %}
+              <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{{ submission.subtitle }}</p>
+            {% endif %}
+          </div>
+          {% if can_edit_draft %}
+            <a href="{% url 'dashboard:my_submission_edit' submission.pk %}" class="rounded-[10px] bg-brand-500 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-600">
+              Edit Draft &amp; Submit
+            </a>
+          {% endif %}
+        </div>
+
+        <dl class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <dt class="text-xs text-gray-500 dark:text-gray-400">Penulis</dt>
+            <dd class="font-medium text-gray-800 dark:text-white/90">{{ submission.author.display_name }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-gray-500 dark:text-gray-400">Kategori</dt>
+            <dd class="font-medium text-gray-800 dark:text-white/90">{{ submission.category }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-gray-500 dark:text-gray-400">Paket Layanan</dt>
+            <dd class="font-medium text-gray-800 dark:text-white/90">{{ submission.service_package }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-gray-500 dark:text-gray-400">Perkiraan Halaman</dt>
+            <dd class="font-medium text-gray-800 dark:text-white/90">{{ submission.estimated_pages }} hal.</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-gray-500 dark:text-gray-400">Editor Aktif</dt>
+            <dd class="font-medium text-gray-800 dark:text-white/90">
+              {% if submission.assigned_editor %}{{ submission.assigned_editor.display_name }}{% else %}<span class="text-gray-400">Belum Ditugaskan</span>{% endif %}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs text-gray-500 dark:text-gray-400">Tanggal Submit</dt>
+            <dd class="font-medium text-gray-800 dark:text-white/90">
+              {% if submission.submitted_at %}{{ submission.submitted_at|date:"d M Y H:i" }}{% else %}Belum Dikirim (Draft){% endif %}
+            </dd>
+          </div>
+        </dl>
+
+        {% if submission.keywords %}
+          <div class="mt-4">
+            <p class="text-xs text-gray-500 dark:text-gray-400">Kata Kunci</p>
+            <p class="mt-0.5 text-sm text-gray-700 dark:text-gray-300">{{ submission.keywords }}</p>
+          </div>
+        {% endif %}
+
+        <div class="mt-4 rounded-xl border border-gray-200 bg-gray-50/70 p-4 dark:border-gray-800 dark:bg-gray-900/40">
+          <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Abstrak / Sinopsis</p>
+          <p class="whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">{{ submission.synopsis }}</p>
+        </div>
+
+        {% if submission.rejection_reason %}
+          <div class="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
+            <p class="font-semibold">Alasan Penolakan</p>
+            <p class="mt-1 whitespace-pre-line">{{ submission.rejection_reason }}</p>
+          </div>
+        {% endif %}
+
+        {% if submission.editorial_decision_note %}
+          <div class="mt-4 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-400">
+            <p class="font-semibold">Catatan Keputusan Editorial</p>
+            <p class="mt-1 whitespace-pre-line">{{ submission.editorial_decision_note }}</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Author Revision Upload -->
+      {% if can_submit_revision %}
+        <div class="rounded-2xl border border-brand-200 bg-white p-6 dark:border-brand-500/30 dark:bg-white/[0.03]">
+          <h2 class="mb-1 text-base font-semibold text-gray-800 dark:text-white/90">Unggah Berkas Revisi Naskah</h2>
+          <p class="mb-4 text-xs text-gray-500 dark:text-gray-400">
+            Setiap unggahan revisi akan disimpan sebagai versi baru tanpa menimpa versi sebelumnya.
+          </p>
+          <form method="post" action="{% url 'dashboard:my_submission_revision' submission.pk %}" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+            {% include "dashboard/components/form_field.html" with field=revision_form.manuscript_file %}
+            {% include "dashboard/components/form_field.html" with field=revision_form.author_note %}
+            <button type="submit" class="rounded-[10px] bg-brand-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-600">
+              Kirim Revisi Naskah
+            </button>
+          </form>
+        </div>
+      {% endif %}
+
+      <!-- Manuscript Version History -->
+      <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+        <h2 class="mb-4 text-base font-semibold text-gray-800 dark:text-white/90">Riwayat Versi Naskah ({{ versions|length }})</h2>
+        <div class="divide-y divide-gray-100 dark:divide-gray-800">
+          {% for ver in versions %}
+            <div class="flex flex-wrap items-center justify-between gap-4 py-3.5">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
+                    v{{ ver.version_number }}
+                  </span>
+                  <span class="text-sm font-medium text-gray-800 dark:text-white/90">{{ ver.original_filename|default:"berkas-naskah" }}</span>
+                  <span class="text-xs text-gray-400">({{ ver.file_size|filesizeformat }})</span>
+                </div>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  Diunggah {{ ver.uploaded_at|date:"d M Y H:i" }}{% if ver.uploaded_by %} oleh {{ ver.uploaded_by.display_name }}{% endif %}
+                </p>
+                {% if ver.author_note %}
+                  <p class="mt-1 text-xs text-gray-700 dark:text-gray-300">Catatan: {{ ver.author_note }}</p>
+                {% endif %}
+              </div>
+              {% if can_download_files %}
+                <a href="{% url 'dashboard:download_manuscript' ver.pk %}" class="inline-flex items-center rounded-lg border border-gray-300 px-3.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/[0.04]">
+                  Unduh Berkas
+                </a>
+              {% endif %}
+            </div>
+          {% empty %}
+            <p class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada berkas naskah yang diunggah.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Editorial Reviews -->
+      <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+        <h2 class="mb-4 text-base font-semibold text-gray-800 dark:text-white/90">Catatan &amp; Hasil Telaah Editor ({{ reviews|length }})</h2>
+        <div class="divide-y divide-gray-100 dark:divide-gray-800">
+          {% for rev in reviews %}
+            <div class="py-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-semibold text-gray-800 dark:text-white/90">{{ rev.reviewer.display_name }}</span>
+                  {% if rev.manuscript_version %}
+                    <span class="text-xs text-gray-400">&bull; Versi {{ rev.manuscript_version.version_number }}</span>
+                  {% endif %}
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex rounded-lg bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-600 dark:bg-green-500/15 dark:text-green-400">
+                    {{ rev.get_decision_display }}
+                  </span>
+                  <span class="text-xs text-gray-400">{{ rev.created_at|date:"d M Y H:i" }}</span>
+                </div>
+              </div>
+              <p class="mt-2 whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">{{ rev.review_note }}</p>
+              {% if show_internal_notes and rev.internal_note %}
+                <div class="mt-2.5 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+                  <strong>Catatan Internal Editor/Publisher:</strong> {{ rev.internal_note }}
+                </div>
+              {% endif %}
+            </div>
+          {% empty %}
+            <p class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada review editor untuk naskah ini.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Submission Conversation Thread (Author - Editor - Publisher) -->
+      <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-gray-800 dark:text-white/90">Komunikasi Naskah ({{ conversation_messages|length }})</h2>
+            <p class="text-xs text-gray-500 dark:text-gray-400">Diskusi langsung antara Author, Editor ditugaskan, dan Publisher (terpisah dari catatan internal redaksi).</p>
+          </div>
+          <a href="{% url 'dashboard:messages' %}?submission={{ submission.pk }}" class="text-xs font-medium text-brand-600 hover:underline dark:text-brand-400">
+            Buka di Halaman Messages
+          </a>
+        </div>
+
+        <div class="mb-5 space-y-3">
+          {% for msg in conversation_messages %}
+            <div class="rounded-xl border border-gray-100 bg-gray-50/70 p-3.5 dark:border-gray-800 dark:bg-gray-900/40">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-xs font-semibold text-gray-800 dark:text-white/90">
+                  {{ msg.sender.display_name }}
+                  <span class="ms-1 rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
+                    {{ msg.sender.get_role_display }}
+                  </span>
+                </p>
+                <span class="text-[11px] text-gray-400">{{ msg.created_at|date:"d M Y H:i" }}</span>
+              </div>
+              <p class="mt-2 whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">{{ msg.body }}</p>
+              {% for att in msg.attachments.all %}
+                <div class="mt-2">
+                  <a href="{% url 'dashboard:download_attachment' att.pk %}" class="inline-flex items-center rounded-lg border border-brand-200 bg-white px-2.5 py-1 text-xs font-medium text-brand-600 hover:bg-brand-50 dark:border-brand-500/30 dark:bg-gray-800 dark:text-brand-400">
+                    Unduh Lampiran: {{ att.original_filename }} ({{ att.file_size|filesizeformat }})
+                  </a>
+                </div>
+              {% endfor %}
+            </div>
+          {% empty %}
+            <p class="py-4 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada pesan komunikasi untuk naskah ini.</p>
+          {% endfor %}
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="space-y-3 border-t border-gray-100 pt-4 dark:border-gray-800">
+          {% csrf_token %}
+          <input type="hidden" name="action_type" value="send_message">
+          {{ conversation_form.submission }}
+          {% include "dashboard/components/form_field.html" with field=conversation_form.body %}
+          {% include "dashboard/components/form_field.html" with field=conversation_form.attachment %}
+          <button type="submit" class="rounded-[10px] bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600">
+            Kirim Pesan Percakapan
+          </button>
+        </form>
+      </div>
+
+      <!-- Status Timeline -->
+      <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
+        <h2 class="mb-4 text-base font-semibold text-gray-800 dark:text-white/90">Timeline Status Pengajuan</h2>
+        <div class="space-y-4">
+          {% for item in history_entries %}
+            <div class="flex items-start gap-3 border-l-2 border-brand-200 ps-4 dark:border-brand-500/40">
+              <div class="flex-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <p class="text-sm font-semibold text-gray-800 dark:text-white/90">
+                    {% if item.old_status %}{{ item.old_status }} &rarr; {% endif %}{{ item.new_status }}
+                  </p>
+                  <span class="text-xs text-gray-400">{{ item.created_at|date:"d M Y H:i" }}</span>
+                </div>
+                {% if item.notes %}
+                  <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">{{ item.notes }}</p>
+                {% endif %}
+                {% if item.changed_by %}
+                  <p class="mt-0.5 text-xs text-gray-400">Oleh {{ item.changed_by.display_name }}</p>
+                {% endif %}
+              </div>
+            </div>
+          {% empty %}
+            <p class="text-sm text-gray-500 dark:text-gray-400">Belum ada catatan perpindahan status.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Action Column -->
+    <div class="space-y-6 xl:col-span-4">
+      <!-- Publisher Screening Panel -->
+      {% if can_screen %}
+        <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+          <h3 class="mb-3 text-base font-semibold text-gray-800 dark:text-white/90">Screening Kelengkapan</h3>
+          <form method="post" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="screening">
+            {% include "dashboard/components/form_field.html" with field=screening_form.action %}
+            {% include "dashboard/components/form_field.html" with field=screening_form.note %}
+            <button type="submit" class="w-full rounded-[10px] bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">
+              Simpan Keputusan Screening
+            </button>
+          </form>
+        </div>
+      {% endif %}
+
+      <!-- Publisher Assign / Reassign Editor Panel -->
+      {% if can_assign_editor %}
+        <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+          <h3 class="mb-3 text-base font-semibold text-gray-800 dark:text-white/90">Penugasan Editor</h3>
+          <form method="post" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="assign_editor">
+            {% include "dashboard/components/form_field.html" with field=assign_form.assigned_editor %}
+            {% include "dashboard/components/form_field.html" with field=assign_form.assignment_note %}
+            <button type="submit" class="w-full rounded-[10px] bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">
+              Tugaskan / Ganti Editor
+            </button>
+          </form>
+        </div>
+      {% endif %}
+
+      <!-- Publisher Final Editorial Decision Panel -->
+      {% if can_final_decide %}
+        <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+          <h3 class="mb-3 text-base font-semibold text-gray-800 dark:text-white/90">Keputusan Editorial &amp; Produksi</h3>
+          <form method="post" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="final_decision">
+            {% include "dashboard/components/form_field.html" with field=decision_form.target_status %}
+            {% include "dashboard/components/form_field.html" with field=decision_form.decision_note %}
+            <button type="submit" class="w-full rounded-[10px] bg-gray-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-gray-800 dark:bg-brand-500 dark:hover:bg-brand-600">
+              Tetapkan Status Editorial
+            </button>
+          </form>
+        </div>
+      {% endif %}
+
+      <!-- Editor Accept/Decline Assignment Panel -->
+      {% if has_pending_assignment %}
+        <div class="rounded-2xl border border-amber-200 bg-amber-50/40 p-5 dark:border-amber-500/30 dark:bg-amber-500/5">
+          <h3 class="mb-2 text-base font-semibold text-gray-800 dark:text-white/90">Konfirmasi Penugasan Editor</h3>
+          <p class="mb-3 text-xs text-gray-600 dark:text-gray-400">Terima penugasan untuk mulai menelaah naskah, atau tolak dengan alasan jelas.</p>
+          <form method="post" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="assignment_response">
+            {% include "dashboard/components/form_field.html" with field=assignment_form.decision %}
+            {% include "dashboard/components/form_field.html" with field=assignment_form.response_note %}
+            <button type="submit" class="w-full rounded-[10px] bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">
+              Kirim Konfirmasi
+            </button>
+          </form>
+        </div>
+      {% endif %}
+
+      <!-- Editor Review Submission Panel -->
+      {% if can_review %}
+        <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+          <h3 class="mb-3 text-base font-semibold text-gray-800 dark:text-white/90">Kirim Hasil Telaah Editor</h3>
+          <form method="post" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="submit_review">
+            {% include "dashboard/components/form_field.html" with field=review_form.decision %}
+            {% include "dashboard/components/form_field.html" with field=review_form.review_note %}
+            {% include "dashboard/components/form_field.html" with field=review_form.internal_note %}
+            <button type="submit" class="w-full rounded-[10px] bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">
+              Simpan Review Editorial
+            </button>
+          </form>
+        </div>
+      {% endif %}
+
+      <!-- Assignment History (Hidden from Author) -->
+      {% if show_internal_notes and assignments %}
+        <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+          <h3 class="mb-3 text-base font-semibold text-gray-800 dark:text-white/90">Histori Penugasan Editor</h3>
+          <div class="divide-y divide-gray-100 dark:divide-gray-800">
+            {% for assign in assignments %}
+              <div class="py-3 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-gray-800 dark:text-white/90">{{ assign.editor.display_name }}</span>
+                  <span class="rounded bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                    {{ assign.get_status_display }}
+                  </span>
+                </div>
+                <p class="mt-1 text-gray-400">Ditugaskan {{ assign.assigned_at|date:"d M Y H:i" }}</p>
+                {% if assign.response_note %}
+                  <p class="mt-1 text-gray-600 dark:text-gray-300">{{ assign.response_note }}</p>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

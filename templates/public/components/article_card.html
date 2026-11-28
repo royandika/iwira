@@ -1,0 +1,29 @@
+{% load static %}
+<a class="group relative block rounded-xl ring-zinc-500 outline-hidden transition duration-500 focus-visible:ring-3 dark:ring-zinc-200 dark:focus:outline-hidden" href="{% url 'public:announcement_detail' article.slug %}">
+  <div class="relative h-[350px] w-full shrink-0 overflow-hidden rounded-xl before:absolute before:inset-x-0 before:z-1 before:size-full before:bg-linear-to-t before:from-neutral-900/[.7]">
+    <img src="{{ article.image_url }}" alt="{{ article.title }}" draggable="false" loading="lazy" decoding="async" width="1500" height="1000" class="absolute start-0 top-0 size-full object-cover transition duration-500 group-hover:scale-110">
+  </div>
+  <div class="absolute inset-x-0 top-0 z-10">
+    <div class="flex h-full flex-col p-4 sm:p-6">
+      <div class="flex items-center">
+        <div class="shrink-0">
+          <img src="{{ article.author_avatar_url }}" alt="{{ article.author_name }}" draggable="false" loading="lazy" decoding="async" width="320" height="320" class="size-[46px] rounded-full border-2 border-neutral-50">
+        </div>
+        <div class="ms-2.5 sm:ms-4">
+          <h4 class="font-bold text-neutral-50">{{ article.author_name }}</h4>
+          <p class="text-xs text-neutral-50/[.8]">{{ article.date }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 z-10">
+    <div class="flex h-full flex-col p-4 sm:p-6">
+      <h3 class="text-lg font-bold text-balance text-neutral-50 group-hover:text-neutral-50/[.8] sm:text-3xl">
+        {{ article.title }}
+      </h3>
+      <p class="mt-2 text-pretty text-neutral-50/[.8]">
+        {{ article.excerpt }}
+      </p>
+    </div>
+  </div>
+</a>

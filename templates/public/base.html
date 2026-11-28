@@ -1,0 +1,135 @@
+{% load static %}<!DOCTYPE html>
+<html lang="id" class="scrollbar-hide lenis lenis-smooth scroll-pt-16" data-astro-cid-ouamjn2i>
+<head>
+  <meta charset="utf-8">
+  <meta content="{% block meta_description %}{{ meta_description|default:'Penerbit Iwira (PT Iwira Media Solusi) adalah mitra penerbitan tepercaya untuk dosen, akademisi, dan penulis umum. Layanan ISBN resmi, editing, layout, HKI, cetak cepat &amp; distribusi luas.' }}{% endblock %}" name="description">
+  {% if page_slug %}<meta name="slug" content="{{ page_slug }}">{% endif %}
+  <meta property="og:type" content="{{ og_type|default:'website' }}">
+  <meta property="og:title" content="{{ meta_title|default:'Penerbit Iwira | Penerbit Buku Resmi Ber-ISBN & Solusi Penerbitan PT Iwira Media Solusi' }}">
+  <meta property="og:description" content="{{ meta_description|default:'Penerbit Iwira (PT Iwira Media Solusi) adalah mitra penerbitan tepercaya untuk dosen, akademisi, dan penulis umum.' }}">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="ie=edge">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+  <link href="{% static 'public/favicon.ico' %}" rel="icon" sizes="any" type="image/x-icon">
+  <link href="{% static 'public/favicon.ico' %}" rel="shortcut icon" type="image/x-icon">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link href="{% static 'public/images/favicon.DQ3Q4VEv_ZfpS6A.png' %}" rel="apple-touch-icon">
+  <meta name="theme-color" content="#facc15">
+  <title>{% block title %}{{ meta_title|default:'Penerbit Iwira | Penerbit Buku Resmi Ber-ISBN &amp; Solusi Penerbitan PT Iwira Media Solusi' }}{% endblock %}</title>
+  <script>
+    if (
+      localStorage.getItem('hs_theme') === 'dark' ||
+      (!('hs_theme' in localStorage) &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches)
+    ) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  </script>
+  <script defer src="{% static 'public/js/MainLayout.astro_astro_type_script_index_0_lang.D5PEKc2Q.js' %}"></script>
+  <style>
+    html.lenis,html.lenis body{height:auto}.lenis:not(.lenis-autoToggle).lenis-stopped{overflow:clip}.lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}.lenis.lenis-smooth iframe{pointer-events:none}.lenis.lenis-autoToggle{transition-property:overflow;transition-duration:1ms;transition-behavior:allow-discrete}
+  </style>
+  <link rel="stylesheet" href="{% static 'public/css/MainLayout.CKfR9JkY.css' %}">
+  <script defer src="{% static 'public/js/page.B9rN1Mby.js' %}"></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="flex min-h-screen flex-col bg-neutral-200 selection:bg-yellow-400 selection:text-neutral-700 dark:bg-neutral-800" data-astro-cid-ouamjn2i>
+  <div class="mx-auto w-full max-w-(--breakpoint-2xl) grow px-4 sm:px-6 lg:px-8" data-astro-cid-ouamjn2i>
+    {% include 'public/partials/navbar.html' %}
+
+    <script>
+      const HSThemeAppearance = {
+        init() {
+          const defaultTheme = 'default';
+          let theme = localStorage.getItem('hs_theme') || defaultTheme;
+          if (document.querySelector('html').classList.contains('dark')) return;
+          this.setAppearance(theme);
+        },
+        _resetStylesOnLoad() {
+          const $resetStyles = document.createElement('style');
+          $resetStyles.innerText = `*{transition: unset !important;}`;
+          $resetStyles.setAttribute('data-hs-appearance-onload-styles', '');
+          document.head.appendChild($resetStyles);
+          return $resetStyles;
+        },
+        setAppearance(theme, saveInStore = true, dispatchEvent = true) {
+          const $resetStylesEl = this._resetStylesOnLoad();
+          if (saveInStore) {
+            localStorage.setItem('hs_theme', theme);
+          }
+          if (theme === 'auto') {
+            theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'default';
+          }
+          document.querySelector('html').classList.remove('dark');
+          document.querySelector('html').classList.remove('default');
+          document.querySelector('html').classList.remove('auto');
+          document.querySelector('html').classList.add(this.getOriginalAppearance());
+          setTimeout(() => {
+            $resetStylesEl.remove();
+          });
+          if (dispatchEvent) {
+            window.dispatchEvent(new CustomEvent('on-hs-appearance-change', { detail: theme }));
+          }
+        },
+        getAppearance() {
+          let theme = this.getOriginalAppearance();
+          if (theme === 'auto') {
+            theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'default';
+          }
+          return theme;
+        },
+        getOriginalAppearance() {
+          const defaultTheme = 'default';
+          return localStorage.getItem('hs_theme') || defaultTheme;
+        },
+      };
+      HSThemeAppearance.init();
+
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        if (HSThemeAppearance.getOriginalAppearance() === 'auto') {
+          HSThemeAppearance.setAppearance('auto', false);
+        }
+      });
+
+      window.addEventListener('load', () => {
+        const $clickableThemes = document.querySelectorAll('[data-hs-theme-click-value]');
+        const $switchableThemes = document.querySelectorAll('[data-hs-theme-switch]');
+        $clickableThemes.forEach($item => {
+          $item.addEventListener('click', () =>
+            HSThemeAppearance.setAppearance(
+              $item.getAttribute('data-hs-theme-click-value'),
+              true,
+              $item
+            )
+          );
+        });
+        $switchableThemes.forEach($item => {
+          $item.addEventListener('change', e => {
+            HSThemeAppearance.setAppearance(e.target.checked ? 'dark' : 'default');
+          });
+          $item.checked = HSThemeAppearance.getAppearance() === 'dark';
+        });
+        window.addEventListener('on-hs-appearance-change', e => {
+          $switchableThemes.forEach($item => {
+            $item.checked = e.detail === 'dark';
+          });
+        });
+      });
+    </script>
+
+    <main data-astro-cid-ouamjn2i>
+      {% include 'public/partials/alerts.html' %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  {% include 'public/partials/footer.html' %}
+
+  <script defer src="{% static 'public/js/MainLayout.astro_astro_type_script_index_1_lang.Zp9N026Q.js' %}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

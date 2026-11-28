@@ -1,0 +1,118 @@
+{% extends 'dashboard/auth_base.html' %}
+{% load static %}
+
+{% block title %}Daftar Akun | Portal Penerbit Iwira{% endblock %}
+
+{% block content %}
+<div class="flex w-full flex-1 flex-col lg:w-1/2">
+  <div class="mx-auto mb-5 w-full max-w-md sm:pt-10">
+    <a
+      href="{% url 'public:home' %}"
+      class="inline-flex items-center text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+    >
+      <svg class="stroke-current rtl:rotate-180" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M12.7083 5L7.5 10.2083L12.7083 15.4167" stroke="" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      Kembali ke Beranda
+    </a>
+  </div>
+
+  <div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center pb-10">
+    <div>
+      <div class="mb-5 sm:mb-8">
+        <h1 class="sm:text-title-md mb-2 text-title-sm font-semibold text-gray-800 dark:text-white/90">
+          Daftar Akun Penulis
+        </h1>
+        <p class="text-sm text-gray-500 dark:text-gray-400">
+          Lengkapi formulir berikut untuk mengakses dashboard penerbitan Penerbit Iwira.
+        </p>
+      </div>
+
+      {% include 'dashboard/partials/alerts.html' %}
+
+      {% if form.non_field_errors %}
+      <div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-500/15 dark:text-red-400">
+        {{ form.non_field_errors|join:", " }}
+      </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'auth:register' %}">
+        {% csrf_token %}
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {% include 'dashboard/components/form_field.html' with field=form.first_name %}
+            {% include 'dashboard/components/form_field.html' with field=form.last_name %}
+          </div>
+
+          {% include 'dashboard/components/form_field.html' with field=form.username %}
+          {% include 'dashboard/components/form_field.html' with field=form.email %}
+
+          <div>
+            <label for="{{ form.password1.id_for_label }}" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+              Password <span class="text-red-500">*</span>
+            </label>
+            <div x-data="{ showPassword: false }" class="relative">
+              {{ form.password1 }}
+              <span @click="showPassword = !showPassword" class="absolute top-1/2 right-4 z-30 -translate-y-1/2 cursor-pointer text-gray-500 dark:text-gray-400">
+                <svg x-show="!showPassword" class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.638 3.577a.75.75 0 00-1.06 1.06l1.275 1.277a8.03 8.03 0 00-2.437 3.545.75.75 0 000 .487 8.019 8.019 0 0011.083 4.614l1.864 1.863a.75.75 0 101.06-1.06L4.638 3.576zm7.723 9.844l-1.914-1.913c-.14.034-.289.053-.44.053h-.015a1.858 1.858 0 01-1.803-2.312l-2.27-2.27a6.532 6.532 0 00-1.996 2.723 6.518 6.518 0 008.438 3.72zm3.716-3.719a6.516 6.516 0 01-1.257 2.03l1.061 1.06a8.012 8.012 0 001.704-2.846.75.75 0 000-.487A8.019 8.019 0 007.522 4.433l1.23a6.519 6.519 0 017.326 4.04z" fill="currentColor" /></svg>
+                <svg x-show="showPassword" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4.375C6.66039 4.375 3.78157 6.35442 2.4656 9.20764C2.2338 9.71023 2.2338 10.2899 2.4656 10.7925C3.78157 13.6458 6.66039 15.6252 10 15.6252C13.3397 15.6252 16.2185 13.6458 17.5345 10.7925C17.7663 10.2899 17.7663 9.71024 17.5345 9.20765C16.2185 6.35442 13.3397 4.375 10 4.375ZM13.0209 10C13.0209 11.6684 11.6684 13.0208 10.0001 13.0208C8.33172 13.0208 6.97925 11.6684 6.97925 10C6.97925 8.33164 8.33172 6.97917 10.0001 6.97917C11.6684 6.97917 13.0209 8.33164 13.0209 10Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" /></svg>
+              </span>
+            </div>
+            {% if form.password1.errors %}
+              <p class="mt-1 text-xs text-red-500 dark:text-red-400">{{ form.password1.errors|join:", " }}</p>
+            {% endif %}
+          </div>
+
+          <div>
+            <label for="{{ form.password2.id_for_label }}" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+              Konfirmasi Password <span class="text-red-500">*</span>
+            </label>
+            <div x-data="{ showConfirmPassword: false }" class="relative">
+              {{ form.password2 }}
+              <span @click="showConfirmPassword = !showConfirmPassword" class="absolute top-1/2 right-4 z-30 -translate-y-1/2 cursor-pointer text-gray-500 dark:text-gray-400">
+                <svg x-show="!showConfirmPassword" class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.638 3.577a.75.75 0 00-1.06 1.06l1.275 1.277a8.03 8.03 0 00-2.437 3.545.75.75 0 000 .487 8.019 8.019 0 0011.083 4.614l1.864 1.863a.75.75 0 101.06-1.06L4.638 3.576zm7.723 9.844l-1.914-1.913c-.14.034-.289.053-.44.053h-.015a1.858 1.858 0 01-1.803-2.312l-2.27-2.27a6.532 6.532 0 00-1.996 2.723 6.518 6.518 0 008.438 3.72zm3.716-3.719a6.516 6.516 0 01-1.257 2.03l1.061 1.06a8.012 8.012 0 001.704-2.846.75.75 0 000-.487A8.019 8.019 0 007.522 4.433l1.23a6.519 6.519 0 017.326 4.04z" fill="currentColor" /></svg>
+                <svg x-show="showConfirmPassword" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4.375C6.66039 4.375 3.78157 6.35442 2.4656 9.20764C2.2338 9.71023 2.2338 10.2899 2.4656 10.7925C3.78157 13.6458 6.66039 15.6252 10 15.6252C13.3397 15.6252 16.2185 13.6458 17.5345 10.7925C17.7663 10.2899 17.7663 9.71024 17.5345 9.20765C16.2185 6.35442 13.3397 4.375 10 4.375ZM13.0209 10C13.0209 11.6684 11.6684 13.0208 10.0001 13.0208C8.33172 13.0208 6.97925 11.6684 6.97925 10C6.97925 8.33164 8.33172 6.97917 10.0001 6.97917C11.6684 6.97917 13.0209 8.33164 13.0209 10Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" /></svg>
+              </span>
+            </div>
+            {% if form.password2.errors %}
+              <p class="mt-1 text-xs text-red-500 dark:text-red-400">{{ form.password2.errors|join:", " }}</p>
+            {% endif %}
+          </div>
+
+          <div class="pt-2">
+            <button type="submit" class="flex w-full items-center justify-center rounded-lg bg-brand-500 px-4 py-3 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600">
+              Daftar Sekarang
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <div class="mt-5">
+        <p class="text-center text-sm font-normal text-gray-700 sm:text-start rtl:sm:text-end dark:text-gray-400">
+          Sudah memiliki akun?
+          <a href="{% url 'auth:login' %}" class="text-brand-500 hover:text-brand-600 dark:text-brand-400">Masuk</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="relative hidden h-full w-full items-center justify-center bg-brand-950 lg:grid lg:w-1/2 dark:bg-white/5">
+  <div class="z-1 flex h-full items-center justify-center">
+    <div class="absolute top-0 right-0 -z-1 w-full max-w-62.5 xl:max-w-112.5 rtl:right-auto rtl:left-0 rtl:-scale-x-100">
+      <img src="{% static 'dashboard/images/shape/grid-01.svg' %}" alt="grid" />
+    </div>
+    <div class="absolute bottom-0 left-0 -z-1 w-full max-w-62.5 rotate-180 xl:max-w-112.5 rtl:right-0 rtl:left-auto rtl:-scale-x-100">
+      <img src="{% static 'dashboard/images/shape/grid-01.svg' %}" alt="grid" />
+    </div>
+    <div class="flex max-w-xs flex-col items-center">
+      <a href="{% url 'public:home' %}" class="mb-4 block">
+        <img width="231" height="48" src="{% static 'dashboard/images/logo/auth-logo.svg' %}" alt="Penerbit Iwira" />
+      </a>
+      <p class="text-center text-gray-400 dark:text-white/60">
+        Bergabung bersama akademisi &amp; penulis Indonesia di Penerbit Iwira.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

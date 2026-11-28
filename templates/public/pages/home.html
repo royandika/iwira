@@ -1,0 +1,208 @@
+{% extends 'public/base.html' %}
+{% load static %}
+
+{% block content %}
+<astro-banner btnId="dismiss-button">
+  <div class="fixed start-1/2 bottom-0 z-50 mx-auto w-full -translate-x-1/2 transform p-6 sm:max-w-4xl {% if not page.promo_banner.enabled %}hidden{% endif %}" role="region" aria-label="Informational Banner">
+    <div class="rounded-xl bg-neutral-800 bg-cover bg-center bg-no-repeat p-4 text-center shadow-xs dark:bg-neutral-200" style="background-image: url('{% static 'public/banner-pattern.svg' %}');">
+      <div class="flex items-center justify-center">
+        <div class="ml-auto">
+          <p class="me-2 inline-block font-medium text-neutral-50 dark:text-neutral-700">
+            📢 {{ page.promo_banner.text }}
+          </p>
+          <a class="group inline-flex items-center gap-x-2 rounded-full border-2 border-neutral-50 px-3 py-2 text-sm font-semibold text-neutral-50 backdrop-brightness-75 transition duration-300 hover:border-neutral-100/70 hover:text-neutral-50/70 disabled:pointer-events-none disabled:opacity-50 sm:backdrop-brightness-100 dark:border-neutral-700 dark:text-neutral-700 dark:backdrop-brightness-100 dark:hover:border-neutral-700/70 dark:hover:text-neutral-800/70 dark:focus:outline-hidden" href="{% url page.promo_banner.cta_url_name %}">
+            {{ page.promo_banner.cta_label }}
+            <svg class="size-4 shrink-0 transition duration-300 group-hover:translate-x-1" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+          </a>
+        </div>
+        <button type="button" class="ml-auto inline-flex items-center gap-x-2 rounded-full border border-transparent bg-gray-100 p-2 text-sm font-semibold text-gray-800 hover:bg-gray-200 disabled:pointer-events-none disabled:opacity-50 dark:bg-neutral-700 dark:text-neutral-50 dark:hover:bg-neutral-700/80 dark:hover:text-neutral-50 dark:focus:outline-hidden" id="dismiss-button">
+          <span class="sr-only">Dismiss</span>
+          <svg class="size-5 shrink-0" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</astro-banner>
+<script>class n extends HTMLElement{connectedCallback(){const e=this.getAttribute("btnId"),t=this.querySelector(`#${e}`);t?.addEventListener("click",()=>this.remove())}}if(!customElements.get("astro-banner")){customElements.define("astro-banner",n);}</script>
+
+<section class="mx-auto grid max-w-[85rem] gap-4 px-4 py-14 sm:px-6 md:grid-cols-2 md:items-center md:gap-8 lg:px-8 2xl:max-w-full">
+  <div>
+    <h1 class="block text-3xl font-bold tracking-tight text-balance text-neutral-800 sm:text-4xl lg:text-6xl lg:leading-tight dark:text-neutral-200">
+      {{ page.hero.title_prefix }}<span class="text-yellow-500 dark:text-yellow-400">{{ page.hero.title_highlight }}</span>{{ page.hero.title_suffix }}
+    </h1>
+    <p class="mt-3 text-lg leading-relaxed text-pretty text-neutral-700 lg:w-4/5 dark:text-neutral-400">
+      {{ page.hero.subtitle }}
+    </p>
+    <div class="mt-7 grid w-full gap-3 sm:inline-flex">
+      <a class="group inline-flex items-center justify-center gap-x-2 rounded-lg px-4 py-3 text-sm font-bold text-neutral-50 ring-zinc-500 transition duration-300 focus-visible:ring-3 outline-hidden border border-transparent bg-orange-400 hover:bg-orange-500 active:bg-orange-500 dark:focus:outline-hidden disabled:pointer-events-none disabled:opacity-50 2xl:text-base dark:ring-zinc-200" href="{% url page.hero.primary_cta_url_name %}">
+        {{ page.hero.primary_cta_label }}
+        <svg class="h-4 w-4 shrink-0 transition duration-300 group-hover:translate-x-1" height="24" viewBox="0 0 24 24" width="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><title></title><path d="m9 18 6-6-6-6"></path></svg>
+      </a>
+      <a class="inline-flex items-center justify-center gap-x-2 rounded-lg px-4 py-3 text-center text-sm font-medium text-neutral-600 shadow-xs outline-hidden ring-zinc-500 focus-visible:ring-3 transition duration-300 border border-neutral-200 bg-neutral-300 hover:bg-neutral-400/50 hover:text-neutral-600 active:text-neutral-700 disabled:pointer-events-none disabled:opacity-50 2xl:text-base dark:border-neutral-700 dark:bg-zinc-700 dark:text-neutral-300 dark:ring-zinc-200 dark:hover:bg-zinc-600 dark:focus:outline-hidden" href="{% url page.hero.secondary_cta_url_name %}">
+        {{ page.hero.secondary_cta_label }}
+      </a>
+    </div>
+
+    <div class="mt-6 lg:mt-10">
+      <div class="py-5">
+        <div class="text-center sm:flex sm:items-center sm:text-start">
+          <div class="shrink-0 pb-5 sm:flex sm:pe-5 sm:pb-0">
+            <div class="flex justify-center -space-x-3">
+              {% for avatar in page.hero.avatars %}
+              <img src="{% static avatar %}" alt="Penulis mitra Penerbit Iwira" loading="eager" decoding="async" width="300" height="375" class="inline-block h-8 w-8 rounded-full ring-2 ring-neutral-50 dark:ring-zinc-800">
+              {% endfor %}
+              <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-zinc-800 ring-2 ring-white dark:bg-zinc-900 dark:ring-zinc-800">
+                <span class="text-xs leading-none font-medium text-white uppercase">{{ page.hero.badge_count }}</span>
+              </span>
+            </div>
+          </div>
+          <div class="mx-auto h-px w-32 border-t border-neutral-400 sm:mx-0 sm:h-8 sm:w-auto sm:border-s sm:border-t-0 dark:border-neutral-500"></div>
+          <div class="flex flex-col items-center sm:items-start">
+            <div class="flex items-baseline space-x-1 pt-5 sm:ps-5 sm:pt-0">
+              <div class="flex space-x-1">
+                {% for _ in "12345" %}
+                <svg class="h-4 w-4 text-yellow-500 dark:text-yellow-400" width="51" height="51" viewBox="0 0 51 51" fill="none"><path d="M27.0352 1.6307L33.9181 16.3633C34.2173 16.6768 34.5166 16.9903 34.8158 16.9903L50.0779 19.1845C50.9757 19.1845 51.275 20.4383 50.6764 21.0652L39.604 32.3498C39.3047 32.6632 39.3047 32.9767 39.3047 33.2901L41.998 49.2766C42.2973 50.217 41.1002 50.8439 40.5017 50.5304L26.4367 43.3208C26.1375 43.3208 25.8382 43.3208 25.539 43.3208L11.7732 50.8439C10.8754 51.1573 9.97763 50.5304 10.2769 49.59L12.9702 33.6036C12.9702 33.2901 12.9702 32.9767 12.671 32.6632L1.29923 21.0652C0.700724 20.4383 0.999979 19.4979 1.89775 19.4979L17.1598 17.3037C17.459 17.3037 17.7583 16.9903 18.0575 16.6768L24.9404 1.6307C25.539 0.69032 26.736 0.69032 27.0352 1.6307Z" fill="currentColor"></path></svg>
+                {% endfor %}
+              </div>
+              <p class="text-neutral-800 dark:text-neutral-200"><span class="font-bold">{{ page.hero.rating_score }}</span> / {{ page.hero.rating_max }}</p>
+            </div>
+            <div class="text-sm text-neutral-800 sm:ps-5 dark:text-neutral-200">
+              <p>{{ page.hero.trust_prefix }}<span class="font-bold">{{ page.hero.trust_highlight }}</span>{{ page.hero.trust_suffix }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex w-full">
+    <div class="top-12 overflow-hidden">
+      <img src="{% static page.hero.image %}" alt="{{ page.hero.image_alt }}" draggable="false" loading="eager" decoding="async" width="1200" height="896" class="h-full w-full scale-110 object-cover object-center">
+    </div>
+  </div>
+</section>
+
+<section class="mx-auto max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14 2xl:max-w-full">
+  <div class="mt-5 grid gap-8 lg:mt-16 lg:grid-cols-3 lg:gap-12">
+    <div class="lg:col-span-1">
+      <h2 class="text-2xl font-bold text-balance text-neutral-800 md:text-3xl dark:text-neutral-200">
+        {{ page.features.heading }}
+      </h2>
+      <p class="mt-2 text-pretty text-neutral-600 md:mt-4 dark:text-neutral-400">
+        {{ page.features.subheading }}
+      </p>
+    </div>
+    <div class="lg:col-span-2">
+      <div class="grid gap-8 sm:grid-cols-2 md:gap-12">
+        {% for item in page.features.items %}
+        <div class="flex gap-x-5">
+          {% include 'public/partials/feature_icon.html' with icon=item.icon %}
+          <div class="grow">
+            <h3 class="text-balance text-lg font-bold text-neutral-800 dark:text-neutral-200">{{ item.title }}</h3>
+            <p class="mt-1 text-pretty text-neutral-700 dark:text-neutral-300">{{ item.description }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="mx-auto max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14 2xl:max-w-full">
+  <div class="relative p-6 md:p-16">
+    <div class="relative z-10 lg:grid lg:grid-cols-12 lg:items-center lg:gap-16">
+      <div class="mb-10 lg:order-2 lg:col-span-6 lg:col-start-8 lg:mb-0">
+        <h2 class="text-2xl font-bold text-neutral-800 sm:text-3xl dark:text-neutral-200">
+          {{ page.publishing_paths.heading_prefix }}<span class="text-yellow-500 dark:text-yellow-400">{{ page.publishing_paths.heading_highlight }}</span>
+        </h2>
+        <nav class="mt-5 grid gap-4 md:mt-10" aria-label="Tabs" role="tablist">
+          {% for tab in page.publishing_paths.tabs %}
+          <button type="button" class="{% if forloop.first %}active {% endif %}dark:hover:bg-neutral-700 rounded-xl p-4 text-start outline-hidden ring-zinc-500 transition duration-300 hover:bg-neutral-200 focus-visible:ring-3 hs-tab-active:bg-neutral-50 hs-tab-active:shadow-md hs-tab-active:hover:border-transparent dark:ring-zinc-200 dark:focus:outline-hidden dark:hs-tab-active:bg-neutral-700/60 md:p-5" id="tabs-with-card-item-{{ tab.num }}" data-hs-tab="#tabs-with-card-{{ tab.num }}" aria-controls="tabs-with-card-{{ tab.num }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" role="tab">
+            <span class="flex">
+              {% include 'public/partials/feature_icon.html' with icon=tab.icon %}
+              <span class="ms-6 grow">
+                <span class="hs-tab-active:text-orange-400 dark:hs-tab-active:text-orange-300 block text-lg font-bold text-neutral-800 dark:text-neutral-200">{{ tab.title }}</span>
+                <span class="hs-tab-active:text-neutral-600 dark:hs-tab-active:text-neutral-200 mt-1 block text-neutral-500 dark:text-neutral-400">{{ tab.description }}</span>
+              </span>
+            </span>
+          </button>
+          {% endfor %}
+        </nav>
+      </div>
+      <div class="lg:col-span-6">
+        <div class="relative">
+          <div>
+            {% for tab in page.publishing_paths.tabs %}
+            <div id="tabs-with-card-{{ tab.num }}" role="tabpanel" class="{% if not forloop.first %}hidden{% endif %}" aria-labelledby="tabs-with-card-item-{{ tab.num }}">
+              <img src="{% static tab.image %}" alt="{{ tab.image_alt }}" draggable="false" loading="eager" decoding="async" width="1792" height="2400" class="{{ tab.image_classes }}">
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="absolute inset-0 grid h-full w-full grid-cols-12">
+      <div class="col-span-full h-5/6 w-full rounded-xl bg-neutral-100 sm:h-3/4 lg:col-span-7 lg:col-start-6 lg:h-full dark:bg-white/[.075]"></div>
+    </div>
+  </div>
+</section>
+
+<section class="mx-auto max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14 2xl:max-w-full">
+  <div class="grid gap-10 md:grid-cols-5">
+    <div class="md:col-span-2">
+      <div class="max-w-xs">
+        <h2 class="text-2xl font-bold text-neutral-800 md:text-4xl md:leading-tight dark:text-neutral-200">
+          {{ page.faq_section.title_line1 }}<br />{{ page.faq_section.title_line2 }}
+        </h2>
+        <p class="mt-1 hidden text-neutral-600 md:block dark:text-neutral-400">
+          {{ page.faq_section.subtitle }}
+        </p>
+      </div>
+    </div>
+    <div class="md:col-span-3">
+      <div class="hs-accordion-group divide-y divide-neutral-200 dark:divide-neutral-700">
+        {% for faq in page.faq_section.items %}
+        <div class="hs-accordion {% if forloop.first %}pb-3 active{% else %}pt-6 pb-3{% endif %}" id="hs-basic-with-title-and-arrow-stretched-heading-{{ faq.num }}">
+          <button class="hs-accordion-toggle group inline-flex w-full items-center justify-between gap-x-3 rounded-lg pb-3 text-start font-bold text-balance text-neutral-800 ring-zinc-500 outline-hidden transition hover:text-neutral-500 focus-visible:ring-3 md:text-lg dark:text-neutral-200 dark:ring-zinc-200 dark:hover:text-neutral-400 dark:focus:outline-hidden" aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}" aria-controls="hs-basic-with-title-and-arrow-stretched-collapse{{ faq.num }}">
+            {{ faq.question }}
+            <svg class="block h-5 w-5 shrink-0 text-neutral-600 group-hover:text-neutral-500 hs-accordion-active:hidden dark:text-neutral-400" height="24" viewBox="0 0 24 24" width="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
+            <svg class="hidden h-5 w-5 shrink-0 text-neutral-600 group-hover:text-neutral-500 hs-accordion-active:block dark:text-neutral-400" height="24" viewBox="0 0 24 24" width="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"></path></svg>
+          </button>
+          <div id="hs-basic-with-title-and-arrow-stretched-collapse{{ faq.num }}" role="region" aria-labelledby="hs-basic-with-title-and-arrow-stretched-heading-{{ faq.num }}" class="{% if not forloop.first %}hidden {% endif %}hs-accordion-content w-full overflow-hidden transition-[height] duration-300">
+            <p class="text-pretty text-neutral-600 dark:text-neutral-400">{{ faq.answer }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="relative mx-auto max-w-[85rem] px-4 pt-10 pb-24 sm:px-6 lg:px-8">
+  <div class="absolute top-[55%] left-0 scale-90 md:top-[20%] xl:top-[25%] xl:left-[10%]">
+    <svg width="64" height="64" fill="none" stroke-width="1.5" color="#ea580c" viewBox="0 0 24 24"><path fill="#ea580c" stroke="#ea580c" stroke-linecap="round" stroke-linejoin="round" d="M12 23a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM3 8a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM3 18a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"></path><path stroke="#ea580c" stroke-linecap="round" stroke-linejoin="round" d="M21 7.353v9.294a.6.6 0 0 1-.309.525l-8.4 4.666a.6.6 0 0 1-.582 0l-8.4-4.666A.6.6 0 0 1 3 16.647V7.353a.6.6 0 0 1 .309-.524l8.4-4.667a.6.6 0 0 1 .582 0l8.4 4.667a.6.6 0 0 1 .309.524Z"></path><path stroke="#ea580c" stroke-linecap="round" stroke-linejoin="round" d="m3.528 7.294 8.18 4.544a.6.6 0 0 0 .583 0l8.209-4.56M12 21v-9"></path></svg>
+  </div>
+  <div class="absolute top-0 left-[85%] scale-75">
+    <svg width="64" height="64" fill="none" stroke-width="1.5" color="#fbbf24" viewBox="0 0 24 24"><path stroke="#fbbf24" stroke-linecap="round" stroke-linejoin="round" d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10Z"></path><path fill="#fbbf24" stroke="#fbbf24" stroke-linecap="round" stroke-linejoin="round" d="M5 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"></path><path stroke="#fbbf24" stroke-linecap="round" stroke-linejoin="round" d="M5 10.5V9M5 15v-1.5"></path><path fill="#fbbf24" stroke="#fbbf24" stroke-linecap="round" stroke-linejoin="round" d="M5 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM19 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"></path><path stroke="#fbbf24" stroke-linecap="round" stroke-linejoin="round" d="M10.5 19H9M15 19h-1.5"></path></svg>
+  </div>
+  <div class="absolute bottom-[5%] left-[60%] scale-[.6] xl:bottom-[15%] xl:left-[35%]">
+    <svg width="64" height="64" fill="none" stroke-width="1.5" color="#a3a3a3" viewBox="0 0 24 24"><path stroke="#a3a3a3" stroke-linecap="round" stroke-linejoin="round" d="M5.164 17c.29-1.049.67-2.052 1.132-3M11.5 7.794A16.838 16.838 0 0 1 14 6.296M4.5 22a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z"></path><path stroke="#a3a3a3" stroke-linecap="round" stroke-linejoin="round" d="M9.5 12a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5ZM19.5 7a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z"></path></svg>
+  </div>
+  <div class="mx-auto mt-5 max-w-xl text-center">
+    <h2 class="block text-4xl leading-tight font-bold tracking-tight text-balance text-neutral-800 md:text-5xl lg:text-6xl dark:text-neutral-200">
+      {{ page.cta_section.heading }}
+    </h2>
+  </div>
+  <div class="mx-auto mt-5 max-w-3xl text-center">
+    <p class="text-lg text-pretty text-neutral-600 dark:text-neutral-400">
+      {{ page.cta_section.subheading }}
+    </p>
+  </div>
+  <div class="mt-8 flex justify-center gap-3">
+    <a class="group inline-flex items-center justify-center gap-x-3 rounded-lg px-4 py-3 text-center text-sm font-medium text-neutral-700 ring-zinc-500 focus-visible:ring-3 transition duration-300 outline-hidden border border-transparent bg-yellow-400 dark:focus:outline-hidden hover:shadow-2xl hover:shadow-yellow-500 2xl:text-base dark:ring-zinc-200" href="{% url page.cta_section.button_url_name %}">
+      <svg class="mt-1.5 h-6 w-6 shrink-0 text-neutral-600 dark:text-neutral-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.75 9v.906a2.25 2.25 0 0 1-1.183 1.981l-6.478 3.488M2.25 9v.906a2.25 2.25 0 0 0 1.183 1.981l6.478 3.488m8.839 2.51-4.66-2.51m0 0-1.023-.55a2.25 2.25 0 0 0-2.134 0l-1.022.55m0 0-4.661 2.51m16.5 1.615a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V8.844a2.25 2.25 0 0 1 1.183-1.981l7.5-4.039a2.25 2.25 0 0 1 2.134 0l7.5 4.039a2.25 2.25 0 0 1 1.183 1.98V19.5Z"></path></svg>
+      {{ page.cta_section.button_label }}
+    </a>
+  </div>
+</section>
+{% endblock %}

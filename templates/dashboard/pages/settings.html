@@ -1,0 +1,50 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Pengaturan | Portal Penerbit Iwira{% endblock %}
+
+{% block breadcrumbs %}
+  {% include 'dashboard/partials/breadcrumbs.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+  <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+    <div class="border-b border-gray-100 px-6 py-5 dark:border-gray-800">
+      <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Pengaturan Portal</h3>
+    </div>
+    <form method="post" action="{% url 'dashboard:settings' %}" class="space-y-5 p-4 sm:p-6">
+      {% csrf_token %}
+      <div>
+        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Nama Aplikasi</label>
+        <input type="text" name="site_title" value="Penerbit Iwira — PT Iwira Media Solusi" class="h-11 w-full rounded-[10px] border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" />
+      </div>
+      <div>
+        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Notifikasi Email Pengajuan Naskah</label>
+        <input type="email" name="notification_email" value="iwira@outlook.com" class="h-11 w-full rounded-[10px] border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" />
+      </div>
+      <div class="flex justify-end">
+        <button type="submit" class="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">
+          Simpan Pengaturan
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+    <div class="border-b border-gray-100 px-6 py-5 dark:border-gray-800">
+      <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Preferensi Tampilan</h3>
+    </div>
+    <div class="space-y-4 p-4 sm:p-6">
+      <div class="flex items-center justify-between rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+        <div>
+          <p class="text-sm font-medium text-gray-800 dark:text-white/90">Mode Gelap Dashboard</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">Sinkronisasi tema terang/gelap pada seluruh halaman dashboard.</p>
+        </div>
+        <button type="button" @click="darkMode = !darkMode; document.documentElement.classList.toggle('dark', darkMode)" class="rounded-lg border border-gray-300 px-3.5 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
+          <span x-text="darkMode ? 'Aktif (Gelap)' : 'Nonaktif (Terang)'">Ubah Tema</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

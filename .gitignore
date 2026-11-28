@@ -1,0 +1,22 @@
+# Python & Virtualenv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local secrets & database
+.env
+.dev_secret_key
+db.sqlite3
+db.sqlite3-journal
+
+# User uploads, private manuscripts & collected static
+media/
+private_media/
+staticfiles/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

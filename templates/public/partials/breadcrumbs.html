@@ -1,0 +1,13 @@
+<nav class="mb-6 flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-neutral-400" aria-label="Breadcrumb">
+  <a href="{% url 'public:home' %}" class="hover:underline">Beranda</a>
+  {% for item in breadcrumbs %}
+    <span>/</span>
+    {% if item.url_name %}
+      <a href="{% url item.url_name %}" class="hover:underline">{{ item.label }}</a>
+    {% elif item.url %}
+      <a href="{{ item.url }}" class="hover:underline">{{ item.label }}</a>
+    {% else %}
+      <span class="text-neutral-800 dark:text-neutral-200">{{ item.label }}</span>
+    {% endif %}
+  {% endfor %}
+</nav>

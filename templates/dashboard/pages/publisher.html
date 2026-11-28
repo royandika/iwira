@@ -1,0 +1,44 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Profil Penerbit | Portal Penerbit Iwira{% endblock %}
+
+{% block breadcrumbs %}
+  {% include 'dashboard/partials/breadcrumbs.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+  <div class="border-b border-gray-100 px-6 py-5 dark:border-gray-800">
+    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Identitas Resmi Penerbit</h3>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Informasi badan hukum, visi misi, dan kontak redaksi yang ditampilkan di website publik.</p>
+  </div>
+  <form method="post" action="{% url 'dashboard:publisher' %}" class="space-y-5 p-4 sm:p-6">
+    {% csrf_token %}
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+      {% include 'dashboard/components/form_field.html' with field=form.imprint_name %}
+      {% include 'dashboard/components/form_field.html' with field=form.legal_name %}
+    </div>
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+      {% include 'dashboard/components/form_field.html' with field=form.tagline %}
+      {% include 'dashboard/components/form_field.html' with field=form.philosophy %}
+    </div>
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+      {% include 'dashboard/components/form_field.html' with field=form.email %}
+      {% include 'dashboard/components/form_field.html' with field=form.phone %}
+      {% include 'dashboard/components/form_field.html' with field=form.city %}
+    </div>
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+      {% include 'dashboard/components/form_field.html' with field=form.nib_status %}
+      {% include 'dashboard/components/form_field.html' with field=form.perpusnas_status %}
+    </div>
+    {% include 'dashboard/components/form_field.html' with field=form.description %}
+    {% include 'dashboard/components/form_field.html' with field=form.vision %}
+    {% include 'dashboard/components/form_field.html' with field=form.missions_text %}
+    <div class="flex justify-end">
+      <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600">
+        Simpan Profil Penerbit
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

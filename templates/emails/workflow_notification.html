@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <title>{{ subject }} — Penerbit Iwira</title>
+</head>
+<body style="margin:0;padding:24px;background-color:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;margin:0 auto;background:#ffffff;border-radius:12px;border:1px solid #e5e7eb;overflow:hidden;">
+    <tr>
+      <td style="padding:22px 28px;background:#161950;color:#ffffff;">
+        <h1 style="margin:0;font-size:18px;font-weight:700;">Penerbit Iwira — Notifikasi Redaksi</h1>
+        <p style="margin:4px 0 0;font-size:12px;color:#cbd5e1;">PT Iwira Media Solusi</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:26px 28px;">
+        <p style="margin:0 0 12px;font-size:15px;">Halo <strong>{{ recipient.display_name }}</strong>,</p>
+        <p style="margin:0 0 14px;font-size:15px;font-weight:600;color:#111827;">{{ headline }}</p>
+        {% if submission %}
+        <div style="margin:0 0 16px;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;">
+          <div><strong>Kode Naskah:</strong> {{ submission.submission_code }}</div>
+          <div style="margin-top:4px;"><strong>Judul:</strong> {{ submission.title }}</div>
+          <div style="margin-top:4px;"><strong>Status:</strong> {{ submission.get_current_status_display }}</div>
+        </div>
+        {% endif %}
+        <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#4b5563;">{{ body_text|linebreaksbr }}</p>
+        {% if action_url %}
+        <p style="margin:22px 0 10px;">
+          <a href="{{ action_url }}" style="display:inline-block;padding:11px 20px;background:#465fff;color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600;">
+            {{ action_label|default:"Buka di Dashboard" }}
+          </a>
+        </p>
+        {% endif %}
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

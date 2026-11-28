@@ -1,0 +1,19 @@
+<div
+  x-cloak
+  x-show="{{ modal_var|default:'isModalOpen' }}"
+  class="fixed inset-0 z-99999 flex items-center justify-center overflow-y-auto p-5"
+  role="dialog"
+  aria-modal="true"
+>
+  <div class="fixed inset-0 h-full w-full bg-gray-400/50 backdrop-blur-[32px]" @click="{{ modal_var|default:'isModalOpen' }} = false"></div>
+  <div @click.outside="{{ modal_var|default:'isModalOpen' }} = false" class="relative w-full max-w-[600px] rounded-3xl bg-white p-6 lg:p-8 dark:bg-gray-900">
+    <button type="button" @click="{{ modal_var|default:'isModalOpen' }} = false" class="absolute top-5 right-5 flex size-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white" aria-label="Tutup">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+    <h4 class="mb-2 text-xl font-semibold text-gray-800 dark:text-white/90">{{ modal_title|default:"Formulir" }}</h4>
+    {% if modal_subtitle %}
+      <p class="mb-6 text-sm text-gray-500 dark:text-gray-400">{{ modal_subtitle }}</p>
+    {% endif %}
+    {{ modal_body }}
+  </div>
+</div>
