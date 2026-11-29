@@ -1,7 +1,7 @@
 {% extends 'dashboard/base.html' %}
 {% load static %}
 
-{% block title %}Manajemen Penulis | Portal Penerbit Iwira{% endblock %}
+{% block title %}Authors Directory | Penerbit Iwira Portal{% endblock %}
 
 {% block breadcrumbs %}
   {% include 'dashboard/partials/breadcrumbs.html' %}
@@ -11,43 +11,28 @@
 <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
   <div class="flex flex-col gap-3 border-b border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:border-gray-800">
     <div>
-      <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Direktori Penulis Mitra</h3>
-      <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Daftar dosen, akademisi, dan penulis kreatif yang terdaftar di Penerbit Iwira.</p>
+      <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Partner Authors Directory</h3>
+      <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Directory of lecturers, researchers, and creative authors registered at Penerbit Iwira.</p>
     </div>
   </div>
   <div class="max-w-full overflow-x-auto px-4 sm:px-6">
-    <table class="min-w-full">
+    <table
+      class="min-w-full"
+      data-datatable-url="{% url 'dashboard:dt_authors' %}"
+      data-dt-non-orderable="4"
+      data-dt-empty-text="No authors available."
+    >
       <thead class="border-b border-gray-100 dark:border-gray-800">
         <tr>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Penulis</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Afiliasi / Peran</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Bidang</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Jumlah Buku</th>
-          <th class="py-3.5 text-end text-xs font-medium text-gray-500 dark:text-gray-400">Aksi</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Author</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Affiliation / Role</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Specialty</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Books</th>
+          <th class="py-3.5 text-end text-xs font-medium text-gray-500 dark:text-gray-400">Actions</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-        {% for author in authors %}
-        <tr>
-          <td class="py-3.5">
-            <div class="flex items-center gap-3">
-              <img src="{% static author.avatar %}" alt="{{ author.name }}" class="size-10 rounded-full object-cover">
-              <span class="text-sm font-medium text-gray-800 dark:text-white/90">{{ author.name }}</span>
-            </div>
-          </td>
-          <td class="py-3.5 text-sm text-gray-600 dark:text-gray-300">{{ author.affiliation }}</td>
-          <td class="py-3.5 text-sm">
-            <span class="inline-flex rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">{{ author.specialty }}</span>
-          </td>
-          <td class="py-3.5 text-sm text-gray-600 dark:text-gray-300">{{ author.books_count }}</td>
-          <td class="py-3.5 text-end">
-            <a href="{% url 'public:author_detail' author.slug %}" target="_blank" class="inline-flex items-center rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Profil Publik</a>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
+      <tbody class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
     </table>
   </div>
-  {% include 'dashboard/partials/pagination.html' %}
 </div>
 {% endblock %}

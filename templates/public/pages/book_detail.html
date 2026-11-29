@@ -67,15 +67,23 @@
           <a href="https://wa.me/628xxxxxxxxxx?text=Halo%20Penerbit%20Iwira,%20saya%20ingin%20memesan%20buku%20{{ book.title|urlencode }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-700 shadow-md">
             <span>💬 Pesan Cepat via WhatsApp</span>
           </a>
-          <a href="https://shopee.co.id" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700">
+          {% if book.channels %}
+            {% for ch in book.channels %}
+            <a href="{{ ch.url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700">
+              <span>{{ ch.label }}</span>
+            </a>
+            {% endfor %}
+          {% else %}
+          <a href="{{ book.shopee_url|default:'https://shopee.co.id' }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700">
             <span>Shopee</span>
           </a>
-          <a href="https://tokopedia.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700">
+          <a href="{{ book.tokopedia_url|default:'https://tokopedia.com' }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700">
             <span>Tokopedia</span>
           </a>
           <a href="https://play.google.com/store/books" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700">
             <span>Google Play Books</span>
           </a>
+          {% endif %}
         </div>
       </div>
     </div>
@@ -182,7 +190,7 @@
             </div>
             <div>
               <span class="block text-xs font-semibold text-neutral-500 dark:text-neutral-400">Tahun Terbit</span>
-              <span class="text-sm font-bold text-neutral-800 dark:text-neutral-200">{{ book.year }} (Cetakan Pertama)</span>
+              <span class="text-sm font-bold text-neutral-800 dark:text-neutral-200">{{ book.year }} ({{ book.edition|default:"Cetakan Pertama" }})</span>
             </div>
           </div>
         </div>

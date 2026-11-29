@@ -1,6 +1,6 @@
 {% extends 'dashboard/base.html' %}
 
-{% block title %}Manajemen Kategori | Portal Penerbit Iwira{% endblock %}
+{% block title %}Category Management | Penerbit Iwira Portal{% endblock %}
 
 {% block breadcrumbs %}
   {% include 'dashboard/partials/breadcrumbs.html' %}
@@ -10,57 +10,34 @@
 <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
   <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white xl:col-span-8 dark:border-gray-800 dark:bg-white/3">
     <div class="border-b border-gray-100 px-5 py-4 sm:px-6 dark:border-gray-800">
-      <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Kategori Katalog Buku</h3>
-      <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Klasifikasi bidang keilmuan dan genre buku terbitan Penerbit Iwira.</p>
+      <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Book Catalog Categories</h3>
+      <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Subject classification and book genres published by Penerbit Iwira.</p>
     </div>
     <div class="max-w-full overflow-x-auto px-4 sm:px-6">
-      <table class="min-w-full">
+      <table
+        class="min-w-full"
+        data-datatable-url="{% url 'dashboard:dt_categories' %}"
+        data-dt-non-orderable="4"
+        data-dt-empty-text="No book categories saved yet."
+      >
         <thead class="border-b border-gray-100 dark:border-gray-800">
           <tr>
-            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Nama Kategori</th>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Category Name</th>
             <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Slug</th>
-            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Buku</th>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Books</th>
             <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Status</th>
-            <th class="py-3.5 text-end text-xs font-medium text-gray-500 dark:text-gray-400">Aksi</th>
+            <th class="py-3.5 text-end text-xs font-medium text-gray-500 dark:text-gray-400">Actions</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-          {% for cat in categories %}
-          <tr>
-            <td class="py-3.5 text-sm font-medium text-gray-800 dark:text-white/90">{{ cat.name }}</td>
-            <td class="py-3.5 text-sm text-gray-500 dark:text-gray-400">{{ cat.slug }}</td>
-            <td class="py-3.5 text-sm text-gray-600 dark:text-gray-300">{{ cat.books_count }}</td>
-            <td class="py-3.5 text-sm">
-              {% if cat.is_active %}
-                <span class="inline-flex rounded-lg bg-green-50 px-2 py-0.5 text-xs font-medium text-green-600 dark:bg-green-500/15 dark:text-green-500">Aktif</span>
-              {% else %}
-                <span class="inline-flex rounded-lg bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">Nonaktif</span>
-              {% endif %}
-            </td>
-            <td class="py-3.5 text-end text-sm">
-              <div class="inline-flex items-center gap-2">
-                <a href="{% url 'dashboard:category_edit' cat.pk %}" class="rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Edit</a>
-                <form method="post" action="{% url 'dashboard:category_delete' cat.pk %}" class="inline">
-                  {% csrf_token %}
-                  <button type="submit" class="cursor-pointer rounded-lg border border-red-200 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-500/10">Hapus</button>
-                </form>
-              </div>
-            </td>
-          </tr>
-          {% empty %}
-          <tr>
-            <td colspan="5" class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada kategori buku tersimpan.</td>
-          </tr>
-          {% endfor %}
-        </tbody>
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
       </table>
     </div>
   </div>
 
   <div class="rounded-2xl border border-gray-200 bg-white p-6 xl:col-span-4 dark:border-gray-800 dark:bg-white/3">
-    <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Tambah Kategori Baru</h3>
-    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Kategori dipakai untuk pengelompokan buku di katalog publik.</p>
-    <form method="post" action="{% url 'dashboard:categories' %}" class="mt-4 space-y-4">
+    <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Add New Category</h3>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Categories are used to group books in the public catalog.</p>
+    <form method="post" action="{% url 'dashboard:categories' %}" class="mt-4 space-y-4" data-swal-confirm="add" data-swal-text="Are you sure you want to add this new category?">
       {% csrf_token %}
       {% include 'dashboard/components/form_field.html' with field=form.name %}
       {% include 'dashboard/components/form_field.html' with field=form.slug %}
@@ -68,10 +45,10 @@
       {% include 'dashboard/components/form_field.html' with field=form.description %}
       <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
         {{ form.is_active }}
-        <span>Aktif di Katalog Publik</span>
+        <span>Active in Public Catalog</span>
       </label>
       <button type="submit" class="w-full rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">
-        Simpan Kategori
+        Save Category
       </button>
     </form>
   </div>

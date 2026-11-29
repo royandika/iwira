@@ -7,6 +7,11 @@
   <title>{% block title %}Dashboard | Penerbit Iwira{% endblock %}</title>
   <link rel="icon" href="{% static 'dashboard/favicon.ico' %}">
   <link href="{% static 'dashboard/css/style.css' %}" rel="stylesheet">
+  <link href="{% static 'dashboard/vendor/sweetalert2/sweetalert2.min.css' %}" rel="stylesheet">
+  <link href="{% static 'dashboard/vendor/datatables/dataTables.dataTables.min.css' %}" rel="stylesheet">
+  <link href="{% static 'dashboard/vendor/datatables/datatables-theme.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/quill/quill.snow.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/quill/quill-theme.css' %}" rel="stylesheet">
   {% block extra_head %}{% endblock %}
 </head>
 <body
@@ -36,7 +41,16 @@
     </div>
   </div>
 
+  {% include 'dashboard/partials/sweetalert_messages.html' %}
   <script defer src="{% static 'dashboard/js/bundle.js' %}"></script>
+  <script defer src="{% static 'dashboard/vendor/datatables/jquery.min.js' %}"></script>
+  <script defer src="{% static 'dashboard/vendor/datatables/dataTables.min.js' %}"></script>
+  <script defer src="{% static 'dashboard/vendor/datatables/dataTables.dataTables.min.js' %}"></script>
+  <script defer src="{% static 'dashboard/js/datatables-handlers.js' %}"></script>
+  <script defer src="{% static 'dashboard/vendor/sweetalert2/sweetalert2.all.min.js' %}"></script>
+  <script defer src="{% static 'dashboard/js/swal-handlers.js' %}"></script>
+  <script defer src="{% static 'vendor/quill/quill.js' %}"></script>
+  <script defer src="{% static 'vendor/quill/quill-handlers.js' %}"></script>
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>

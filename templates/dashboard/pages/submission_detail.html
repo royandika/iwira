@@ -20,7 +20,7 @@
                 {{ submission.submission_code }}
               </span>
               <span class="inline-flex rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
-                {{ submission.get_current_status_display }}
+                Editorial Status: {{ submission.get_current_status_display }}
               </span>
             </div>
             <h1 class="text-xl font-semibold text-gray-800 dark:text-white/90">{{ submission.title }}</h1>
@@ -28,66 +28,82 @@
               <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{{ submission.subtitle }}</p>
             {% endif %}
           </div>
-          {% if can_edit_draft %}
-            <a href="{% url 'dashboard:my_submission_edit' submission.pk %}" class="rounded-[10px] bg-brand-500 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-600">
-              Edit Draft &amp; Submit
-            </a>
-          {% endif %}
+          <div class="flex flex-wrap items-center gap-2">
+            {% if can_edit_draft %}
+              <a href="{% url 'dashboard:my_submission_edit' submission.pk %}" class="rounded-[10px] bg-brand-500 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-600">
+                Edit Draft &amp; Submit
+              </a>
+            {% endif %}
+            {% if can_withdraw %}
+              <form method="post" action="{% url 'dashboard:my_submission_withdraw' submission.pk %}" class="inline" data-swal-confirm="delete" data-swal-title="Confirm Withdraw Submission" data-swal-text="Are you sure you want to withdraw this manuscript submission?">
+                {% csrf_token %}
+                <button type="submit" class="rounded-[10px] border border-red-200 px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-500/10">
+                  Withdraw Submission
+                </button>
+              </form>
+            {% endif %}
+          </div>
         </div>
+
+        {% if not is_editor_view %}
+          <div class="mt-4">
+            {% include "dashboard/components/workflow_status_badges.html" with workflow_badges=workflow_badges %}
+          </div>
+        {% endif %}
 
         <dl class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <dt class="text-xs text-gray-500 dark:text-gray-400">Penulis</dt>
+            <dt class="text-xs text-gray-500 dark:text-gray-400">Author</dt>
             <dd class="font-medium text-gray-800 dark:text-white/90">{{ submission.author.display_name }}</dd>
           </div>
           <div>
-            <dt class="text-xs text-gray-500 dark:text-gray-400">Kategori</dt>
+            <dt class="text-xs text-gray-500 dark:text-gray-400">Category</dt>
             <dd class="font-medium text-gray-800 dark:text-white/90">{{ submission.category }}</dd>
           </div>
           <div>
-            <dt class="text-xs text-gray-500 dark:text-gray-400">Paket Layanan</dt>
+            <dt class="text-xs text-gray-500 dark:text-gray-400">Service Package</dt>
             <dd class="font-medium text-gray-800 dark:text-white/90">{{ submission.service_package }}</dd>
           </div>
           <div>
-            <dt class="text-xs text-gray-500 dark:text-gray-400">Perkiraan Halaman</dt>
-            <dd class="font-medium text-gray-800 dark:text-white/90">{{ submission.estimated_pages }} hal.</dd>
+            <dt class="text-xs text-gray-500 dark:text-gray-400">Estimated Pages</dt>
+            <dd class="font-medium text-gray-800 dark:text-white/90">{{ submission.estimated_pages }} pages</dd>
           </div>
           <div>
-            <dt class="text-xs text-gray-500 dark:text-gray-400">Editor Aktif</dt>
+            <dt class="text-xs text-gray-500 dark:text-gray-400">Assigned Editor</dt>
             <dd class="font-medium text-gray-800 dark:text-white/90">
-              {% if submission.assigned_editor %}{{ submission.assigned_editor.display_name }}{% else %}<span class="text-gray-400">Belum Ditugaskan</span>{% endif %}
+              {% if submission.assigned_editor %}{{ submission.assigned_editor.display_name }}{% else %}<span class="text-gray-400">Not Assigned</span>{% endif %}
             </dd>
           </div>
           <div>
-            <dt class="text-xs text-gray-500 dark:text-gray-400">Tanggal Submit</dt>
+            <dt class="text-xs text-gray-500 dark:text-gray-400">Submitted Date</dt>
             <dd class="font-medium text-gray-800 dark:text-white/90">
-              {% if submission.submitted_at %}{{ submission.submitted_at|date:"d M Y H:i" }}{% else %}Belum Dikirim (Draft){% endif %}
+              {% if submission.submitted_at %}{{ submission.submitted_at|date:"d M Y H:i" }}{% else %}Not Submitted (Draft){% endif %}
             </dd>
           </div>
         </dl>
 
         {% if submission.keywords %}
           <div class="mt-4">
-            <p class="text-xs text-gray-500 dark:text-gray-400">Kata Kunci</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400">Keywords</p>
             <p class="mt-0.5 text-sm text-gray-700 dark:text-gray-300">{{ submission.keywords }}</p>
           </div>
         {% endif %}
 
         <div class="mt-4 rounded-xl border border-gray-200 bg-gray-50/70 p-4 dark:border-gray-800 dark:bg-gray-900/40">
-          <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Abstrak / Sinopsis</p>
+          <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Abstract / Synopsis</p>
           <p class="whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">{{ submission.synopsis }}</p>
         </div>
 
         {% if submission.rejection_reason %}
           <div class="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
-            <p class="font-semibold">Alasan Penolakan</p>
+            <p class="font-semibold">Rejection Reason</p>
             <p class="mt-1 whitespace-pre-line">{{ submission.rejection_reason }}</p>
           </div>
         {% endif %}
 
         {% if submission.editorial_decision_note %}
           <div class="mt-4 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-400">
-            <p class="font-semibold">Catatan Keputusan Editorial</p>
+            <p class="font-semibold">Editorial Decision Note</p>
             <p class="mt-1 whitespace-pre-line">{{ submission.editorial_decision_note }}</p>
           </div>
         {% endif %}
@@ -96,16 +112,16 @@
       <!-- Author Revision Upload -->
       {% if can_submit_revision %}
         <div class="rounded-2xl border border-brand-200 bg-white p-6 dark:border-brand-500/30 dark:bg-white/[0.03]">
-          <h2 class="mb-1 text-base font-semibold text-gray-800 dark:text-white/90">Unggah Berkas Revisi Naskah</h2>
+          <h2 class="mb-1 text-base font-semibold text-gray-800 dark:text-white/90">Upload Manuscript Revision File</h2>
           <p class="mb-4 text-xs text-gray-500 dark:text-gray-400">
-            Setiap unggahan revisi akan disimpan sebagai versi baru tanpa menimpa versi sebelumnya.
+            Each uploaded revision is saved as a new version without overwriting previous versions.
           </p>
-          <form method="post" action="{% url 'dashboard:my_submission_revision' submission.pk %}" enctype="multipart/form-data" class="space-y-4">
+          <form method="post" action="{% url 'dashboard:my_submission_revision' submission.pk %}" enctype="multipart/form-data" class="space-y-4" data-swal-confirm="add" data-swal-title="Confirm Submit Revision" data-swal-text="Are you sure you want to submit this manuscript revision version?">
             {% csrf_token %}
             {% include "dashboard/components/form_field.html" with field=revision_form.manuscript_file %}
             {% include "dashboard/components/form_field.html" with field=revision_form.author_note %}
             <button type="submit" class="rounded-[10px] bg-brand-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-600">
-              Kirim Revisi Naskah
+              Submit Manuscript Revision
             </button>
           </form>
         </div>
@@ -113,7 +129,7 @@
 
       <!-- Manuscript Version History -->
       <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
-        <h2 class="mb-4 text-base font-semibold text-gray-800 dark:text-white/90">Riwayat Versi Naskah ({{ versions|length }})</h2>
+        <h2 class="mb-4 text-base font-semibold text-gray-800 dark:text-white/90">Manuscript Version History ({{ versions|length }})</h2>
         <div class="divide-y divide-gray-100 dark:divide-gray-800">
           {% for ver in versions %}
             <div class="flex flex-wrap items-center justify-between gap-4 py-3.5">
@@ -122,31 +138,31 @@
                   <span class="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
                     v{{ ver.version_number }}
                   </span>
-                  <span class="text-sm font-medium text-gray-800 dark:text-white/90">{{ ver.original_filename|default:"berkas-naskah" }}</span>
+                  <span class="text-sm font-medium text-gray-800 dark:text-white/90">{{ ver.original_filename|default:"manuscript-file" }}</span>
                   <span class="text-xs text-gray-400">({{ ver.file_size|filesizeformat }})</span>
                 </div>
                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                  Diunggah {{ ver.uploaded_at|date:"d M Y H:i" }}{% if ver.uploaded_by %} oleh {{ ver.uploaded_by.display_name }}{% endif %}
+                  Uploaded {{ ver.uploaded_at|date:"d M Y H:i" }}{% if ver.uploaded_by %} by {{ ver.uploaded_by.display_name }}{% endif %}
                 </p>
                 {% if ver.author_note %}
-                  <p class="mt-1 text-xs text-gray-700 dark:text-gray-300">Catatan: {{ ver.author_note }}</p>
+                  <p class="mt-1 text-xs text-gray-700 dark:text-gray-300">Note: {{ ver.author_note }}</p>
                 {% endif %}
               </div>
               {% if can_download_files %}
                 <a href="{% url 'dashboard:download_manuscript' ver.pk %}" class="inline-flex items-center rounded-lg border border-gray-300 px-3.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/[0.04]">
-                  Unduh Berkas
+                  Download File
                 </a>
               {% endif %}
             </div>
           {% empty %}
-            <p class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada berkas naskah yang diunggah.</p>
+            <p class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">No manuscript files uploaded yet.</p>
           {% endfor %}
         </div>
       </div>
 
       <!-- Editorial Reviews -->
       <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
-        <h2 class="mb-4 text-base font-semibold text-gray-800 dark:text-white/90">Catatan &amp; Hasil Telaah Editor ({{ reviews|length }})</h2>
+        <h2 class="mb-4 text-base font-semibold text-gray-800 dark:text-white/90">Editor Notes &amp; Reviews ({{ reviews|length }})</h2>
         <div class="divide-y divide-gray-100 dark:divide-gray-800">
           {% for rev in reviews %}
             <div class="py-4">
@@ -154,7 +170,7 @@
                 <div class="flex items-center gap-2">
                   <span class="text-sm font-semibold text-gray-800 dark:text-white/90">{{ rev.reviewer.display_name }}</span>
                   {% if rev.manuscript_version %}
-                    <span class="text-xs text-gray-400">&bull; Versi {{ rev.manuscript_version.version_number }}</span>
+                    <span class="text-xs text-gray-400">&bull; Version {{ rev.manuscript_version.version_number }}</span>
                   {% endif %}
                 </div>
                 <div class="flex items-center gap-2">
@@ -167,12 +183,12 @@
               <p class="mt-2 whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">{{ rev.review_note }}</p>
               {% if show_internal_notes and rev.internal_note %}
                 <div class="mt-2.5 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
-                  <strong>Catatan Internal Editor/Publisher:</strong> {{ rev.internal_note }}
+                  <strong>Internal Editor/Publisher Note:</strong> {{ rev.internal_note }}
                 </div>
               {% endif %}
             </div>
           {% empty %}
-            <p class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada review editor untuk naskah ini.</p>
+            <p class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">No editor reviews for this manuscript yet.</p>
           {% endfor %}
         </div>
       </div>
@@ -181,11 +197,11 @@
       <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-semibold text-gray-800 dark:text-white/90">Komunikasi Naskah ({{ conversation_messages|length }})</h2>
-            <p class="text-xs text-gray-500 dark:text-gray-400">Diskusi langsung antara Author, Editor ditugaskan, dan Publisher (terpisah dari catatan internal redaksi).</p>
+            <h2 class="text-base font-semibold text-gray-800 dark:text-white/90">Manuscript Discussion ({{ conversation_messages|length }})</h2>
+            <p class="text-xs text-gray-500 dark:text-gray-400">Direct discussion between Author, assigned Editor, and Publisher (separate from internal editorial notes).</p>
           </div>
           <a href="{% url 'dashboard:messages' %}?submission={{ submission.pk }}" class="text-xs font-medium text-brand-600 hover:underline dark:text-brand-400">
-            Buka di Halaman Messages
+            Open in Messages
           </a>
         </div>
 
@@ -205,31 +221,31 @@
               {% for att in msg.attachments.all %}
                 <div class="mt-2">
                   <a href="{% url 'dashboard:download_attachment' att.pk %}" class="inline-flex items-center rounded-lg border border-brand-200 bg-white px-2.5 py-1 text-xs font-medium text-brand-600 hover:bg-brand-50 dark:border-brand-500/30 dark:bg-gray-800 dark:text-brand-400">
-                    Unduh Lampiran: {{ att.original_filename }} ({{ att.file_size|filesizeformat }})
+                    Download Attachment: {{ att.original_filename }} ({{ att.file_size|filesizeformat }})
                   </a>
                 </div>
               {% endfor %}
             </div>
           {% empty %}
-            <p class="py-4 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada pesan komunikasi untuk naskah ini.</p>
+            <p class="py-4 text-center text-sm text-gray-500 dark:text-gray-400">No discussion messages for this manuscript yet.</p>
           {% endfor %}
         </div>
 
-        <form method="post" enctype="multipart/form-data" class="space-y-3 border-t border-gray-100 pt-4 dark:border-gray-800">
+        <form method="post" enctype="multipart/form-data" class="space-y-3 border-t border-gray-100 pt-4 dark:border-gray-800" data-swal-confirm="add" data-swal-title="Confirm Send Message" data-swal-text="Are you sure you want to send this message?">
           {% csrf_token %}
           <input type="hidden" name="action_type" value="send_message">
           {{ conversation_form.submission }}
           {% include "dashboard/components/form_field.html" with field=conversation_form.body %}
           {% include "dashboard/components/form_field.html" with field=conversation_form.attachment %}
           <button type="submit" class="rounded-[10px] bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600">
-            Kirim Pesan Percakapan
+            Send Message
           </button>
         </form>
       </div>
 
       <!-- Status Timeline -->
       <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
-        <h2 class="mb-4 text-base font-semibold text-gray-800 dark:text-white/90">Timeline Status Pengajuan</h2>
+        <h2 class="mb-4 text-base font-semibold text-gray-800 dark:text-white/90">Submission Status Timeline</h2>
         <div class="space-y-4">
           {% for item in history_entries %}
             <div class="flex items-start gap-3 border-l-2 border-brand-200 ps-4 dark:border-brand-500/40">
@@ -244,12 +260,12 @@
                   <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">{{ item.notes }}</p>
                 {% endif %}
                 {% if item.changed_by %}
-                  <p class="mt-0.5 text-xs text-gray-400">Oleh {{ item.changed_by.display_name }}</p>
+                  <p class="mt-0.5 text-xs text-gray-400">By {{ item.changed_by.display_name }}</p>
                 {% endif %}
               </div>
             </div>
           {% empty %}
-            <p class="text-sm text-gray-500 dark:text-gray-400">Belum ada catatan perpindahan status.</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400">No status transition logs yet.</p>
           {% endfor %}
         </div>
       </div>
@@ -257,17 +273,40 @@
 
     <!-- Right Action Column -->
     <div class="space-y-6 xl:col-span-4">
+      <!-- Publisher Create Book / Start Production Panel -->
+      {% if can_create_book %}
+        <div class="rounded-2xl border border-green-200 bg-green-50/50 p-5 dark:border-green-500/30 dark:bg-green-500/5">
+          <h3 class="mb-2 text-base font-semibold text-gray-800 dark:text-white/90">Book &amp; Production Handoff</h3>
+          <p class="mb-4 text-xs text-gray-600 dark:text-gray-400">This manuscript has been recommended for acceptance by the Editor. Create its master Book &amp; start Publication production without changing the editorial submission history.</p>
+          <form method="post" data-swal-confirm="add" data-swal-title="Create Book &amp; Start Production" data-swal-text="Create master Book and start Publication production for this accepted manuscript?">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="create_book_from_submission">
+            <button type="submit" class="w-full rounded-[10px] bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">
+              Create Production
+            </button>
+          </form>
+        </div>
+      {% elif linked_book %}
+        <div class="rounded-2xl border border-brand-200 bg-brand-50/40 p-5 dark:border-brand-500/30 dark:bg-brand-500/5">
+          <h3 class="mb-1 text-base font-semibold text-gray-800 dark:text-white/90">Linked Book Record</h3>
+          <p class="mb-3 text-xs text-gray-600 dark:text-gray-400">{{ linked_book.title }}</p>
+          <a href="{% url 'dashboard:book_edit' linked_book.pk %}" class="inline-flex w-full items-center justify-center rounded-[10px] bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">
+            Open Book &amp; Publication Details
+          </a>
+        </div>
+      {% endif %}
+
       <!-- Publisher Screening Panel -->
       {% if can_screen %}
         <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-          <h3 class="mb-3 text-base font-semibold text-gray-800 dark:text-white/90">Screening Kelengkapan</h3>
-          <form method="post" class="space-y-4">
+          <h3 class="mb-3 text-base font-semibold text-gray-800 dark:text-white/90">Completeness Screening</h3>
+          <form method="post" class="space-y-4" data-swal-confirm="edit" data-swal-title="Confirm Screening" data-swal-text="Are you sure you want to save this screening decision?">
             {% csrf_token %}
             <input type="hidden" name="action_type" value="screening">
             {% include "dashboard/components/form_field.html" with field=screening_form.action %}
             {% include "dashboard/components/form_field.html" with field=screening_form.note %}
             <button type="submit" class="w-full rounded-[10px] bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">
-              Simpan Keputusan Screening
+              Save Screening Decision
             </button>
           </form>
         </div>
@@ -276,30 +315,30 @@
       <!-- Publisher Assign / Reassign Editor Panel -->
       {% if can_assign_editor %}
         <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-          <h3 class="mb-3 text-base font-semibold text-gray-800 dark:text-white/90">Penugasan Editor</h3>
-          <form method="post" class="space-y-4">
+          <h3 class="mb-3 text-base font-semibold text-gray-800 dark:text-white/90">Editor Assignment</h3>
+          <form method="post" class="space-y-4" data-swal-confirm="edit" data-swal-title="Confirm Editor Assignment" data-swal-text="Are you sure you want to assign the selected editor?">
             {% csrf_token %}
             <input type="hidden" name="action_type" value="assign_editor">
             {% include "dashboard/components/form_field.html" with field=assign_form.assigned_editor %}
             {% include "dashboard/components/form_field.html" with field=assign_form.assignment_note %}
             <button type="submit" class="w-full rounded-[10px] bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">
-              Tugaskan / Ganti Editor
+              Assign / Reassign Editor
             </button>
           </form>
         </div>
       {% endif %}
 
-      <!-- Publisher Final Editorial Decision Panel -->
+      <!-- Publisher Editorial Rejection Panel -->
       {% if can_final_decide %}
         <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-          <h3 class="mb-3 text-base font-semibold text-gray-800 dark:text-white/90">Keputusan Editorial &amp; Produksi</h3>
-          <form method="post" class="space-y-4">
+          <h3 class="mb-3 text-base font-semibold text-gray-800 dark:text-white/90">Editorial Rejection</h3>
+          <form method="post" class="space-y-4" data-swal-confirm="edit" data-swal-title="Confirm Editorial Rejection" data-swal-text="Are you sure you want to reject this manuscript submission?">
             {% csrf_token %}
             <input type="hidden" name="action_type" value="final_decision">
             {% include "dashboard/components/form_field.html" with field=decision_form.target_status %}
             {% include "dashboard/components/form_field.html" with field=decision_form.decision_note %}
             <button type="submit" class="w-full rounded-[10px] bg-gray-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-gray-800 dark:bg-brand-500 dark:hover:bg-brand-600">
-              Tetapkan Status Editorial
+              Confirm Rejection
             </button>
           </form>
         </div>
@@ -308,15 +347,30 @@
       <!-- Editor Accept/Decline Assignment Panel -->
       {% if has_pending_assignment %}
         <div class="rounded-2xl border border-amber-200 bg-amber-50/40 p-5 dark:border-amber-500/30 dark:bg-amber-500/5">
-          <h3 class="mb-2 text-base font-semibold text-gray-800 dark:text-white/90">Konfirmasi Penugasan Editor</h3>
-          <p class="mb-3 text-xs text-gray-600 dark:text-gray-400">Terima penugasan untuk mulai menelaah naskah, atau tolak dengan alasan jelas.</p>
-          <form method="post" class="space-y-4">
+          <h3 class="mb-2 text-base font-semibold text-gray-800 dark:text-white/90">Editor Assignment Confirmation</h3>
+          <p class="mb-3 text-xs text-gray-600 dark:text-gray-400">Accept the assignment to start reviewing the manuscript, or decline with a clear reason.</p>
+          <form method="post" class="space-y-4" data-swal-confirm="edit" data-swal-title="Confirm Assignment Response" data-swal-text="Are you sure you want to submit this assignment response?">
             {% csrf_token %}
             <input type="hidden" name="action_type" value="assignment_response">
             {% include "dashboard/components/form_field.html" with field=assignment_form.decision %}
             {% include "dashboard/components/form_field.html" with field=assignment_form.response_note %}
             <button type="submit" class="w-full rounded-[10px] bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">
-              Kirim Konfirmasi
+              Submit Confirmation
+            </button>
+          </form>
+        </div>
+      {% endif %}
+
+      <!-- Editor Start Review Action (when status is ASSIGNED / RESUBMITTED) -->
+      {% if can_start_review %}
+        <div class="rounded-2xl border border-brand-200 bg-brand-50/40 p-5 dark:border-brand-500/30 dark:bg-brand-500/5">
+          <h3 class="mb-2 text-base font-semibold text-gray-800 dark:text-white/90">Start Editorial Review</h3>
+          <p class="mb-3 text-xs text-gray-600 dark:text-gray-400">Transition this manuscript into active review (`IN_REVIEW`).</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="start_review">
+            <button type="submit" class="w-full cursor-pointer rounded-[10px] bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">
+              Start Review
             </button>
           </form>
         </div>
@@ -325,15 +379,15 @@
       <!-- Editor Review Submission Panel -->
       {% if can_review %}
         <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-          <h3 class="mb-3 text-base font-semibold text-gray-800 dark:text-white/90">Kirim Hasil Telaah Editor</h3>
-          <form method="post" class="space-y-4">
+          <h3 class="mb-3 text-base font-semibold text-gray-800 dark:text-white/90">Submit Editor Review</h3>
+          <form method="post" class="space-y-4" data-swal-confirm="add" data-swal-title="Confirm Save Review" data-swal-text="Are you sure you want to submit this editorial review?">
             {% csrf_token %}
             <input type="hidden" name="action_type" value="submit_review">
             {% include "dashboard/components/form_field.html" with field=review_form.decision %}
             {% include "dashboard/components/form_field.html" with field=review_form.review_note %}
             {% include "dashboard/components/form_field.html" with field=review_form.internal_note %}
             <button type="submit" class="w-full rounded-[10px] bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">
-              Simpan Review Editorial
+              Save Editorial Review
             </button>
           </form>
         </div>
@@ -342,7 +396,7 @@
       <!-- Assignment History (Hidden from Author) -->
       {% if show_internal_notes and assignments %}
         <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-          <h3 class="mb-3 text-base font-semibold text-gray-800 dark:text-white/90">Histori Penugasan Editor</h3>
+          <h3 class="mb-3 text-base font-semibold text-gray-800 dark:text-white/90">Editor Assignment History</h3>
           <div class="divide-y divide-gray-100 dark:divide-gray-800">
             {% for assign in assignments %}
               <div class="py-3 text-xs">
@@ -352,7 +406,7 @@
                     {{ assign.get_status_display }}
                   </span>
                 </div>
-                <p class="mt-1 text-gray-400">Ditugaskan {{ assign.assigned_at|date:"d M Y H:i" }}</p>
+                <p class="mt-1 text-gray-400">Assigned {{ assign.assigned_at|date:"d M Y H:i" }}</p>
                 {% if assign.response_note %}
                   <p class="mt-1 text-gray-600 dark:text-gray-300">{{ assign.response_note }}</p>
                 {% endif %}

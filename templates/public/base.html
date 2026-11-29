@@ -2,11 +2,23 @@
 <html lang="id" class="scrollbar-hide lenis lenis-smooth scroll-pt-16" data-astro-cid-ouamjn2i>
 <head>
   <meta charset="utf-8">
-  <meta content="{% block meta_description %}{{ meta_description|default:'Penerbit Iwira (PT Iwira Media Solusi) adalah mitra penerbitan tepercaya untuk dosen, akademisi, dan penulis umum. Layanan ISBN resmi, editing, layout, HKI, cetak cepat &amp; distribusi luas.' }}{% endblock %}" name="description">
+  <meta content="{% block meta_description %}{% if meta_description %}{{ meta_description }}{% elif site_seo.default_meta_description %}{{ site_seo.default_meta_description }}{% else %}Penerbit Iwira (PT Iwira Media Solusi) adalah mitra penerbitan tepercaya untuk dosen, akademisi, dan penulis umum. Layanan ISBN resmi, editing, layout, HKI, cetak cepat &amp; distribusi luas.{% endif %}{% endblock %}" name="description">
   {% if page_slug %}<meta name="slug" content="{{ page_slug }}">{% endif %}
+  {% if site_seo.meta_keywords %}<meta name="keywords" content="{{ site_seo.meta_keywords }}">{% endif %}
+  {% if site_seo.meta_author %}<meta name="author" content="{{ site_seo.meta_author }}">{% endif %}
+  {% if site_seo.robots %}<meta name="robots" content="{{ site_seo.robots }}">{% endif %}
+  {% if site_seo.google_site_verification %}<meta name="google-site-verification" content="{{ site_seo.google_site_verification }}">{% endif %}
+  {% if site_seo.site_base_url %}<link rel="canonical" href="{{ site_seo.site_base_url }}{{ request.path }}">{% endif %}
+  {% if site_seo.site_name %}<meta property="og:site_name" content="{{ site_seo.site_name }}">{% endif %}
+  {% if site_seo.og_locale %}<meta property="og:locale" content="{{ site_seo.og_locale }}">{% endif %}
   <meta property="og:type" content="{{ og_type|default:'website' }}">
-  <meta property="og:title" content="{{ meta_title|default:'Penerbit Iwira | Penerbit Buku Resmi Ber-ISBN & Solusi Penerbitan PT Iwira Media Solusi' }}">
-  <meta property="og:description" content="{{ meta_description|default:'Penerbit Iwira (PT Iwira Media Solusi) adalah mitra penerbitan tepercaya untuk dosen, akademisi, dan penulis umum.' }}">
+  <meta property="og:title" content="{% if meta_title %}{{ meta_title }}{% elif site_seo.default_meta_title %}{{ site_seo.default_meta_title }}{% else %}Penerbit Iwira | Penerbit Buku Resmi Ber-ISBN & Solusi Penerbitan PT Iwira Media Solusi{% endif %}">
+  <meta property="og:description" content="{% if meta_description %}{{ meta_description }}{% elif site_seo.default_meta_description %}{{ site_seo.default_meta_description }}{% else %}Penerbit Iwira (PT Iwira Media Solusi) adalah mitra penerbitan tepercaya untuk dosen, akademisi, dan penulis umum.{% endif %}">
+  {% if site_seo.site_base_url %}<meta property="og:url" content="{{ site_seo.site_base_url }}{{ request.path }}">{% endif %}
+  {% if site_seo.og_image_url %}<meta property="og:image" content="{{ site_seo.og_image_url }}">{% endif %}
+  {% if site_seo.twitter_card %}<meta name="twitter:card" content="{{ site_seo.twitter_card }}">{% endif %}
+  <meta name="twitter:title" content="{% if meta_title %}{{ meta_title }}{% elif site_seo.default_meta_title %}{{ site_seo.default_meta_title }}{% else %}Penerbit Iwira{% endif %}">
+  <meta name="twitter:description" content="{% if meta_description %}{{ meta_description }}{% elif site_seo.default_meta_description %}{{ site_seo.default_meta_description }}{% else %}Penerbit Iwira (PT Iwira Media Solusi){% endif %}">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="ie=edge">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,7 +29,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link href="{% static 'public/images/favicon.DQ3Q4VEv_ZfpS6A.png' %}" rel="apple-touch-icon">
   <meta name="theme-color" content="#facc15">
-  <title>{% block title %}{{ meta_title|default:'Penerbit Iwira | Penerbit Buku Resmi Ber-ISBN &amp; Solusi Penerbitan PT Iwira Media Solusi' }}{% endblock %}</title>
+  <title>{% block title %}{% if meta_title %}{{ meta_title }}{% elif site_seo.default_meta_title %}{{ site_seo.default_meta_title }}{% else %}Penerbit Iwira | Penerbit Buku Resmi Ber-ISBN &amp; Solusi Penerbitan PT Iwira Media Solusi{% endif %}{% endblock %}</title>
   <script>
     if (
       localStorage.getItem('hs_theme') === 'dark' ||

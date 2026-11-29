@@ -53,18 +53,20 @@ def author_detail(request, slug):
     return render(request, 'public/pages/author_detail.html', get_author_detail_context(slug))
 
 
-def announcements(request):
+def articles(request):
     context = get_announcements_context(page_number=request.GET.get('page'))
     return render(request, 'public/pages/blog.html', context)
 
 
-def announcement_detail(request, slug):
+def article_detail(request, slug):
     return render(request, 'public/pages/blog_detail.html', get_announcement_detail_context(slug))
 
 
-# Aliases kept for existing blog references
-blog = announcements
-blog_detail = announcement_detail
+# Aliases kept for existing announcements/blog references
+announcements = articles
+announcement_detail = article_detail
+blog = articles
+blog_detail = article_detail
 
 
 def contact(request):

@@ -15,9 +15,9 @@ urlpatterns = [
     path('books/<slug:slug>/', views.book_detail, name='book_detail_alias'),
     path('penulis/', views.authors, name='authors'),
     path('penulis/<slug:slug>/', views.author_detail, name='author_detail'),
-    path('pengumuman/', views.announcements, name='announcements'),
-    path('pengumuman/<slug:slug>/', views.announcement_detail, name='announcement_detail'),
-    path('blog/', views.announcements, name='blog'),
-    path('blog/<slug:slug>/', views.announcement_detail, name='blog_detail'),
+    path('artikel/', views.articles, name='articles'),
+    path('artikel/<slug:slug>/', views.article_detail, name='article_detail'),
+    path('blog/', views.articles, name='blog'),
+    path('blog/<slug:slug>/', views.article_detail, name='blog_detail'),
     path('kontak/', views.contact, name='contact'),
 ]

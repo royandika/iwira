@@ -1,6 +1,6 @@
 {% extends "dashboard/base.html" %}
 
-{% block title %}My Submissions{% endblock %}
+{% block title %}My Submissions | Penerbit Iwira Portal{% endblock %}
 
 {% block breadcrumbs %}
   {% include "dashboard/partials/breadcrumbs.html" %}
@@ -11,75 +11,34 @@
   <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]">
     <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">Daftar Naskah Saya</h2>
-        <p class="text-sm text-gray-500 dark:text-gray-400">Pantau status pengajuan, catatan review editor, dan kirim revisi naskah terbaru.</p>
+        <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">My Submissions</h2>
+        <p class="text-sm text-gray-500 dark:text-gray-400">Track submission status, read editor feedback, and upload updated revisions.</p>
       </div>
       <a href="{% url 'dashboard:submit_manuscript' %}" class="rounded-[10px] bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">
-        + Submit Naskah Baru
+        + Submit Manuscript
       </a>
     </div>
 
     <div class="overflow-x-auto">
-      <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
+      <table
+        class="min-w-full divide-y divide-gray-200 dark:divide-gray-800"
+        data-datatable-url="{% url 'dashboard:dt_my_submissions' %}"
+        data-dt-non-orderable="6"
+        data-dt-order='[[5, "desc"]]'
+        data-dt-empty-text="You have not submitted any manuscripts yet. Click Submit Manuscript to get started."
+      >
         <thead>
           <tr class="text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-            <th class="py-3 pe-4">Kode</th>
-            <th class="py-3 pe-4">Judul Naskah</th>
-            <th class="py-3 pe-4">Kategori &amp; Paket</th>
-            <th class="py-3 pe-4">Versi</th>
+            <th class="py-3 pe-4">Code</th>
+            <th class="py-3 pe-4">Manuscript Title</th>
+            <th class="py-3 pe-4">Category &amp; Package</th>
+            <th class="py-3 pe-4">Versions</th>
             <th class="py-3 pe-4">Status</th>
-            <th class="py-3 pe-4">Diperbarui</th>
-            <th class="py-3 text-end">Aksi</th>
+            <th class="py-3 pe-4">Updated</th>
+            <th class="py-3 text-end">Actions</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-          {% for sub in submissions %}
-            <tr>
-              <td class="py-3.5 pe-4 text-xs font-semibold text-gray-700 dark:text-gray-300">
-                {{ sub.submission_code }}
-              </td>
-              <td class="py-3.5 pe-4">
-                <p class="text-sm font-medium text-gray-800 dark:text-white/90">{{ sub.title }}</p>
-                {% if sub.subtitle %}
-                  <p class="text-xs text-gray-500 dark:text-gray-400">{{ sub.subtitle }}</p>
-                {% endif %}
-              </td>
-              <td class="py-3.5 pe-4 text-xs text-gray-600 dark:text-gray-400">
-                <p>{{ sub.category }}</p>
-                <p>{{ sub.service_package }}</p>
-              </td>
-              <td class="py-3.5 pe-4 text-xs font-medium text-gray-600 dark:text-gray-400">
-                {{ sub.versions.count }} versi
-              </td>
-              <td class="py-3.5 pe-4 text-sm">
-                <span class="inline-flex rounded-lg bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
-                  {{ sub.get_current_status_display }}
-                </span>
-              </td>
-              <td class="py-3.5 pe-4 text-xs text-gray-500 dark:text-gray-400">
-                {{ sub.updated_at|date:"d M Y H:i" }}
-              </td>
-              <td class="py-3.5 text-end">
-                <div class="inline-flex items-center gap-2">
-                  {% if sub.current_status == 'DRAFT' %}
-                    <a href="{% url 'dashboard:my_submission_edit' sub.pk %}" class="rounded-lg border border-brand-300 px-3 py-1.5 text-xs font-medium text-brand-600 hover:bg-brand-50 dark:border-brand-500/40 dark:text-brand-400">
-                      Edit Draft
-                    </a>
-                  {% endif %}
-                  <a href="{% url 'dashboard:my_submission_detail' sub.pk %}" class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/[0.04]">
-                    Detail
-                  </a>
-                </div>
-              </td>
-            </tr>
-          {% empty %}
-            <tr>
-              <td colspan="7" class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-                Anda belum mengajukan naskah buku. Klik &ldquo;Submit Naskah Baru&rdquo; untuk memulai.
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
       </table>
     </div>
   </div>

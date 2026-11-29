@@ -1,6 +1,6 @@
 {% extends 'dashboard/base.html' %}
 
-{% block title %}Messages Redaksi | Portal Penerbit Iwira{% endblock %}
+{% block title %}Messages | Penerbit Iwira Portal{% endblock %}
 
 {% block breadcrumbs %}
   {% include 'dashboard/partials/breadcrumbs.html' %}
@@ -11,26 +11,26 @@
   <!-- Left Column: Forms -->
   <div class="space-y-6 xl:col-span-5">
     <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/3">
-      <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Kirim Pesan Percakapan Naskah</h3>
+      <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Send Submission Conversation Message</h3>
       <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-        Percakapan terhubung langsung ke pengajuan naskah antara Author, Editor ditugaskan, dan Publisher dengan dukungan lampiran.
+        Conversations linked directly to a manuscript submission between Author, assigned Editor, and Publisher with attachment support.
       </p>
-      <form method="post" action="{% url 'dashboard:messages' %}" enctype="multipart/form-data" class="mt-4 space-y-4">
+      <form method="post" action="{% url 'dashboard:messages' %}" enctype="multipart/form-data" class="mt-4 space-y-4" data-swal-confirm="add" data-swal-title="Confirm Send Message" data-swal-text="Are you sure you want to send this manuscript conversation message?">
         {% csrf_token %}
         <input type="hidden" name="action_type" value="conversation_message">
         {% include 'dashboard/components/form_field.html' with field=conversation_form.submission %}
         {% include 'dashboard/components/form_field.html' with field=conversation_form.body %}
         {% include 'dashboard/components/form_field.html' with field=conversation_form.attachment %}
         <button type="submit" class="w-full rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">
-          Kirim ke Percakapan Naskah
+          Send to Submission Thread
         </button>
       </form>
     </div>
 
     <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/3">
-      <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Pesan Langsung Redaksi</h3>
-      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Koordinasi langsung 1-on-1 antar pengguna redaksi.</p>
-      <form method="post" action="{% url 'dashboard:messages' %}" class="mt-4 space-y-4">
+      <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Direct Editorial Message</h3>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Direct 1-on-1 coordination between editorial portal users.</p>
+      <form method="post" action="{% url 'dashboard:messages' %}" class="mt-4 space-y-4" data-swal-confirm="add" data-swal-title="Confirm Send Message" data-swal-text="Are you sure you want to send this direct message?">
         {% csrf_token %}
         <input type="hidden" name="action_type" value="editorial_message">
         {% include 'dashboard/components/form_field.html' with field=form.recipient %}
@@ -38,7 +38,7 @@
         {% include 'dashboard/components/form_field.html' with field=form.subject %}
         {% include 'dashboard/components/form_field.html' with field=form.body %}
         <button type="submit" class="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/[0.04]">
-          Kirim Pesan Langsung
+          Send Direct Message
         </button>
       </form>
     </div>
@@ -49,14 +49,14 @@
     <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3 dark:border-gray-800">
         <div>
-          <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Histori Percakapan Berdasarkan Naskah</h3>
+          <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">Submission Conversation History</h3>
           {% if selected_submission %}
-            <p class="text-xs text-brand-600 dark:text-brand-400">Filter aktif: {{ selected_submission.submission_code }} — {{ selected_submission.title }}</p>
+            <p class="text-xs text-brand-600 dark:text-brand-400">Active filter: {{ selected_submission.submission_code }} — {{ selected_submission.title }}</p>
           {% endif %}
         </div>
         {% if selected_submission %}
           <a href="{% url 'dashboard:messages' %}" class="rounded-lg border border-gray-300 px-3 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300">
-            Tampilkan Semua
+            Show All
           </a>
         {% endif %}
       </div>
@@ -106,7 +106,7 @@
 
     <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
       <div class="border-b border-gray-100 px-5 py-4 dark:border-gray-800">
-        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Kotak Masuk Pesan Langsung</h3>
+        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Direct Message Inbox</h3>
       </div>
       <div class="divide-y divide-gray-100 px-5 dark:divide-gray-800">
         {% for msg in inbox_messages %}
@@ -115,18 +115,18 @@
             <p class="text-sm font-semibold text-gray-800 dark:text-white/90">{{ msg.subject }}</p>
             <span class="text-xs text-gray-400">{{ msg.created_at|date:"d M Y H:i" }}</span>
           </div>
-          <p class="mt-0.5 text-xs text-brand-500">Dari: {{ msg.sender.display_name }} ({{ msg.sender.get_role_display }})</p>
+          <p class="mt-0.5 text-xs text-brand-500">From: {{ msg.sender.display_name }} ({{ msg.sender.get_role_display }})</p>
           <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">{{ msg.body }}</p>
         </div>
         {% empty %}
-        <p class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada pesan masuk.</p>
+        <p class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">No incoming messages yet.</p>
         {% endfor %}
       </div>
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
       <div class="border-b border-gray-100 px-5 py-4 dark:border-gray-800">
-        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Pesan Langsung Terkirim</h3>
+        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Sent Direct Messages</h3>
       </div>
       <div class="divide-y divide-gray-100 px-5 dark:divide-gray-800">
         {% for msg in sent_messages %}
@@ -135,11 +135,11 @@
             <p class="text-sm font-medium text-gray-800 dark:text-white/90">{{ msg.subject }}</p>
             <span class="text-xs text-gray-400">{{ msg.created_at|date:"d M Y H:i" }}</span>
           </div>
-          <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Kepada: {{ msg.recipient.display_name }}</p>
+          <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">To: {{ msg.recipient.display_name }}</p>
           <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">{{ msg.body }}</p>
         </div>
         {% empty %}
-        <p class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada pesan terkirim.</p>
+        <p class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">No sent messages yet.</p>
         {% endfor %}
       </div>
     </div>

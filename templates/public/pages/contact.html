@@ -1,6 +1,11 @@
 {% extends 'public/base.html' %}
 {% load static %}
 
+{% block extra_head %}
+<link href="{% static 'vendor/quill/quill.snow.css' %}" rel="stylesheet">
+<link href="{% static 'vendor/quill/quill-theme.css' %}" rel="stylesheet">
+{% endblock %}
+
 {% block content %}
 <section class="mx-auto max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
   <div class="mx-auto max-w-2xl lg:max-w-5xl">
@@ -129,4 +134,9 @@
     </div>
   </div>
 </section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script defer src="{% static 'vendor/quill/quill.js' %}"></script>
+<script defer src="{% static 'vendor/quill/quill-handlers.js' %}"></script>
 {% endblock %}

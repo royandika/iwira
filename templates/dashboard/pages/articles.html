@@ -1,7 +1,7 @@
 {% extends 'dashboard/base.html' %}
 {% load static %}
 
-{% block title %}Manajemen Pengumuman | Portal Penerbit Iwira{% endblock %}
+{% block title %}Articles Management | Penerbit Iwira Portal{% endblock %}
 
 {% block breadcrumbs %}
   {% include 'dashboard/partials/breadcrumbs.html' %}
@@ -12,96 +12,50 @@
   <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
     <div class="flex flex-col gap-3 border-b border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:border-gray-800">
       <div>
-        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Pengumuman &amp; Ruang Literasi</h3>
-        <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Kelola pengumuman, status publish/unpublish, dan jadwal penayangan otomatis.</p>
+        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Articles</h3>
+        <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Manage articles, publish/unpublish status, and automated publication schedules.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <a href="{% url 'dashboard:announcement_create' %}" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
-          Form Lengkap
+        <a href="{% url 'dashboard:article_create' %}" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
+          Full Form
         </a>
         <button type="button" @click="isAnnModalOpen = true" class="inline-flex items-center justify-center rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">
-          + Buat Pengumuman
+          + Create Article
         </button>
       </div>
     </div>
 
     <div class="max-w-full overflow-x-auto px-4 sm:px-6">
-      <table class="min-w-full">
+      <table
+        class="min-w-full"
+        data-datatable-url="{% url 'dashboard:dt_articles' %}"
+        data-dt-non-orderable="4"
+        data-dt-empty-text="No articles in database yet."
+      >
         <thead class="border-b border-gray-100 dark:border-gray-800">
           <tr>
-            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Pengumuman</th>
-            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Kategori</th>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Article</th>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Category</th>
             <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Status</th>
-            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Jadwal / Tayang</th>
-            <th class="py-3.5 text-end text-xs font-medium text-gray-500 dark:text-gray-400">Aksi</th>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Schedule / Published</th>
+            <th class="py-3.5 text-end text-xs font-medium text-gray-500 dark:text-gray-400">Actions</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-          {% for ann in announcements %}
-          <tr class="hover:bg-gray-50/60 dark:hover:bg-white/2">
-            <td class="py-3.5">
-              <div class="flex items-center gap-3">
-                {% if ann.cover_image %}
-                  <img src="{{ ann.cover_image.url }}" alt="{{ ann.title }}" class="h-11 w-16 rounded-md object-cover">
-                {% else %}
-                  <img src="{% static 'public/images/post-1.BI8NM3Uo_19CKy4.avif' %}" alt="{{ ann.title }}" class="h-11 w-16 rounded-md object-cover">
-                {% endif %}
-                <div>
-                  <p class="text-sm font-medium text-gray-800 dark:text-white/90">{{ ann.title }}</p>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">{{ ann.author_name }}</p>
-                </div>
-              </div>
-            </td>
-            <td class="py-3.5 text-sm text-gray-600 dark:text-gray-300">{{ ann.category }}</td>
-            <td class="py-3.5 text-sm">
-              {% if ann.is_scheduled_future %}
-                <span class="inline-flex rounded-lg bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-600 dark:bg-amber-500/15 dark:text-orange-400">Terjadwal</span>
-              {% elif ann.is_live %}
-                <span class="inline-flex rounded-lg bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-600 dark:bg-green-500/15 dark:text-green-500">Published</span>
-              {% else %}
-                <span class="inline-flex rounded-lg bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">Draft</span>
-              {% endif %}
-            </td>
-            <td class="py-3.5 text-xs text-gray-500 dark:text-gray-400">
-              {% if ann.scheduled_for %}{{ ann.scheduled_for|date:"d M Y H:i" }}{% elif ann.published_at %}{{ ann.published_at|date:"d M Y H:i" }}{% else %}-{% endif %}
-            </td>
-            <td class="py-3.5 text-end">
-              <div class="inline-flex items-center gap-2">
-                <form method="post" action="{% url 'dashboard:announcement_toggle_publish' ann.pk %}" class="inline">
-                  {% csrf_token %}
-                  <button type="submit" class="cursor-pointer rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
-                    {% if ann.is_published %}Unpublish{% else %}Publish{% endif %}
-                  </button>
-                </form>
-                <a href="{% url 'dashboard:announcement_edit' ann.pk %}" class="rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Edit</a>
-                <form method="post" action="{% url 'dashboard:announcement_delete' ann.pk %}" class="inline">
-                  {% csrf_token %}
-                  <button type="submit" class="cursor-pointer rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-500/10">Hapus</button>
-                </form>
-              </div>
-            </td>
-          </tr>
-          {% empty %}
-          <tr>
-            <td colspan="5" class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada pengumuman di database.</td>
-          </tr>
-          {% endfor %}
-        </tbody>
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
       </table>
     </div>
-    {% include 'dashboard/partials/pagination.html' %}
   </div>
 
-  <!-- TailAdmin Add Announcement Modal -->
+  <!-- TailAdmin Add Article Modal -->
   <div x-cloak x-show="isAnnModalOpen" class="fixed inset-0 z-99999 flex items-center justify-center overflow-y-auto p-5" role="dialog" aria-modal="true">
     <div class="fixed inset-0 h-full w-full bg-gray-400/50 backdrop-blur-[32px]" @click="isAnnModalOpen = false"></div>
     <div @click.outside="isAnnModalOpen = false" class="relative max-h-[90vh] w-full max-w-[660px] overflow-y-auto rounded-3xl bg-white p-6 lg:p-8 dark:bg-gray-900">
       <button type="button" @click="isAnnModalOpen = false" class="absolute top-5 right-5 flex size-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>
-      <h4 class="mb-1 text-xl font-semibold text-gray-800 dark:text-white/90">Buat Pengumuman Baru</h4>
-      <p class="mb-5 text-sm text-gray-500 dark:text-gray-400">Terbitkan langsung atau jadwalkan waktu penayangan otomatis.</p>
-      <form method="post" action="{% url 'dashboard:announcements' %}" enctype="multipart/form-data" class="space-y-4">
+      <h4 class="mb-1 text-xl font-semibold text-gray-800 dark:text-white/90">Create New Article</h4>
+      <p class="mb-5 text-sm text-gray-500 dark:text-gray-400">Publish immediately or schedule an automatic publication time.</p>
+      <form method="post" action="{% url 'dashboard:articles' %}" enctype="multipart/form-data" class="space-y-4" data-swal-confirm="add" data-swal-text="Are you sure you want to save this new article?">
         {% csrf_token %}
         {% include 'dashboard/components/form_field.html' with field=form.title %}
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -113,11 +67,11 @@
         {% include 'dashboard/components/form_field.html' with field=form.content %}
         <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
           {{ form.is_published }}
-          <span>Publikasikan (langsung tayang jika tanpa jadwal masa depan)</span>
+          <span>Publish (goes live immediately unless scheduled for the future)</span>
         </label>
         <div class="flex justify-end gap-3 pt-2">
-          <button type="button" @click="isAnnModalOpen = false" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Batal</button>
-          <button type="submit" class="rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">Simpan Pengumuman</button>
+          <button type="button" @click="isAnnModalOpen = false" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Cancel</button>
+          <button type="submit" class="rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">Save Article</button>
         </div>
       </form>
     </div>

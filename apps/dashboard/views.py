@@ -1,10 +1,11 @@
 from pathlib import Path
 
 from django.contrib import messages
-from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, ProtectedError
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -15,7 +16,15 @@ from django.views.decorators.http import require_POST
 from apps.accounts.forms import ProfileUpdateForm, UserProfileForm
 from apps.accounts.models import UserProfile
 from apps.accounts.permissions import get_dashboard_url_for_user, role_required
-from apps.catalog.models import Book, BookCategory
+from apps.catalog.models import Book, BookCategory, CatalogListing, Publication, SalesChannel
+from apps.catalog.services import (
+    add_publication_to_catalog,
+    build_workflow_status_badges,
+    can_transition_publication,
+    create_book_from_submission,
+    toggle_catalog_listing_visibility,
+    transition_publication_status,
+)
 from apps.communication.models import (
     ContactMessage,
     Conversation,
@@ -31,11 +40,11 @@ from apps.communication.services import (
     submission_url_for_recipient,
     user_can_download_attachment,
 )
-from apps.content.models import Announcement
+from apps.content.models import Article
 from apps.core.models import ActivityLog
 from apps.core.services import record_activity
 from apps.public.data import AUTHORS, BOOKS as FALLBACK_BOOKS
-from apps.publisher.models import AuthorGuideline, PublisherProfile, PublishingService
+from apps.publisher.models import PublisherProfile
 from apps.submission.models import EditorialReview, ManuscriptSubmission, ManuscriptVersion
 from apps.submission.workflow import (
     InvalidStatusTransition,
@@ -44,18 +53,22 @@ from apps.submission.workflow import (
     make_final_editorial_decision,
     publisher_screening_action,
     respond_to_assignment,
+    start_editor_review,
     submit_author_revision,
     submit_editor_review,
     update_author_draft,
     user_can_access_submission_files,
+    withdraw_author_submission,
 )
 
 from .forms import (
-    AnnouncementForm,
+    AdminUserCreateForm,
+    AdminUserUpdateForm,
+    ArticleForm,
     AssignEditorForm,
-    AuthorGuidelineForm,
     BookCategoryForm,
     BookForm,
+    CatalogListingForm,
     ConversationMessageForm,
     EditorAssignmentResponseForm,
     EditorialMessageForm,
@@ -63,9 +76,21 @@ from .forms import (
     FinalEditorialDecisionForm,
     ManuscriptRevisionForm,
     ManuscriptSubmissionForm,
+    PublicationForm,
     PublisherProfileForm,
     PublisherScreeningForm,
-    PublishingServiceForm,
+    SalesChannelForm,
+    StaticPageContentForm,
+    WebsiteSeoSettingsForm,
+)
+from .page_editor import (
+    extract_editable_collections,
+    extract_editable_fields,
+    extract_website_seo_fields,
+    get_editable_page_config,
+    list_editable_pages,
+    update_editable_fields,
+    update_website_seo_fields,
 )
 
 User = get_user_model()
@@ -86,6 +111,15 @@ def _paginate_queryset(request, items, per_page=10):
 
 def _is_admin_user(user):
     return user.is_superuser or user.role == User.Role.ADMIN
+
+
+def _require_admin_access():
+    """Return consistent decorator order for all admin management views."""
+    def _wrap(fn):
+        return role_required(User.Role.ADMIN)(
+            permission_required('accounts.manage_users', raise_exception=True)(fn)
+        )
+    return _wrap
 
 
 def _require_publisher_access():
@@ -112,12 +146,10 @@ def admin_home(request):
     role_counts = dict(
         User.objects.values_list('role').annotate(total=Count('id'))
     )
-    recent_logs = ActivityLog.objects.select_related('actor')[:8]
-    recent_contacts = ContactMessage.objects.all()[:5]
     context = {
-        **_base_context(active_page='admin_home', page_title='Dashboard Admin'),
+        **_base_context(active_page='admin_home', page_title='Admin Dashboard'),
         'dashboard_role_badge': 'Administrator',
-        'dashboard_role_subtitle': 'Kontrol penuh manajemen pengguna, role & permission, pengaturan sistem, dan log aktivitas.',
+        'dashboard_role_subtitle': 'Full control over user management, roles & permissions, system settings, and activity logs.',
         'total_users': User.objects.count(),
         'active_users_count': User.objects.filter(is_active=True).count(),
         'total_submissions': ManuscriptSubmission.objects.count(),
@@ -128,33 +160,65 @@ def admin_home(request):
             'editor': role_counts.get(User.Role.EDITOR, 0),
             'author': role_counts.get(User.Role.AUTHOR, 0),
         },
-        'recent_logs': recent_logs,
-        'recent_contacts': recent_contacts,
     }
     return render(request, 'dashboard/pages/admin_home.html', context)
 
 
 @_require_publisher_access()
 def publisher_home(request):
-    submissions_qs = ManuscriptSubmission.objects.select_related('author', 'assigned_editor')
-    books_qs = Book.objects.select_related('category')
+    submissions_qs = ManuscriptSubmission.objects.all()
+    books_qs = Book.objects.select_related('category').prefetch_related('publications__catalog_listing')
     editors_count = User.objects.filter(role=User.Role.EDITOR, is_active=True).count()
     authors_count = User.objects.filter(role=User.Role.AUTHOR, is_active=True).count()
-    total_books = books_qs.filter(publication_status=Book.STATUS_PUBLISHED).count() if books_qs.exists() else len(FALLBACK_BOOKS)
-    total_announcements = Announcement.objects.count()
+    total_books = (
+        Publication.objects.filter(production_status=Publication.STATUS_PUBLISHED).count()
+        if books_qs.exists()
+        else len(FALLBACK_BOOKS)
+    )
+    total_articles = Article.objects.count()
     context = {
-        **_base_context(active_page='publisher_home', page_title='Dashboard Penerbit'),
+        **_base_context(active_page='publisher_home', page_title='Publisher Dashboard'),
         'dashboard_role_badge': 'Publisher',
-        'dashboard_role_subtitle': 'Kelola katalog buku ber-ISBN, kategori, pengumuman, layanan, panduan penulis, dan pesan konsultasi.',
+        'dashboard_role_subtitle': 'Kelola workflow penuh penerbitan: Submission, Editorial Review, Production, Publication, hingga Public Catalog.',
         'db_books': books_qs[:5],
         'fallback_books': FALLBACK_BOOKS[:4] if not books_qs.exists() else [],
         'total_books': total_books,
-        'total_announcements': total_announcements,
+        'total_articles': total_articles,
+        'total_announcements': total_articles,
         'total_submissions': submissions_qs.count(),
         'pending_submissions_count': submissions_qs.filter(assigned_editor__isnull=True).count(),
+        'editorial_review_count': submissions_qs.filter(
+            current_status__in=[
+                ManuscriptSubmission.STATUS_ASSIGNED,
+                ManuscriptSubmission.STATUS_IN_REVIEW,
+                ManuscriptSubmission.STATUS_REVISION_REQUIRED,
+                ManuscriptSubmission.STATUS_RESUBMITTED,
+            ]
+        ).count(),
+        'accepted_unproduced_count': submissions_qs.filter(
+            current_status=ManuscriptSubmission.STATUS_RECOMMENDED_ACCEPTED,
+            created_book__isnull=True,
+        ).count(),
+        'in_production_count': Publication.objects.filter(
+            production_status__in=[
+                Publication.STATUS_NOT_STARTED,
+                Publication.STATUS_IN_PRODUCTION,
+                Publication.STATUS_READY_TO_PUBLISH,
+            ]
+        ).count(),
+        'ready_to_publish_count': Publication.objects.filter(
+            production_status=Publication.STATUS_READY_TO_PUBLISH,
+        ).count(),
+        'catalog_displayed_count': CatalogListing.objects.filter(
+            is_visible=True,
+            publication__production_status=Publication.STATUS_PUBLISHED,
+        ).count(),
+        'catalog_unlisted_count': Publication.objects.filter(
+            production_status=Publication.STATUS_PUBLISHED,
+            catalog_listing__isnull=True,
+        ).count(),
         'editors_count': editors_count,
         'authors_count': max(authors_count, len(AUTHORS)),
-        'recent_submissions': submissions_qs[:6],
         'contacts_count': ContactMessage.objects.count(),
     }
     return render(request, 'dashboard/pages/publisher_home.html', context)
@@ -164,12 +228,10 @@ def publisher_home(request):
 @permission_required('accounts.review_submissions', raise_exception=True)
 def editor_home(request):
     if _is_admin_user(request.user):
-        assigned_qs = ManuscriptSubmission.objects.select_related('author', 'assigned_editor')
+        assigned_qs = ManuscriptSubmission.objects.all()
         reviews_qs = EditorialReview.objects.select_related('submission', 'reviewer')
     else:
-        assigned_qs = ManuscriptSubmission.objects.filter(
-            assigned_editor=request.user
-        ).select_related('author', 'assigned_editor')
+        assigned_qs = ManuscriptSubmission.objects.filter(assigned_editor=request.user)
         reviews_qs = EditorialReview.objects.filter(
             reviewer=request.user
         ).select_related('submission', 'reviewer')
@@ -180,20 +242,19 @@ def editor_home(request):
     ).count()
 
     context = {
-        **_base_context(active_page='editor_home', page_title='Dashboard Editor'),
+        **_base_context(active_page='editor_home', page_title='Editor Dashboard'),
         'dashboard_role_badge': 'Editor',
-        'dashboard_role_subtitle': 'Pantau naskah yang ditugaskan kepada Anda, tulis catatan review redaksional, dan koordinasi dengan penulis.',
+        'dashboard_role_subtitle': 'Monitor assigned manuscripts, write editorial review notes, and coordinate with authors.',
         'assigned_count': assigned_qs.count(),
         'active_review_count': assigned_qs.filter(
             current_status__in=[
                 ManuscriptSubmission.STATUS_ASSIGNED,
-                ManuscriptSubmission.STATUS_UNDER_REVIEW,
-                ManuscriptSubmission.STATUS_REVISION_SUBMITTED,
+                ManuscriptSubmission.STATUS_IN_REVIEW,
+                ManuscriptSubmission.STATUS_RESUBMITTED,
             ]
         ).count(),
         'reviews_count': reviews_qs.count(),
         'unread_messages_count': unread_messages_count,
-        'assigned_submissions': assigned_qs[:6],
         'recent_reviews': reviews_qs[:5],
     }
     return render(request, 'dashboard/pages/editor_home.html', context)
@@ -202,35 +263,37 @@ def editor_home(request):
 @role_required(User.Role.AUTHOR, User.Role.ADMIN)
 @permission_required('accounts.submit_manuscript', raise_exception=True)
 def author_home(request):
-    my_qs = ManuscriptSubmission.objects.filter(author=request.user).select_related('assigned_editor')
+    my_qs = ManuscriptSubmission.objects.filter(author=request.user)
     unread_messages_count = EditorialMessage.objects.filter(
         recipient=request.user,
         is_read=False,
     ).count()
     user_profile, _ = UserProfile.objects.get_or_create(user=request.user)
     context = {
-        **_base_context(active_page='author_home', page_title='Dashboard Penulis'),
+        **_base_context(active_page='author_home', page_title='Author Dashboard'),
         'dashboard_role_badge': 'Author',
-        'dashboard_role_subtitle': 'Ajukan draf naskah baru, pantau progres telaah editor dan penerbitan ISBN, serta kelola profil penulis Anda.',
+        'dashboard_role_subtitle': 'Submit new manuscript drafts, track editorial review and ISBN publishing progress, and manage your author profile.',
         'my_submissions_count': my_qs.count(),
         'in_review_count': my_qs.filter(
             current_status__in=[
                 ManuscriptSubmission.STATUS_SUBMITTED,
-                ManuscriptSubmission.STATUS_SCREENING,
                 ManuscriptSubmission.STATUS_ASSIGNED,
-                ManuscriptSubmission.STATUS_UNDER_REVIEW,
-                ManuscriptSubmission.STATUS_REVISION_SUBMITTED,
+                ManuscriptSubmission.STATUS_IN_REVIEW,
+                ManuscriptSubmission.STATUS_REVISION_REQUIRED,
+                ManuscriptSubmission.STATUS_RESUBMITTED,
             ]
         ).count(),
         'accepted_count': my_qs.filter(
             current_status__in=[
-                ManuscriptSubmission.STATUS_ACCEPTED,
-                ManuscriptSubmission.STATUS_IN_PRODUCTION,
-                ManuscriptSubmission.STATUS_PUBLISHED,
+                ManuscriptSubmission.STATUS_RECOMMENDED_ACCEPTED,
             ]
         ).count(),
+        'catalog_visible_count': CatalogListing.objects.filter(
+            publication__book__source_submission__author=request.user,
+            publication__production_status=Publication.STATUS_PUBLISHED,
+            is_visible=True,
+        ).count(),
         'unread_messages_count': unread_messages_count,
-        'recent_submissions': my_qs[:6],
         'profile_completed': bool(user_profile.affiliation and user_profile.expertise),
     }
     return render(request, 'dashboard/pages/author_home.html', context)
@@ -240,23 +303,143 @@ def author_home(request):
 # Admin Views
 # ---------------------------------------------------------------------------
 
-@role_required(User.Role.ADMIN)
-@permission_required('accounts.manage_users', raise_exception=True)
+def _handle_user_create(request):
+    """Validate and persist a new user submitted by an Admin."""
+    form = AdminUserCreateForm(request.POST)
+    if form.is_valid():
+        created_user = form.save()
+        record_activity(
+            request.user,
+            'CREATE_USER',
+            target_type='User',
+            target_label=created_user.email,
+            description=f'Menambahkan pengguna "{created_user.email}" dengan peran {created_user.get_role_display()}.',
+        )
+        messages.success(request, f'Pengguna "{created_user.email}" berhasil ditambahkan.')
+        return form, True
+    messages.error(request, 'Gagal menambahkan pengguna. Mohon periksa kembali isian formulir.')
+    return form, False
+
+
+@_require_admin_access()
 def users(request):
-    user_list = User.objects.order_by('-date_joined')
-    page_obj = _paginate_queryset(request, user_list, 10)
+    if request.method == 'POST':
+        form, created = _handle_user_create(request)
+        if created:
+            return redirect('dashboard:users')
+    else:
+        form = AdminUserCreateForm()
+
+    role_filter = request.GET.get('role', '').strip()
     return render(request, 'dashboard/pages/users.html', {
         **_base_context(
             active_page='users',
-            page_title='Manajemen Pengguna',
+            page_title='User Management',
             breadcrumbs=[
                 {'label': 'Admin', 'url_name': 'dashboard:admin_home'},
                 {'label': 'Users', 'url_name': None},
             ],
         ),
-        'users': page_obj.object_list,
-        'page_obj': page_obj,
+        'form': form,
+        'role_filter': role_filter if role_filter in User.Role.values else '',
+        'role_choices': User.Role.choices,
+        'open_modal': request.method == 'POST' and bool(form.errors),
     })
+
+
+@_require_admin_access()
+def user_create(request):
+    if request.method == 'POST':
+        form, created = _handle_user_create(request)
+        if created:
+            return redirect('dashboard:users')
+    else:
+        form = AdminUserCreateForm()
+
+    return render(request, 'dashboard/pages/user_form.html', {
+        **_base_context(
+            active_page='users',
+            page_title='Add User',
+            breadcrumbs=[
+                {'label': 'Admin', 'url_name': 'dashboard:admin_home'},
+                {'label': 'Users', 'url_name': 'dashboard:users'},
+                {'label': 'Add User', 'url_name': None},
+            ],
+        ),
+        'form': form,
+        'is_edit': False,
+    })
+
+
+@_require_admin_access()
+def user_edit(request, pk):
+    target_user = get_object_or_404(User, pk=pk)
+    if target_user.is_superuser and not request.user.is_superuser:
+        raise PermissionDenied('Hanya Superuser yang dapat mengubah akun Superuser.')
+
+    if request.method == 'POST':
+        form = AdminUserUpdateForm(request.POST, instance=target_user, actor=request.user)
+        if form.is_valid():
+            updated_user = form.save()
+            if updated_user.pk == request.user.pk and form.cleaned_data.get('new_password1'):
+                update_session_auth_hash(request, updated_user)
+            record_activity(
+                request.user,
+                'UPDATE_USER',
+                target_type='User',
+                target_label=updated_user.email,
+                description=f'Memperbarui pengguna "{updated_user.email}" ({updated_user.get_role_display()}).',
+            )
+            messages.success(request, f'Pengguna "{updated_user.email}" berhasil diperbarui.')
+            return redirect('dashboard:users')
+        messages.error(request, 'Gagal memperbarui pengguna. Periksa kembali isian formulir.')
+    else:
+        form = AdminUserUpdateForm(instance=target_user, actor=request.user)
+
+    return render(request, 'dashboard/pages/user_form.html', {
+        **_base_context(
+            active_page='users',
+            page_title=f'Edit User: {target_user.email}',
+            breadcrumbs=[
+                {'label': 'Admin', 'url_name': 'dashboard:admin_home'},
+                {'label': 'Users', 'url_name': 'dashboard:users'},
+                {'label': target_user.email, 'url_name': None},
+            ],
+        ),
+        'form': form,
+        'target_user': target_user,
+        'is_edit': True,
+    })
+
+
+@_require_admin_access()
+@require_POST
+def user_delete(request, pk):
+    target_user = get_object_or_404(User, pk=pk)
+    if target_user.pk == request.user.pk:
+        messages.error(request, 'Anda tidak dapat menghapus akun Anda sendiri.')
+        return redirect('dashboard:users')
+    if target_user.is_superuser and not request.user.is_superuser:
+        messages.error(request, 'Hanya Superuser yang dapat menghapus akun Superuser.')
+        return redirect('dashboard:users')
+    if target_user.is_superuser and User.objects.filter(is_superuser=True).count() <= 1:
+        messages.error(request, 'Superuser terakhir tidak dapat dihapus.')
+        return redirect('dashboard:users')
+
+    email = target_user.email
+    try:
+        target_user.delete()
+        record_activity(
+            request.user,
+            'DELETE_USER',
+            target_type='User',
+            target_label=email,
+            description=f'Menghapus akun pengguna "{email}".',
+        )
+        messages.success(request, f'Pengguna "{email}" berhasil dihapus.')
+    except ProtectedError:
+        messages.error(request, f'Pengguna "{email}" masih memiliki data terkait yang dilindungi dan tidak dapat dihapus.')
+    return redirect('dashboard:users')
 
 
 @role_required(User.Role.ADMIN)
@@ -288,8 +471,6 @@ def settings_view(request):
 @role_required(User.Role.ADMIN)
 @permission_required('accounts.manage_users', raise_exception=True)
 def activity_logs(request):
-    logs_qs = ActivityLog.objects.select_related('actor').all()
-    page_obj = _paginate_queryset(request, logs_qs, 15)
     return render(request, 'dashboard/pages/activity_logs.html', {
         **_base_context(
             active_page='activity_logs',
@@ -299,8 +480,6 @@ def activity_logs(request):
                 {'label': 'Activity Logs', 'url_name': None},
             ],
         ),
-        'logs': page_obj.object_list,
-        'page_obj': page_obj,
     })
 
 
@@ -333,10 +512,10 @@ def publisher(request):
     return render(request, 'dashboard/pages/publisher.html', {
         **_base_context(
             active_page='publisher',
-            page_title='Profil Penerbit',
+            page_title='Publisher Profile',
             breadcrumbs=[
                 {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
-                {'label': 'Profil Penerbit', 'url_name': None},
+                {'label': 'Publisher Profile', 'url_name': None},
             ],
         ),
         'form': form,
@@ -363,7 +542,6 @@ def categories(request):
     else:
         form = BookCategoryForm()
 
-    categories_qs = BookCategory.objects.annotate(books_count=Count('books')).order_by('display_order', 'name')
     return render(request, 'dashboard/pages/categories.html', {
         **_base_context(
             active_page='categories',
@@ -373,7 +551,6 @@ def categories(request):
                 {'label': 'Categories', 'url_name': None},
             ],
         ),
-        'categories': categories_qs,
         'form': form,
     })
 
@@ -401,7 +578,7 @@ def category_edit(request, pk):
     return render(request, 'dashboard/pages/category_form.html', {
         **_base_context(
             active_page='categories',
-            page_title=f'Edit Kategori: {category.name}',
+            page_title=f'Edit Category: {category.name}',
             breadcrumbs=[
                 {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
                 {'label': 'Categories', 'url_name': 'dashboard:categories'},
@@ -433,31 +610,64 @@ def category_delete(request, pk):
     return redirect('dashboard:categories')
 
 
+def _save_book_and_publication(book_form, publication_form):
+    """Persist Book + BookAuthor and validate/save Publication without auto-listing in public catalog."""
+    with transaction.atomic():
+        book = book_form.save()
+        publication = publication_form.save(commit=False)
+        publication.book = book
+        publication.full_clean()
+        publication.save()
+
+        if publication.production_status == Publication.STATUS_ARCHIVED:
+            listing = CatalogListing.objects.filter(publication=publication).first()
+            if listing and listing.is_visible:
+                listing.is_visible = False
+                listing.save(update_fields=['is_visible', 'updated_at'])
+    return book, publication
+
+
+def _attach_publication_validation_errors(publication_form, exc):
+    """Attach model-level Publication ValidationError messages onto PublicationForm."""
+    if hasattr(exc, 'message_dict'):
+        for field_name, msgs in exc.message_dict.items():
+            target_field = field_name if field_name in publication_form.fields else None
+            for msg in msgs:
+                publication_form.add_error(target_field, msg)
+    else:
+        for msg in exc.messages:
+            publication_form.add_error(None, msg)
+
+
 @_require_publisher_access()
 def books(request):
     if request.method == 'POST':
         form = BookForm(request.POST, request.FILES)
-        if form.is_valid():
-            book = form.save()
-            record_activity(
-                request.user,
-                'CREATE_BOOK',
-                target_type='Book',
-                target_label=book.title,
-                description=f'Menambahkan buku "{book.title}" ({book.get_publication_status_display()}).',
-            )
-            messages.success(request, f'Buku "{book.title}" berhasil disimpan.')
-            return redirect('dashboard:books')
+        publication_form = PublicationForm(request.POST, request.FILES)
+        if form.is_valid() and publication_form.is_valid():
+            try:
+                book, publication = _save_book_and_publication(form, publication_form)
+                record_activity(
+                    request.user,
+                    'CREATE_BOOK',
+                    target_type='Book',
+                    target_label=book.title,
+                    description=f'Menambahkan buku "{book.title}" ({publication.get_production_status_display()}).',
+                )
+                messages.success(request, f'Buku "{book.title}" berhasil disimpan.')
+                return redirect('dashboard:books')
+            except ValidationError as exc:
+                _attach_publication_validation_errors(publication_form, exc)
         messages.error(request, 'Gagal menyimpan data buku. Mohon periksa isian Anda.')
     else:
         form = BookForm()
+        publication_form = PublicationForm()
 
     status_filter = request.GET.get('status', '').strip()
-    books_qs = Book.objects.select_related('category').all()
-    if status_filter in (Book.STATUS_DRAFT, Book.STATUS_PUBLISHED, Book.STATUS_ARCHIVED):
-        books_qs = books_qs.filter(publication_status=status_filter)
+    valid_pub_statuses = {code for code, _ in Publication.STATUS_CHOICES}
+    if status_filter not in valid_pub_statuses:
+        status_filter = ''
 
-    page_obj = _paginate_queryset(request, books_qs, 10)
     return render(request, 'dashboard/pages/books.html', {
         **_base_context(
             active_page='books',
@@ -467,11 +677,12 @@ def books(request):
                 {'label': 'Books', 'url_name': None},
             ],
         ),
-        'books': page_obj.object_list,
-        'page_obj': page_obj,
         'form': form,
+        'publication_form': publication_form,
         'status_filter': status_filter,
-        'open_modal': request.method == 'POST' and bool(form.errors),
+        'open_modal': request.method == 'POST' and (
+            bool(form.errors) or bool(publication_form.errors)
+        ),
     })
 
 
@@ -479,60 +690,107 @@ def books(request):
 def book_create(request):
     if request.method == 'POST':
         form = BookForm(request.POST, request.FILES)
-        if form.is_valid():
-            book = form.save()
-            record_activity(
-                request.user,
-                'CREATE_BOOK',
-                target_type='Book',
-                target_label=book.title,
-                description=f'Menambahkan buku "{book.title}" ({book.get_publication_status_display()}).',
-            )
-            messages.success(request, f'Buku "{book.title}" berhasil ditambahkan.')
-            return redirect('dashboard:books')
+        publication_form = PublicationForm(request.POST, request.FILES)
+        if form.is_valid() and publication_form.is_valid():
+            try:
+                book, publication = _save_book_and_publication(form, publication_form)
+                record_activity(
+                    request.user,
+                    'CREATE_BOOK',
+                    target_type='Book',
+                    target_label=book.title,
+                    description=f'Menambahkan buku "{book.title}" ({publication.get_production_status_display()}).',
+                )
+                messages.success(request, f'Buku "{book.title}" berhasil ditambahkan.')
+                return redirect('dashboard:books')
+            except ValidationError as exc:
+                _attach_publication_validation_errors(publication_form, exc)
         messages.error(request, 'Gagal menyimpan buku. Mohon periksa isian Anda.')
     else:
         form = BookForm()
+        publication_form = PublicationForm()
 
     return render(request, 'dashboard/pages/book_form.html', {
         **_base_context(
             active_page='books',
-            page_title='Tambah Buku',
+            page_title='Add Book',
             breadcrumbs=[
                 {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
                 {'label': 'Books', 'url_name': 'dashboard:books'},
-                {'label': 'Tambah Buku', 'url_name': None},
+                {'label': 'Add Book', 'url_name': None},
             ],
         ),
         'form': form,
+        'publication_form': publication_form,
         'is_edit': False,
     })
 
 
 @_require_publisher_access()
 def book_edit(request, pk):
-    book = get_object_or_404(Book, pk=pk)
+    book = get_object_or_404(Book.objects.select_related('source_submission'), pk=pk)
+    publication = book.primary_publication
+    catalog_listing = CatalogListing.objects.filter(publication=publication).first() if publication else None
+    old_pub_status = publication.production_status if publication else None
+
+    if request.method == 'POST' and request.POST.get('action_type') == 'publication_transition':
+        if publication is None:
+            messages.error(request, 'Data Publication belum tersedia untuk buku ini.')
+            return redirect('dashboard:book_edit', pk=book.pk)
+        target_status = (request.POST.get('target_status') or '').strip()
+        try:
+            updated_pub = transition_publication_status(
+                publication,
+                target_status,
+                request.user,
+                notes=request.POST.get('transition_notes', ''),
+            )
+            messages.success(
+                request,
+                f'Status Publikasi "{book.title}" berhasil diubah menjadi {updated_pub.get_production_status_display()}.',
+            )
+        except ValidationError as exc:
+            messages.error(request, ' '.join(exc.messages))
+        return redirect('dashboard:book_edit', pk=book.pk)
+
     if request.method == 'POST':
         form = BookForm(request.POST, request.FILES, instance=book)
-        if form.is_valid():
-            book = form.save()
-            record_activity(
-                request.user,
-                'UPDATE_BOOK',
-                target_type='Book',
-                target_label=book.title,
-                description=f'Memperbarui buku "{book.title}" ({book.get_publication_status_display()}).',
-            )
-            messages.success(request, f'Buku "{book.title}" berhasil diperbarui.')
-            return redirect('dashboard:books')
+        publication_form = PublicationForm(request.POST, request.FILES, instance=publication)
+        if form.is_valid() and publication_form.is_valid():
+            new_pub_status = publication_form.cleaned_data.get('production_status')
+            if (
+                old_pub_status is not None
+                and new_pub_status
+                and not can_transition_publication(old_pub_status, new_pub_status)
+            ):
+                publication_form.add_error(
+                    'production_status',
+                    f'Transisi status dari "{old_pub_status}" ke "{new_pub_status}" tidak diizinkan secara langsung.',
+                )
+            else:
+                try:
+                    book, publication = _save_book_and_publication(form, publication_form)
+                    record_activity(
+                        request.user,
+                        'UPDATE_BOOK',
+                        target_type='Book',
+                        target_label=book.title,
+                        description=f'Memperbarui buku "{book.title}" ({publication.get_production_status_display()}).',
+                    )
+                    messages.success(request, f'Buku "{book.title}" berhasil diperbarui.')
+                    return redirect('dashboard:books')
+                except ValidationError as exc:
+                    _attach_publication_validation_errors(publication_form, exc)
         messages.error(request, 'Gagal memperbarui buku. Periksa kembali isian formulir.')
     else:
         form = BookForm(instance=book)
+        publication_form = PublicationForm(instance=publication)
 
+    pub_status = publication.production_status if publication else None
     return render(request, 'dashboard/pages/book_form.html', {
         **_base_context(
             active_page='books',
-            page_title=f'Edit Buku: {book.title}',
+            page_title=f'Edit Book: {book.title}',
             breadcrumbs=[
                 {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
                 {'label': 'Books', 'url_name': 'dashboard:books'},
@@ -540,7 +798,22 @@ def book_edit(request, pk):
             ],
         ),
         'form': form,
+        'publication_form': publication_form,
         'book': book,
+        'publication': publication,
+        'catalog_listing': catalog_listing,
+        'workflow_badges': build_workflow_status_badges(
+            submission=book.source_submission,
+            book=book,
+            publication=publication,
+            catalog_listing=catalog_listing,
+        ),
+        'can_start_production': pub_status == Publication.STATUS_NOT_STARTED,
+        'can_mark_ready': pub_status == Publication.STATUS_IN_PRODUCTION,
+        'can_publish_book': pub_status == Publication.STATUS_READY_TO_PUBLISH,
+        'can_add_to_catalog': pub_status == Publication.STATUS_PUBLISHED and catalog_listing is None,
+        'can_archive_book': pub_status == Publication.STATUS_PUBLISHED,
+        'can_republish_book': pub_status == Publication.STATUS_ARCHIVED,
         'is_edit': True,
     })
 
@@ -563,107 +836,260 @@ def book_delete(request, pk):
 
 
 @_require_publisher_access()
-def isbn(request):
-    books_qs = Book.objects.select_related('category').exclude(isbn__isnull=True).exclude(isbn='')
-    isbn_rows = [
-        {
-            'isbn': b.isbn,
-            'e_isbn': b.e_isbn or '-',
-            'title': b.title,
-            'author': b.author,
-            'year': b.publication_year or '-',
-            'status': b.get_publication_status_display(),
-        }
-        for b in books_qs
-    ]
-    return render(request, 'dashboard/pages/isbn.html', {
+def catalog_list(request):
+    """Kelola kurasi CatalogListing terpisah dari status terbit Publication."""
+    tab = (request.GET.get('tab') or 'all').strip().lower()
+    if tab not in ('all', 'displayed', 'hidden', 'featured', 'unlisted'):
+        tab = 'all'
+
+    listings_qs = (
+        CatalogListing.objects.select_related('publication', 'publication__book', 'publication__book__category')
+        .prefetch_related('channel_links__channel', 'publication__book__book_authors__author')
+        .order_by('display_order', '-featured', '-created_at')
+    )
+    if tab == 'displayed':
+        listings_qs = listings_qs.filter(is_visible=True, publication__production_status=Publication.STATUS_PUBLISHED)
+    elif tab == 'hidden':
+        listings_qs = listings_qs.filter(is_visible=False)
+    elif tab == 'featured':
+        listings_qs = listings_qs.filter(featured=True)
+    elif tab == 'unlisted':
+        listings_qs = listings_qs.none()
+
+    unlisted_published = (
+        Publication.objects.select_related('book', 'book__category')
+        .prefetch_related('book__book_authors__author')
+        .filter(production_status=Publication.STATUS_PUBLISHED, catalog_listing__isnull=True)
+        .order_by('-published_at', '-created_at')
+    )
+
+    return render(request, 'dashboard/pages/catalog_list.html', {
         **_base_context(
-            active_page='isbn',
-            page_title='Manajemen ISBN & KDT',
+            active_page='catalog',
+            page_title='Catalog Management',
             breadcrumbs=[
                 {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
-                {'label': 'ISBN & KDT', 'url_name': None},
+                {'label': 'Catalog', 'url_name': None},
             ],
         ),
-        'isbn_rows': isbn_rows,
+        'tab': tab,
+        'listings': listings_qs,
+        'unlisted_published': unlisted_published,
+        'total_listings': CatalogListing.objects.count(),
+        'displayed_count': CatalogListing.objects.filter(
+            is_visible=True,
+            publication__production_status=Publication.STATUS_PUBLISHED,
+        ).count(),
+        'hidden_count': CatalogListing.objects.filter(is_visible=False).count(),
+        'unlisted_count': unlisted_published.count(),
     })
 
 
 @_require_publisher_access()
-def announcements(request):
-    if request.method == 'POST':
-        form = AnnouncementForm(request.POST, request.FILES)
-        if form.is_valid():
-            ann = form.save(commit=False)
-            ann.author = request.user
-            if not ann.author_name:
-                ann.author_name = request.user.display_name
-            ann.save()
-            record_activity(
-                request.user,
-                'CREATE_ANNOUNCEMENT',
-                target_type='Announcement',
-                target_label=ann.title,
-                description=f'Membuat pengumuman "{ann.title}".',
-            )
-            messages.success(request, f'Pengumuman "{ann.title}" berhasil dibuat.')
-            return redirect('dashboard:announcements')
-        messages.error(request, 'Gagal membuat pengumuman. Mohon periksa isian Anda.')
-    else:
-        form = AnnouncementForm(initial={'author_name': request.user.display_name})
+@require_POST
+def catalog_add_from_publication(request, pub_pk):
+    """Action eksplisit Publisher: Tambahkan Publication berstatus PUBLISHED ke CatalogListing."""
+    publication = get_object_or_404(Publication.objects.select_related('book'), pk=pub_pk)
+    try:
+        listing = add_publication_to_catalog(publication, request.user, is_visible=False)
+        messages.success(
+            request,
+            f'"{publication.book.title}" ditambahkan ke katalog (masih Hidden). Atur harga, channel, dan aktifkan visibility.',
+        )
+        return redirect('dashboard:catalog_manage', pk=listing.pk)
+    except ValidationError as exc:
+        messages.error(request, ' '.join(exc.messages))
+        return redirect('dashboard:catalog')
 
-    announcements_qs = Announcement.objects.select_related('author').all()
-    page_obj = _paginate_queryset(request, announcements_qs, 10)
-    return render(request, 'dashboard/pages/articles.html', {
+
+@_require_publisher_access()
+def catalog_manage(request, pk):
+    """Atur harga, deskripsi katalog, featured, display_order, visibility, dan link SalesChannel."""
+    listing = get_object_or_404(
+        CatalogListing.objects.select_related('publication', 'publication__book', 'publication__book__category'),
+        pk=pk,
+    )
+    if request.method == 'POST':
+        form = CatalogListingForm(request.POST, instance=listing)
+        if form.is_valid():
+            try:
+                saved = form.save()
+                record_activity(
+                    request.user,
+                    'UPDATE_CATALOG_LISTING',
+                    target_type='CatalogListing',
+                    target_label=saved.publication.book.title,
+                    description=(
+                        f'Mengubah CatalogListing "{saved.publication.book.title}" '
+                        f'(visible={saved.is_visible}, featured={saved.featured}, order={saved.display_order}).'
+                    ),
+                )
+                messages.success(request, f'Catalog Listing "{saved.publication.book.title}" berhasil diperbarui.')
+                return redirect('dashboard:catalog')
+            except ValidationError as exc:
+                for msg in exc.messages:
+                    form.add_error(None, msg)
+        messages.error(request, 'Gagal memperbarui Catalog Listing. Periksa kembali isian Anda.')
+    else:
+        form = CatalogListingForm(instance=listing)
+
+    return render(request, 'dashboard/pages/catalog_manage.html', {
         **_base_context(
-            active_page='announcements',
-            page_title='Announcements',
+            active_page='catalog',
+            page_title=f'Manage Catalog: {listing.publication.book.title}',
             breadcrumbs=[
                 {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
-                {'label': 'Announcements', 'url_name': None},
+                {'label': 'Catalog', 'url_name': 'dashboard:catalog'},
+                {'label': listing.publication.book.title, 'url_name': None},
             ],
         ),
-        'announcements': page_obj.object_list,
-        'page_obj': page_obj,
+        'form': form,
+        'listing': listing,
+        'publication': listing.publication,
+        'book': listing.publication.book,
+        'workflow_badges': build_workflow_status_badges(
+            submission=listing.publication.book.source_submission,
+            book=listing.publication.book,
+            publication=listing.publication,
+            catalog_listing=listing,
+        ),
+    })
+
+
+@_require_publisher_access()
+@require_POST
+def catalog_toggle_visibility(request, pk):
+    listing = get_object_or_404(CatalogListing.objects.select_related('publication__book'), pk=pk)
+    try:
+        updated = toggle_catalog_listing_visibility(listing, request.user)
+        state_label = 'Displayed' if updated.is_visible else 'Hidden'
+        messages.success(
+            request,
+            f'"{updated.publication.book.title}" kini berstatus {state_label} pada katalog publik.',
+        )
+    except ValidationError as exc:
+        messages.error(request, ' '.join(exc.messages))
+    return redirect('dashboard:catalog')
+
+
+@_require_publisher_access()
+def sales_channels_view(request):
+    """Kelola daftar saluran penjualan extensible (Shopee, Tokopedia, Website, Google Play Books, dll.)."""
+    if request.method == 'POST':
+        form = SalesChannelForm(request.POST)
+        if form.is_valid():
+            ch = form.save()
+            record_activity(
+                request.user,
+                'CREATE_SALES_CHANNEL',
+                target_type='SalesChannel',
+                target_label=ch.name,
+                description=f'Menambahkan saluran penjualan "{ch.name}" ({ch.code}).',
+            )
+            messages.success(request, f'Saluran penjualan "{ch.name}" berhasil ditambahkan.')
+            return redirect('dashboard:sales_channels')
+        messages.error(request, 'Gagal menambahkan saluran penjualan.')
+    else:
+        form = SalesChannelForm()
+
+    channels = SalesChannel.objects.all().order_by('display_order', 'name')
+    return render(request, 'dashboard/pages/sales_channels.html', {
+        **_base_context(
+            active_page='catalog',
+            page_title='Sales Channels',
+            breadcrumbs=[
+                {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
+                {'label': 'Catalog', 'url_name': 'dashboard:catalog'},
+                {'label': 'Sales Channels', 'url_name': None},
+            ],
+        ),
+        'form': form,
+        'channels': channels,
+    })
+
+
+@_require_publisher_access()
+def isbn(request):
+    return render(request, 'dashboard/pages/isbn.html', {
+        **_base_context(
+            active_page='isbn',
+            page_title='ISBN & CIP Management',
+            breadcrumbs=[
+                {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
+                {'label': 'ISBN & CIP', 'url_name': None},
+            ],
+        ),
+    })
+
+
+@_require_publisher_access()
+def articles(request):
+    if request.method == 'POST':
+        form = ArticleForm(request.POST, request.FILES)
+        if form.is_valid():
+            article = form.save(commit=False)
+            article.author = request.user
+            if not article.author_name:
+                article.author_name = request.user.display_name
+            article.save()
+            record_activity(
+                request.user,
+                'CREATE_ARTICLE',
+                target_type='Article',
+                target_label=article.title,
+                description=f'Membuat artikel "{article.title}".',
+            )
+            messages.success(request, f'Artikel "{article.title}" berhasil dibuat.')
+            return redirect('dashboard:articles')
+        messages.error(request, 'Gagal membuat artikel. Mohon periksa isian Anda.')
+    else:
+        form = ArticleForm(initial={'author_name': request.user.display_name})
+
+    return render(request, 'dashboard/pages/articles.html', {
+        **_base_context(
+            active_page='articles',
+            page_title='Articles',
+            breadcrumbs=[
+                {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
+                {'label': 'Articles', 'url_name': None},
+            ],
+        ),
         'form': form,
         'open_modal': request.method == 'POST' and bool(form.errors),
     })
 
 
-articles = announcements
-
-
 @_require_publisher_access()
-def announcement_create(request):
+def article_create(request):
     if request.method == 'POST':
-        form = AnnouncementForm(request.POST, request.FILES)
+        form = ArticleForm(request.POST, request.FILES)
         if form.is_valid():
-            ann = form.save(commit=False)
-            ann.author = request.user
-            if not ann.author_name:
-                ann.author_name = request.user.display_name
-            ann.save()
+            article = form.save(commit=False)
+            article.author = request.user
+            if not article.author_name:
+                article.author_name = request.user.display_name
+            article.save()
             record_activity(
                 request.user,
-                'CREATE_ANNOUNCEMENT',
-                target_type='Announcement',
-                target_label=ann.title,
-                description=f'Membuat pengumuman "{ann.title}".',
+                'CREATE_ARTICLE',
+                target_type='Article',
+                target_label=article.title,
+                description=f'Membuat artikel "{article.title}".',
             )
-            messages.success(request, f'Pengumuman "{ann.title}" berhasil ditambahkan.')
-            return redirect('dashboard:announcements')
-        messages.error(request, 'Gagal menambahkan pengumuman. Periksa kembali isian Anda.')
+            messages.success(request, f'Artikel "{article.title}" berhasil ditambahkan.')
+            return redirect('dashboard:articles')
+        messages.error(request, 'Gagal menambahkan artikel. Periksa kembali isian Anda.')
     else:
-        form = AnnouncementForm(initial={'author_name': request.user.display_name})
+        form = ArticleForm(initial={'author_name': request.user.display_name})
 
     return render(request, 'dashboard/pages/announcement_form.html', {
         **_base_context(
-            active_page='announcements',
-            page_title='Tambah Pengumuman',
+            active_page='articles',
+            page_title='Create Article',
             breadcrumbs=[
                 {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
-                {'label': 'Announcements', 'url_name': 'dashboard:announcements'},
-                {'label': 'Tambah', 'url_name': None},
+                {'label': 'Articles', 'url_name': 'dashboard:articles'},
+                {'label': 'Create', 'url_name': None},
             ],
         ),
         'form': form,
@@ -672,269 +1098,252 @@ def announcement_create(request):
 
 
 @_require_publisher_access()
-def announcement_edit(request, pk):
-    ann = get_object_or_404(Announcement, pk=pk)
+def article_edit(request, pk):
+    article = get_object_or_404(Article, pk=pk)
     if request.method == 'POST':
-        form = AnnouncementForm(request.POST, request.FILES, instance=ann)
+        form = ArticleForm(request.POST, request.FILES, instance=article)
         if form.is_valid():
-            ann = form.save()
+            article = form.save(commit=False)
+            if not article.author_id:
+                article.author = request.user
+            article.save()
             record_activity(
                 request.user,
-                'UPDATE_ANNOUNCEMENT',
-                target_type='Announcement',
-                target_label=ann.title,
-                description=f'Memperbarui pengumuman "{ann.title}".',
+                'UPDATE_ARTICLE',
+                target_type='Article',
+                target_label=article.title,
+                description=f'Memperbarui artikel "{article.title}".',
             )
-            messages.success(request, f'Pengumuman "{ann.title}" berhasil diperbarui.')
-            return redirect('dashboard:announcements')
-        messages.error(request, 'Gagal memperbarui pengumuman.')
+            messages.success(request, f'Artikel "{article.title}" berhasil diperbarui.')
+            return redirect('dashboard:articles')
+        messages.error(request, 'Gagal memperbarui artikel.')
     else:
-        form = AnnouncementForm(instance=ann)
+        form = ArticleForm(instance=article)
 
     return render(request, 'dashboard/pages/announcement_form.html', {
         **_base_context(
-            active_page='announcements',
-            page_title=f'Edit Pengumuman: {ann.title}',
+            active_page='articles',
+            page_title=f'Edit Article: {article.title}',
             breadcrumbs=[
                 {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
-                {'label': 'Announcements', 'url_name': 'dashboard:announcements'},
-                {'label': ann.title, 'url_name': None},
+                {'label': 'Articles', 'url_name': 'dashboard:articles'},
+                {'label': article.title, 'url_name': None},
             ],
         ),
         'form': form,
-        'announcement': ann,
+        'announcement': article,
+        'article': article,
         'is_edit': True,
     })
 
 
 @_require_publisher_access()
 @require_POST
-def announcement_toggle_publish(request, pk):
-    ann = get_object_or_404(Announcement, pk=pk)
-    ann.is_published = not ann.is_published
-    if ann.is_published and not ann.published_at:
-        ann.published_at = ann.scheduled_for or timezone.now()
-    ann.save(update_fields=['is_published', 'published_at', 'updated_at'])
-    action = 'PUBLISH_ANNOUNCEMENT' if ann.is_published else 'UNPUBLISH_ANNOUNCEMENT'
+def article_toggle_publish(request, pk):
+    article = get_object_or_404(Article, pk=pk)
+    article.is_published = not article.is_published
+    if article.is_published and not article.published_at:
+        article.published_at = article.scheduled_for or timezone.now()
+    article.save(update_fields=['is_published', 'published_at', 'updated_at'])
+    action = 'PUBLISH_ARTICLE' if article.is_published else 'UNPUBLISH_ARTICLE'
     record_activity(
         request.user,
         action,
-        target_type='Announcement',
-        target_label=ann.title,
-        description=f'Mengubah status publikasi pengumuman "{ann.title}".',
+        target_type='Article',
+        target_label=article.title,
+        description=f'Mengubah status publikasi artikel "{article.title}".',
     )
-    status_msg = 'dipublikasikan' if ann.is_published else 'disembunyikan (draft)'
-    messages.success(request, f'Pengumuman "{ann.title}" berhasil {status_msg}.')
-    return redirect('dashboard:announcements')
+    status_msg = 'dipublikasikan' if article.is_published else 'disembunyikan (draft)'
+    messages.success(request, f'Artikel "{article.title}" berhasil {status_msg}.')
+    return redirect('dashboard:articles')
 
 
 @_require_publisher_access()
 @require_POST
-def announcement_delete(request, pk):
-    ann = get_object_or_404(Announcement, pk=pk)
-    title = ann.title
-    ann.delete()
+def article_delete(request, pk):
+    article = get_object_or_404(Article, pk=pk)
+    title = article.title
+    article.delete()
     record_activity(
         request.user,
-        'DELETE_ANNOUNCEMENT',
-        target_type='Announcement',
+        'DELETE_ARTICLE',
+        target_type='Article',
         target_label=title,
-        description=f'Menghapus pengumuman "{title}".',
+        description=f'Menghapus artikel "{title}".',
     )
-    messages.success(request, f'Pengumuman "{title}" berhasil dihapus.')
-    return redirect('dashboard:announcements')
+    messages.success(request, f'Artikel "{title}" berhasil dihapus.')
+    return redirect('dashboard:articles')
+
+
+def _get_static_page_db_override_notice(page_slug):
+    if page_slug == 'tentang-kami' and PublisherProfile.objects.filter(is_active=True).exists():
+        return (
+            'Catatan: Data "Profil Penerbit" di database sedang aktif dan menimpa bagian Judul, '
+            'Intro Paragraph, Visi, Misi, dan Tabel Legalitas pada halaman publik.'
+        )
+    return None
+
+
+def _parse_about_collections_post(post_data):
+    """Parse and validate dynamic list sections for the About Us ('tentang-kami') editor."""
+    raw_missions = [
+        (item or '').replace('\r\n', '\n').strip()
+        for item in post_data.getlist('missions[]')
+    ]
+    raw_legal_labels = post_data.getlist('legal_labels[]')
+    raw_legal_values = post_data.getlist('legal_values[]')
+    legal_items = [
+        {
+            'label': (lbl or '').strip(),
+            'value': (val or '').strip(),
+        }
+        for lbl, val in zip(raw_legal_labels, raw_legal_values)
+    ]
+
+    raw_cv_titles = post_data.getlist('core_value_titles[]')
+    raw_cv_descs = post_data.getlist('core_value_descs[]')
+    core_values = [
+        {
+            'title': (title or '').strip(),
+            'desc': (desc or '').replace('\r\n', '\n').strip(),
+        }
+        for title, desc in zip(raw_cv_titles, raw_cv_descs)
+    ]
+
+    errors = {}
+    if not raw_missions or any(not item for item in raw_missions):
+        errors['missions'] = 'Daftar Misi wajib diisi minimal 1 poin dan tidak boleh ada item yang kosong.'
+    if any(not item['label'] or not item['value'] for item in legal_items):
+        errors['legal_items'] = 'Setiap baris Legality harus memiliki Label dan Value yang terisi (hapus baris jika tidak diperlukan).'
+    if any(not item['title'] or not item['desc'] for item in core_values):
+        errors['core_values'] = 'Setiap item Core Value harus memiliki Title dan Description yang terisi (hapus item jika tidak diperlukan).'
+
+    collections_data = {
+        'missions': raw_missions,
+        'legal_items': legal_items,
+        'core_values': core_values,
+    }
+    return collections_data, errors
 
 
 @_require_publisher_access()
-def services_view(request):
+def website_seo_settings_view(request):
+    seo_fields = extract_website_seo_fields()
+
     if request.method == 'POST':
-        form = PublishingServiceForm(request.POST)
+        form = WebsiteSeoSettingsForm(request.POST, editable_fields=seo_fields)
         if form.is_valid():
-            service = form.save()
+            updated_count = update_website_seo_fields(form.cleaned_data)
             record_activity(
                 request.user,
-                'CREATE_SERVICE',
-                target_type='PublishingService',
-                target_label=service.name,
-                description=f'Menambahkan layanan "{service.name}".',
+                'UPDATE_WEBSITE_SEO',
+                target_type='PrivatePageJSON',
+                target_label='Metadata & SEO',
+                description=f'Memperbarui {updated_count} pengaturan metadata & SEO website pada file JSON privat.',
             )
-            messages.success(request, f'Layanan "{service.name}" berhasil ditambahkan.')
-            return redirect('dashboard:services')
-        messages.error(request, 'Gagal menambahkan layanan. Periksa kembali isian Anda.')
+            messages.success(
+                request,
+                'Pengaturan Metadata & SEO website berhasil diperbarui pada file JSON privat.',
+            )
+            return redirect('dashboard:website_seo_settings')
+        messages.error(request, 'Gagal memperbarui Metadata & SEO. Periksa kembali kolom yang wajib diisi.')
     else:
-        form = PublishingServiceForm()
+        form = WebsiteSeoSettingsForm(editable_fields=seo_fields)
 
-    services_qs = PublishingService.objects.all()
-    return render(request, 'dashboard/pages/services.html', {
+    return render(request, 'dashboard/pages/website_seo_settings.html', {
         **_base_context(
-            active_page='services',
-            page_title='Services',
+            active_page='website_seo_settings',
+            page_title='Metadata & SEO',
             breadcrumbs=[
                 {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
-                {'label': 'Services', 'url_name': None},
+                {'label': 'Website Settings', 'url_name': 'dashboard:page_contents'},
+                {'label': 'Metadata & SEO', 'url_name': None},
             ],
         ),
-        'services': services_qs,
+        'active_subpage': 'seo',
+        'storage_rel_path': 'private_data/public_pages_content.json',
         'form': form,
-        'open_modal': request.method == 'POST' and bool(form.errors),
     })
 
 
 @_require_publisher_access()
-def service_edit(request, pk):
-    service = get_object_or_404(PublishingService, pk=pk)
-    if request.method == 'POST':
-        form = PublishingServiceForm(request.POST, instance=service)
-        if form.is_valid():
-            service = form.save()
-            record_activity(
-                request.user,
-                'UPDATE_SERVICE',
-                target_type='PublishingService',
-                target_label=service.name,
-                description=f'Memperbarui layanan "{service.name}".',
-            )
-            messages.success(request, f'Layanan "{service.name}" berhasil diperbarui.')
-            return redirect('dashboard:services')
-        messages.error(request, 'Gagal memperbarui layanan.')
-    else:
-        form = PublishingServiceForm(instance=service)
-
-    return render(request, 'dashboard/pages/service_form.html', {
+def page_contents_view(request):
+    return render(request, 'dashboard/pages/page_contents.html', {
         **_base_context(
-            active_page='services',
-            page_title=f'Edit Layanan: {service.name}',
+            active_page='page_contents',
+            page_title='Website Settings',
             breadcrumbs=[
                 {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
-                {'label': 'Services', 'url_name': 'dashboard:services'},
-                {'label': service.name, 'url_name': None},
+                {'label': 'Website Settings', 'url_name': None},
             ],
         ),
-        'form': form,
-        'service': service,
     })
 
 
 @_require_publisher_access()
-@require_POST
-def service_delete(request, pk):
-    service = get_object_or_404(PublishingService, pk=pk)
-    name = service.name
-    service.delete()
-    record_activity(
-        request.user,
-        'DELETE_SERVICE',
-        target_type='PublishingService',
-        target_label=name,
-        description=f'Menghapus layanan "{name}".',
-    )
-    messages.success(request, f'Layanan "{name}" berhasil dihapus.')
-    return redirect('dashboard:services')
+def page_content_edit(request, page_slug):
+    page_cfg = get_editable_page_config(page_slug)
+    editable_fields = extract_editable_fields(page_slug)
+    collections_data = extract_editable_collections(page_slug)
+    collections_errors = {}
 
-
-@_require_publisher_access()
-def guidelines_view(request):
     if request.method == 'POST':
-        form = AuthorGuidelineForm(request.POST)
-        if form.is_valid():
-            guideline = form.save()
+        form = StaticPageContentForm(request.POST, editable_fields=editable_fields)
+        if page_slug == 'tentang-kami':
+            collections_data, collections_errors = _parse_about_collections_post(request.POST)
+
+        if form.is_valid() and not collections_errors:
+            updated_count = update_editable_fields(
+                page_slug,
+                form.cleaned_data,
+                extra_collections=collections_data or None,
+            )
             record_activity(
                 request.user,
-                'CREATE_GUIDELINE',
-                target_type='AuthorGuideline',
-                target_label=guideline.title,
-                description=f'Menambahkan panduan penulis "{guideline.title}".',
+                'UPDATE_STATIC_PAGE',
+                target_type='PrivatePageJSON',
+                target_label=page_cfg['title'],
+                description=f'Memperbarui {updated_count} blok konten pada penyimpanan JSON privat untuk halaman "{page_cfg["public_path_label"]}".',
             )
-            messages.success(request, f'Panduan "{guideline.title}" berhasil ditambahkan.')
-            return redirect('dashboard:guidelines')
-        messages.error(request, 'Gagal menyimpan panduan penulis. Periksa kembali isian Anda.')
+            messages.success(
+                request,
+                f'Konten teks halaman "{page_cfg["title"]}" berhasil diperbarui pada file JSON privat.',
+            )
+            return redirect('dashboard:page_content_edit', page_slug=page_slug)
+        messages.error(request, 'Gagal memperbarui konten halaman. Pastikan semua kolom wajib terisi.')
     else:
-        form = AuthorGuidelineForm()
+        form = StaticPageContentForm(editable_fields=editable_fields)
 
-    guidelines_qs = AuthorGuideline.objects.all()
-    return render(request, 'dashboard/pages/guidelines.html', {
+    return render(request, 'dashboard/pages/page_content_edit.html', {
         **_base_context(
-            active_page='guidelines',
-            page_title='Guidelines',
+            active_page='page_content_edit',
+            page_title=f'Edit Content: {page_cfg["title"]}',
             breadcrumbs=[
                 {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
-                {'label': 'Guidelines', 'url_name': None},
+                {'label': 'Website Settings', 'url_name': 'dashboard:page_contents'},
+                {'label': page_cfg['title'], 'url_name': None},
             ],
         ),
-        'guidelines': guidelines_qs,
+        'active_subpage': page_slug,
+        'page_cfg': page_cfg,
         'form': form,
-        'open_modal': request.method == 'POST' and bool(form.errors),
+        'collections_data': collections_data,
+        'collections_errors': collections_errors,
+        'override_notice': _get_static_page_db_override_notice(page_slug),
     })
-
-
-@_require_publisher_access()
-def guideline_edit(request, pk):
-    guideline = get_object_or_404(AuthorGuideline, pk=pk)
-    if request.method == 'POST':
-        form = AuthorGuidelineForm(request.POST, instance=guideline)
-        if form.is_valid():
-            guideline = form.save()
-            record_activity(
-                request.user,
-                'UPDATE_GUIDELINE',
-                target_type='AuthorGuideline',
-                target_label=guideline.title,
-                description=f'Memperbarui panduan penulis "{guideline.title}".',
-            )
-            messages.success(request, f'Panduan "{guideline.title}" berhasil diperbarui.')
-            return redirect('dashboard:guidelines')
-        messages.error(request, 'Gagal memperbarui panduan penulis.')
-    else:
-        form = AuthorGuidelineForm(instance=guideline)
-
-    return render(request, 'dashboard/pages/guideline_form.html', {
-        **_base_context(
-            active_page='guidelines',
-            page_title=f'Edit Panduan: {guideline.title}',
-            breadcrumbs=[
-                {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
-                {'label': 'Guidelines', 'url_name': 'dashboard:guidelines'},
-                {'label': guideline.title, 'url_name': None},
-            ],
-        ),
-        'form': form,
-        'guideline': guideline,
-    })
-
-
-@_require_publisher_access()
-@require_POST
-def guideline_delete(request, pk):
-    guideline = get_object_or_404(AuthorGuideline, pk=pk)
-    title = guideline.title
-    guideline.delete()
-    record_activity(
-        request.user,
-        'DELETE_GUIDELINE',
-        target_type='AuthorGuideline',
-        target_label=title,
-        description=f'Menghapus panduan penulis "{title}".',
-    )
-    messages.success(request, f'Panduan "{title}" berhasil dihapus.')
-    return redirect('dashboard:guidelines')
 
 
 @_require_publisher_access()
 def contact_messages_view(request):
-    contacts_qs = ContactMessage.objects.all()
-    page_obj = _paginate_queryset(request, contacts_qs, 15)
     return render(request, 'dashboard/pages/contact_messages.html', {
         **_base_context(
             active_page='contact_messages',
-            page_title='Pesan Kontak Publik',
+            page_title='Contact Messages',
             breadcrumbs=[
                 {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
-                {'label': 'Pesan Kontak', 'url_name': None},
+                {'label': 'Contact Messages', 'url_name': None},
             ],
         ),
-        'contact_messages': page_obj.object_list,
-        'page_obj': page_obj,
-        'status_choices': ContactMessage.STATUS_CHOICES,
     })
 
 
@@ -953,8 +1362,6 @@ def contact_message_status(request, pk):
 
 @_require_publisher_access()
 def authors(request):
-    page_obj = _paginate_queryset(request, AUTHORS, 10)
-    registered_authors = User.objects.filter(role=User.Role.AUTHOR).order_by('first_name', 'email')
     return render(request, 'dashboard/pages/authors.html', {
         **_base_context(
             active_page='authors',
@@ -964,20 +1371,15 @@ def authors(request):
                 {'label': 'Authors', 'url_name': None},
             ],
         ),
-        'authors': page_obj.object_list,
-        'registered_authors': registered_authors,
-        'page_obj': page_obj,
     })
 
 
 @_require_publisher_access()
 def submissions(request):
     status_filter = request.GET.get('status', '').strip()
-    qs = ManuscriptSubmission.objects.select_related('author', 'assigned_editor').prefetch_related('versions')
     valid_statuses = {code for code, _ in ManuscriptSubmission.STATUS_CHOICES}
-    if status_filter in valid_statuses:
-        qs = qs.filter(current_status=status_filter)
-    page_obj = _paginate_queryset(request, qs, 10)
+    if status_filter not in valid_statuses:
+        status_filter = ''
     return render(request, 'dashboard/pages/submissions.html', {
         **_base_context(
             active_page='submissions',
@@ -987,8 +1389,6 @@ def submissions(request):
                 {'label': 'Submissions', 'url_name': None},
             ],
         ),
-        'submissions': page_obj.object_list,
-        'page_obj': page_obj,
         'status_filter': status_filter,
         'status_choices': ManuscriptSubmission.STATUS_CHOICES,
     })
@@ -1058,6 +1458,13 @@ def submission_detail(request, pk):
                     )
                     messages.success(request, f'Keputusan editorial ({submission.get_current_status_display()}) berhasil disimpan.')
                     return redirect('dashboard:submission_detail', pk=submission.pk)
+            elif action_type == 'create_book_from_submission':
+                created_book, _pub = create_book_from_submission(submission, request.user)
+                messages.success(
+                    request,
+                    f'Master Book "{created_book.title}" berhasil dibuat dan masuk tahap In Production.',
+                )
+                return redirect('dashboard:book_edit', pk=created_book.pk)
             else:
                 if not (request.user.is_superuser or request.user.has_perm('accounts.assign_editors')):
                     raise PermissionDenied('Anda tidak memiliki izin untuk menugaskan editor.')
@@ -1090,37 +1497,36 @@ def submission_detail(request, pk):
         'screening_form': screening_form,
         'assign_form': assign_form,
         'decision_form': decision_form,
-        'can_screen': submission.current_status in (ManuscriptSubmission.STATUS_SUBMITTED, ManuscriptSubmission.STATUS_SCREENING),
-        'can_assign_editor': submission.current_status not in (
-            ManuscriptSubmission.STATUS_DRAFT,
-            ManuscriptSubmission.STATUS_REJECTED,
-            ManuscriptSubmission.STATUS_PUBLISHED,
+        'can_screen': submission.current_status == ManuscriptSubmission.STATUS_SUBMITTED,
+        'can_assign_editor': submission.current_status in (
+            ManuscriptSubmission.STATUS_SUBMITTED,
+            ManuscriptSubmission.STATUS_ASSIGNED,
+            ManuscriptSubmission.STATUS_IN_REVIEW,
+            ManuscriptSubmission.STATUS_RESUBMITTED,
         ),
         'can_final_decide': submission.current_status in (
             ManuscriptSubmission.STATUS_SUBMITTED,
-            ManuscriptSubmission.STATUS_SCREENING,
             ManuscriptSubmission.STATUS_ASSIGNED,
-            ManuscriptSubmission.STATUS_UNDER_REVIEW,
+            ManuscriptSubmission.STATUS_IN_REVIEW,
             ManuscriptSubmission.STATUS_REVISION_REQUIRED,
-            ManuscriptSubmission.STATUS_REVISION_SUBMITTED,
-            ManuscriptSubmission.STATUS_ACCEPTED,
-            ManuscriptSubmission.STATUS_IN_PRODUCTION,
+            ManuscriptSubmission.STATUS_RESUBMITTED,
+        ),
+        'linked_book': Book.objects.filter(source_submission=submission).first(),
+        'workflow_badges': build_workflow_status_badges(submission=submission),
+        'can_create_book': (
+            submission.current_status == ManuscriptSubmission.STATUS_RECOMMENDED_ACCEPTED
+            and not Book.objects.filter(source_submission=submission).exists()
         ),
         'can_review': False,
         'show_internal_notes': True,
         'can_download_files': True,
+        'is_editor_view': False,
     })
 
 
 @role_required(User.Role.PUBLISHER, User.Role.ADMIN)
 @permission_required('accounts.assign_editors', raise_exception=True)
 def editors_view(request):
-    editors_qs = (
-        User.objects.filter(role=User.Role.EDITOR)
-        .annotate(assigned_total=Count('assigned_submissions'))
-        .order_by('first_name', 'email')
-    )
-    page_obj = _paginate_queryset(request, editors_qs, 10)
     return render(request, 'dashboard/pages/editors.html', {
         **_base_context(
             active_page='editors',
@@ -1130,8 +1536,6 @@ def editors_view(request):
                 {'label': 'Editors', 'url_name': None},
             ],
         ),
-        'editors': page_obj.object_list,
-        'page_obj': page_obj,
     })
 
 
@@ -1142,13 +1546,6 @@ def editors_view(request):
 @role_required(User.Role.EDITOR, User.Role.ADMIN)
 @permission_required('accounts.review_submissions', raise_exception=True)
 def editor_submissions(request):
-    if _is_admin_user(request.user):
-        qs = ManuscriptSubmission.objects.select_related('author', 'assigned_editor').prefetch_related('versions')
-    else:
-        qs = ManuscriptSubmission.objects.filter(
-            assigned_editor=request.user
-        ).select_related('author', 'assigned_editor').prefetch_related('versions')
-    page_obj = _paginate_queryset(request, qs, 10)
     return render(request, 'dashboard/pages/editor_submissions.html', {
         **_base_context(
             active_page='editor_submissions',
@@ -1158,8 +1555,6 @@ def editor_submissions(request):
                 {'label': 'Assigned Submissions', 'url_name': None},
             ],
         ),
-        'submissions': page_obj.object_list,
-        'page_obj': page_obj,
     })
 
 
@@ -1214,6 +1609,10 @@ def editor_submission_detail(request, pk):
                         return redirect('dashboard:editor_submission_detail', pk=submission.pk)
                     messages.info(request, 'Penugasan ditolak dan dikembalikan ke antrean screening Penerbit.')
                     return redirect('dashboard:editor_submissions')
+            elif action_type == 'start_review':
+                start_editor_review(submission, request.user)
+                messages.success(request, 'Status telaah dimulai (In Review).')
+                return redirect('dashboard:editor_submission_detail', pk=submission.pk)
             else:
                 review_form = EditorialReviewForm(request.POST)
                 if review_form.is_valid():
@@ -1243,15 +1642,24 @@ def editor_submission_detail(request, pk):
         **_submission_timeline_context(submission, conversation_form=conversation_form),
         'assignment_form': assignment_form,
         'has_pending_assignment': has_pending_assignment,
+        'can_start_review': (
+            submission.current_status in (
+                ManuscriptSubmission.STATUS_ASSIGNED,
+                ManuscriptSubmission.STATUS_RESUBMITTED,
+            )
+            and not has_pending_assignment
+        ),
+        'workflow_badges': build_workflow_status_badges(submission=submission),
         'review_form': review_form,
         'can_assign_editor': False,
         'can_review': submission.current_status in (
             ManuscriptSubmission.STATUS_ASSIGNED,
-            ManuscriptSubmission.STATUS_UNDER_REVIEW,
-            ManuscriptSubmission.STATUS_REVISION_SUBMITTED,
+            ManuscriptSubmission.STATUS_IN_REVIEW,
+            ManuscriptSubmission.STATUS_RESUBMITTED,
         ),
         'show_internal_notes': True,
         'can_download_files': True,
+        'is_editor_view': True,
     })
 
 
@@ -1286,13 +1694,6 @@ def editor_reviews(request):
 @role_required(User.Role.AUTHOR, User.Role.ADMIN)
 @permission_required('accounts.submit_manuscript', raise_exception=True)
 def my_submissions(request):
-    if _is_admin_user(request.user):
-        qs = ManuscriptSubmission.objects.select_related('author', 'assigned_editor').prefetch_related('versions')
-    else:
-        qs = ManuscriptSubmission.objects.filter(
-            author=request.user
-        ).select_related('author', 'assigned_editor').prefetch_related('versions')
-    page_obj = _paginate_queryset(request, qs, 10)
     return render(request, 'dashboard/pages/my_submissions.html', {
         **_base_context(
             active_page='my_submissions',
@@ -1302,8 +1703,6 @@ def my_submissions(request):
                 {'label': 'My Submissions', 'url_name': None},
             ],
         ),
-        'submissions': page_obj.object_list,
-        'page_obj': page_obj,
     })
 
 
@@ -1345,14 +1744,35 @@ def my_submission_detail(request, pk):
         ),
         'submission': submission,
         **_submission_timeline_context(submission, conversation_form=conversation_form),
+        'workflow_badges': build_workflow_status_badges(submission=submission),
         'revision_form': revision_form,
         'can_edit_draft': submission.current_status == ManuscriptSubmission.STATUS_DRAFT,
         'can_submit_revision': submission.current_status == ManuscriptSubmission.STATUS_REVISION_REQUIRED,
+        'can_withdraw': submission.current_status in (
+            ManuscriptSubmission.STATUS_DRAFT,
+            ManuscriptSubmission.STATUS_SUBMITTED,
+        ),
         'can_assign_editor': False,
         'can_review': False,
         'show_internal_notes': False,
         'can_download_files': True,
     })
+
+
+@role_required(User.Role.AUTHOR, User.Role.ADMIN)
+@permission_required('accounts.submit_manuscript', raise_exception=True)
+@require_POST
+def my_submission_withdraw(request, pk):
+    submission = get_object_or_404(ManuscriptSubmission, pk=pk)
+    if not _is_admin_user(request.user) and submission.author_id != request.user.id:
+        raise PermissionDenied('Anda tidak berhak menarik pengajuan naskah ini.')
+    note = (request.POST.get('note') or '').strip()
+    try:
+        withdraw_author_submission(submission, request.user, note=note)
+        messages.success(request, f'Submission {submission.submission_code} berhasil ditarik (Withdrawn).')
+    except ValidationError as exc:
+        messages.error(request, ' '.join(exc.messages))
+    return redirect('dashboard:my_submission_detail', pk=submission.pk)
 
 
 @role_required(User.Role.AUTHOR, User.Role.ADMIN)
@@ -1608,7 +2028,7 @@ def notifications_view(request):
     return render(request, 'dashboard/pages/notifications.html', {
         **_base_context(
             active_page='notifications',
-            page_title='Notifikasi',
+            page_title='Notifications',
             breadcrumbs=[{'label': 'Notifications', 'url_name': None}],
         ),
         'notifications_list': page_obj.object_list,

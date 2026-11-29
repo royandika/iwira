@@ -5,7 +5,7 @@ from apps.accounts.models import User
 from apps.accounts.permissions import get_dashboard_url_for_user
 from apps.communication.models import Notification
 
-from .navigation import get_sidebar_groups_for_user
+from .navigation import get_other_sidebar_items_for_user, get_sidebar_groups_for_user
 
 
 def _notification_tone(notif_type):
@@ -53,6 +53,7 @@ def dashboard_shell(request):
     notifications, unread_count = _build_notifications_for_user(user)
     return {
         'dashboard_sidebar_groups': get_sidebar_groups_for_user(user),
+        'dashboard_other_items': get_other_sidebar_items_for_user(user),
         'dashboard_notifications': notifications,
         'dashboard_unread_count': unread_count,
         'dashboard_home_url': get_dashboard_url_for_user(user),

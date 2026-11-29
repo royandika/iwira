@@ -32,50 +32,38 @@ class InvalidStatusTransition(ValidationError):
 ALLOWED_TRANSITIONS = {
     ManuscriptSubmission.STATUS_DRAFT: {
         ManuscriptSubmission.STATUS_SUBMITTED,
+        ManuscriptSubmission.STATUS_WITHDRAWN,
     },
     ManuscriptSubmission.STATUS_SUBMITTED: {
-        ManuscriptSubmission.STATUS_SCREENING,
-        ManuscriptSubmission.STATUS_ASSIGNED,
-        ManuscriptSubmission.STATUS_REJECTED,
-    },
-    ManuscriptSubmission.STATUS_SCREENING: {
         ManuscriptSubmission.STATUS_ASSIGNED,
         ManuscriptSubmission.STATUS_REVISION_REQUIRED,
         ManuscriptSubmission.STATUS_REJECTED,
+        ManuscriptSubmission.STATUS_WITHDRAWN,
     },
     ManuscriptSubmission.STATUS_ASSIGNED: {
-        ManuscriptSubmission.STATUS_UNDER_REVIEW,
-        ManuscriptSubmission.STATUS_SCREENING,
+        ManuscriptSubmission.STATUS_IN_REVIEW,
+        ManuscriptSubmission.STATUS_SUBMITTED,
         ManuscriptSubmission.STATUS_ASSIGNED,
         ManuscriptSubmission.STATUS_REJECTED,
     },
-    ManuscriptSubmission.STATUS_UNDER_REVIEW: {
+    ManuscriptSubmission.STATUS_IN_REVIEW: {
         ManuscriptSubmission.STATUS_REVISION_REQUIRED,
-        ManuscriptSubmission.STATUS_ACCEPTED,
+        ManuscriptSubmission.STATUS_RECOMMENDED_ACCEPTED,
         ManuscriptSubmission.STATUS_REJECTED,
-        ManuscriptSubmission.STATUS_SCREENING,
         ManuscriptSubmission.STATUS_ASSIGNED,
     },
     ManuscriptSubmission.STATUS_REVISION_REQUIRED: {
-        ManuscriptSubmission.STATUS_REVISION_SUBMITTED,
+        ManuscriptSubmission.STATUS_RESUBMITTED,
         ManuscriptSubmission.STATUS_REJECTED,
     },
-    ManuscriptSubmission.STATUS_REVISION_SUBMITTED: {
-        ManuscriptSubmission.STATUS_UNDER_REVIEW,
+    ManuscriptSubmission.STATUS_RESUBMITTED: {
+        ManuscriptSubmission.STATUS_IN_REVIEW,
         ManuscriptSubmission.STATUS_ASSIGNED,
-        ManuscriptSubmission.STATUS_REVISION_REQUIRED,
-        ManuscriptSubmission.STATUS_ACCEPTED,
         ManuscriptSubmission.STATUS_REJECTED,
     },
-    ManuscriptSubmission.STATUS_ACCEPTED: {
-        ManuscriptSubmission.STATUS_IN_PRODUCTION,
-        ManuscriptSubmission.STATUS_PUBLISHED,
-    },
-    ManuscriptSubmission.STATUS_IN_PRODUCTION: {
-        ManuscriptSubmission.STATUS_PUBLISHED,
-    },
+    ManuscriptSubmission.STATUS_RECOMMENDED_ACCEPTED: set(),
     ManuscriptSubmission.STATUS_REJECTED: set(),
-    ManuscriptSubmission.STATUS_PUBLISHED: set(),
+    ManuscriptSubmission.STATUS_WITHDRAWN: set(),
 }
 
 
@@ -83,14 +71,102 @@ def can_transition(old_status, new_status):
     return new_status in ALLOWED_TRANSITIONS.get(old_status, set())
 
 
+def _is_admin(actor):
+    return bool(getattr(actor, 'is_authenticated', False) and (actor.is_superuser or actor.role == User.Role.ADMIN))
+
+
+def _is_publisher(actor):
+    return bool(
+        getattr(actor, 'is_authenticated', False)
+        and actor.role == User.Role.PUBLISHER
+        and actor.is_active
+    )
+
+
+def _is_assigned_editor(actor, submission):
+    return bool(
+        getattr(actor, 'is_authenticated', False)
+        and actor.role == User.Role.EDITOR
+        and actor.is_active
+        and submission.assigned_editor_id == actor.id
+    )
+
+
+def _is_submission_author(actor, submission):
+    return bool(
+        getattr(actor, 'is_authenticated', False)
+        and submission.author_id == actor.id
+    )
+
+
+def _assert_transition_role(submission, old_status, new_status, actor):
+    """Enforce role and ownership authorization per editorial status transition."""
+    if _is_admin(actor):
+        return
+    if not getattr(actor, 'is_authenticated', False):
+        raise PermissionDenied('Autentikasi diperlukan untuk mengubah status submission.')
+
+    if new_status in (
+        ManuscriptSubmission.STATUS_SUBMITTED,
+        ManuscriptSubmission.STATUS_WITHDRAWN,
+    ) and old_status in (ManuscriptSubmission.STATUS_DRAFT, ManuscriptSubmission.STATUS_SUBMITTED):
+        if _is_submission_author(actor, submission):
+            return
+        raise PermissionDenied('Hanya penulis pemilik naskah yang dapat mengajukan atau menarik submission ini.')
+
+    if new_status == ManuscriptSubmission.STATUS_RESUBMITTED:
+        if _is_submission_author(actor, submission):
+            return
+        raise PermissionDenied('Hanya penulis pemilik naskah yang dapat mengirim ulang revisi.')
+
+    if new_status == ManuscriptSubmission.STATUS_ASSIGNED:
+        if _is_publisher(actor):
+            return
+        raise PermissionDenied('Hanya Penerbit atau Admin yang berwenang menunjuk editor.')
+
+    if old_status == ManuscriptSubmission.STATUS_ASSIGNED and new_status == ManuscriptSubmission.STATUS_SUBMITTED:
+        if _is_assigned_editor(actor, submission) or _is_publisher(actor):
+            return
+        raise PermissionDenied('Hanya editor yang ditugaskan atau Penerbit yang dapat membatalkan penugasan.')
+
+    if new_status == ManuscriptSubmission.STATUS_IN_REVIEW:
+        if _is_assigned_editor(actor, submission):
+            return
+        raise PermissionDenied('Hanya editor yang ditugaskan yang dapat memulai telaah naskah.')
+
+    if new_status == ManuscriptSubmission.STATUS_RECOMMENDED_ACCEPTED:
+        if _is_assigned_editor(actor, submission):
+            return
+        raise PermissionDenied('Hanya editor yang ditugaskan yang dapat memberikan rekomendasi diterima.')
+
+    if new_status == ManuscriptSubmission.STATUS_REVISION_REQUIRED:
+        if old_status == ManuscriptSubmission.STATUS_SUBMITTED and _is_publisher(actor):
+            return
+        if old_status == ManuscriptSubmission.STATUS_IN_REVIEW and (
+            _is_assigned_editor(actor, submission) or _is_publisher(actor)
+        ):
+            return
+        raise PermissionDenied('Anda tidak memiliki izin untuk meminta revisi pada tahap ini.')
+
+    if new_status == ManuscriptSubmission.STATUS_REJECTED:
+        if _is_publisher(actor):
+            return
+        if old_status == ManuscriptSubmission.STATUS_IN_REVIEW and _is_assigned_editor(actor, submission):
+            return
+        raise PermissionDenied('Anda tidak memiliki izin untuk menolak submission ini.')
+
+    raise PermissionDenied('Peran Anda tidak diizinkan melakukan transisi status ini.')
+
+
 @transaction.atomic
 def transition_status(submission, new_status, actor, notes='', send_status_email=True):
-    """Validate status transition server-side, persist, write SubmissionHistory, and notify author."""
+    """Validate status transition and actor role server-side, persist, write SubmissionHistory, and notify author."""
     old_status = submission.current_status
     if not can_transition(old_status, new_status):
         raise InvalidStatusTransition(
             f'Transisi status dari "{old_status}" ke "{new_status}" tidak diizinkan.'
         )
+    _assert_transition_role(submission, old_status, new_status, actor)
 
     submission.current_status = new_status
     update_fields = ['current_status', 'updated_at']
@@ -226,8 +302,8 @@ def update_author_draft(submission, author, data, uploaded_file=None, author_not
 
 @transaction.atomic
 def submit_author_revision(submission, author, uploaded_file, author_note=''):
-    """Upload a new manuscript version and move REVISION_REQUIRED -> REVISION_SUBMITTED."""
-    if submission.author_id != author.id and not (author.is_superuser or author.role == User.Role.ADMIN):
+    """Upload a new manuscript version and move REVISION_REQUIRED -> RESUBMITTED."""
+    if submission.author_id != author.id and not _is_admin(author):
         raise PermissionDenied('Anda tidak berhak mengirim revisi untuk naskah ini.')
     if submission.current_status != ManuscriptSubmission.STATUS_REVISION_REQUIRED:
         raise InvalidStatusTransition('Revisi hanya dapat dikirim saat status submission berada pada REVISION_REQUIRED.')
@@ -235,7 +311,7 @@ def submit_author_revision(submission, author, uploaded_file, author_note=''):
     version = add_manuscript_version(submission, uploaded_file, author, author_note=author_note)
     transition_status(
         submission,
-        ManuscriptSubmission.STATUS_REVISION_SUBMITTED,
+        ManuscriptSubmission.STATUS_RESUBMITTED,
         author,
         notes=f'Penulis mengirim berkas revisi v{version.version_number}. {author_note}'.strip(),
     )
@@ -244,33 +320,53 @@ def submit_author_revision(submission, author, uploaded_file, author_note=''):
 
 
 @transaction.atomic
-def publisher_screening_action(submission, publisher_user, action, note=''):
-    """Execute Publisher screening decision (start screening, approve/ready, request revision, or reject)."""
-    if action == 'start_screening':
-        return transition_status(
-            submission,
-            ManuscriptSubmission.STATUS_SCREENING,
-            publisher_user,
-            notes=note or 'Penerbit memulai proses screening kelengkapan naskah.',
+def withdraw_author_submission(submission, author, note=''):
+    """Allow the owning Author (or Admin) to withdraw a submission in DRAFT or SUBMITTED status."""
+    if submission.author_id != author.id and not _is_admin(author):
+        raise PermissionDenied('Anda hanya dapat menarik pengajuan naskah milik sendiri.')
+    if submission.current_status not in (
+        ManuscriptSubmission.STATUS_DRAFT,
+        ManuscriptSubmission.STATUS_SUBMITTED,
+    ):
+        raise InvalidStatusTransition(
+            'Naskah hanya dapat ditarik (withdraw) saat masih berstatus DRAFT atau SUBMITTED.'
         )
+
+    clean_note = (note or '').strip() or 'Penulis menarik pengajuan naskah dari antrean redaksi.'
+    transition_status(
+        submission,
+        ManuscriptSubmission.STATUS_WITHDRAWN,
+        author,
+        notes=clean_note,
+        send_status_email=False,
+    )
+    record_activity(
+        author,
+        'WITHDRAW_SUBMISSION',
+        target_type='ManuscriptSubmission',
+        target_label=submission.submission_code,
+        description=f'Author menarik pengajuan "{submission.title}".',
+    )
+    return submission
+
+
+@transaction.atomic
+def publisher_screening_action(submission, publisher_user, action, note=''):
+    """Execute Publisher screening decision (approve completeness, request revision, or reject)."""
+    if not (_is_publisher(publisher_user) or _is_admin(publisher_user)):
+        raise PermissionDenied('Hanya Penerbit atau Admin yang dapat melakukan screening submission.')
+
     if action == 'approve_screening':
-        if submission.current_status == ManuscriptSubmission.STATUS_SUBMITTED:
-            return transition_status(
-                submission,
-                ManuscriptSubmission.STATUS_SCREENING,
-                publisher_user,
-                notes=note or 'Kelengkapan naskah disetujui pada tahap screening; siap ditugaskan ke editor.',
-            )
-        if submission.current_status == ManuscriptSubmission.STATUS_SCREENING:
-            SubmissionHistory.objects.create(
-                submission=submission,
-                old_status=submission.current_status,
-                new_status=submission.current_status,
-                changed_by=publisher_user,
-                notes=note or 'Kelengkapan naskah dinyatakan memenuhi syarat screening.',
-            )
-            return submission
-        raise InvalidStatusTransition('Aksi persetujuan screening hanya berlaku pada status SUBMITTED atau SCREENING.')
+        if submission.current_status != ManuscriptSubmission.STATUS_SUBMITTED:
+            raise InvalidStatusTransition('Aksi persetujuan screening hanya berlaku pada status SUBMITTED.')
+        SubmissionHistory.objects.create(
+            submission=submission,
+            old_status=submission.current_status,
+            new_status=submission.current_status,
+            changed_by=publisher_user,
+            notes=note.strip() or 'Kelengkapan naskah dinyatakan memenuhi syarat screening; siap ditugaskan ke editor.',
+        )
+        return submission
     if action == 'request_revision':
         if not note.strip():
             raise ValidationError('Catatan revisi screening wajib diisi.')
@@ -306,8 +402,14 @@ def publisher_screening_action(submission, publisher_user, action, note=''):
 @transaction.atomic
 def assign_editor_to_submission(submission, editor_user, assigned_by, note=''):
     """Assign or reassign an Editor, preserving full EditorAssignment history."""
+    if not (_is_publisher(assigned_by) or _is_admin(assigned_by)):
+        raise PermissionDenied('Hanya Penerbit atau Admin yang berwenang menugaskan editor.')
     if editor_user.role != User.Role.EDITOR or not editor_user.is_active:
         raise ValidationError('Pengguna yang dipilih bukan Editor aktif.')
+    if not can_transition(submission.current_status, ManuscriptSubmission.STATUS_ASSIGNED):
+        raise InvalidStatusTransition(
+            f'Tidak dapat menugaskan editor pada status "{submission.current_status}".'
+        )
 
     EditorAssignment.objects.filter(
         submission=submission,
@@ -363,10 +465,10 @@ def respond_to_assignment(submission, editor_user, accept, note=''):
         if note.strip():
             assignment.response_note = note.strip()
         assignment.save(update_fields=['status', 'accepted_at', 'response_note'])
-        if submission.current_status in (ManuscriptSubmission.STATUS_ASSIGNED, ManuscriptSubmission.STATUS_REVISION_SUBMITTED):
+        if submission.current_status in (ManuscriptSubmission.STATUS_ASSIGNED, ManuscriptSubmission.STATUS_RESUBMITTED):
             transition_status(
                 submission,
-                ManuscriptSubmission.STATUS_UNDER_REVIEW,
+                ManuscriptSubmission.STATUS_IN_REVIEW,
                 editor_user,
                 notes=note.strip() or f'Editor {editor_user.display_name} menerima penugasan.',
             )
@@ -387,15 +489,15 @@ def respond_to_assignment(submission, editor_user, accept, note=''):
     assignment.completed_at = timezone.now()
     assignment.save(update_fields=['status', 'response_note', 'completed_at'])
 
-    submission.assigned_editor = None
-    submission.save(update_fields=['assigned_editor', 'updated_at'])
     transition_status(
         submission,
-        ManuscriptSubmission.STATUS_SCREENING,
+        ManuscriptSubmission.STATUS_SUBMITTED,
         editor_user,
         notes=f'Editor {editor_user.display_name} menolak penugasan: {note.strip()}',
         send_status_email=False,
     )
+    submission.assigned_editor = None
+    submission.save(update_fields=['assigned_editor', 'updated_at'])
     notify_assignment_response(assignment, accepted=False)
     record_activity(
         editor_user,
@@ -408,16 +510,59 @@ def respond_to_assignment(submission, editor_user, accept, note=''):
 
 
 @transaction.atomic
+def start_editor_review(submission, editor_user, note=''):
+    """Allow an assigned Editor (without pending confirmation) to transition ASSIGNED/RESUBMITTED -> IN_REVIEW."""
+    is_admin = _is_admin(editor_user)
+    if not is_admin and (editor_user.role != User.Role.EDITOR or submission.assigned_editor_id != editor_user.id):
+        raise PermissionDenied('Hanya editor yang ditugaskan yang dapat memulai telaah naskah.')
+    if submission.current_status not in (
+        ManuscriptSubmission.STATUS_ASSIGNED,
+        ManuscriptSubmission.STATUS_RESUBMITTED,
+    ):
+        raise InvalidStatusTransition(
+            f'Start Review hanya dapat dijalankan saat status ASSIGNED atau RESUBMITTED (saat ini: {submission.current_status}).'
+        )
+    active = submission.active_assignment
+    if active and active.editor_id == editor_user.id and active.status == EditorAssignment.STATUS_PENDING:
+        active.status = EditorAssignment.STATUS_ACCEPTED
+        active.accepted_at = timezone.now()
+        active.save(update_fields=['status', 'accepted_at'])
+    transition_status(
+        submission,
+        ManuscriptSubmission.STATUS_IN_REVIEW,
+        editor_user,
+        notes=note.strip() or f'Editor {editor_user.display_name} memulai telaah naskah.',
+    )
+    record_activity(
+        editor_user,
+        'START_EDITORIAL_REVIEW',
+        target_type='ManuscriptSubmission',
+        target_label=submission.submission_code,
+        description=f'Editor memulai telaah naskah "{submission.title}".',
+    )
+    return submission
+
+
+@transaction.atomic
 def submit_editor_review(submission, editor_user, decision, review_note, internal_note=''):
-    """Save EditorialReview and update status (request revision or log recommendation for Publisher)."""
-    is_admin = editor_user.is_superuser or editor_user.role == User.Role.ADMIN
-    if not is_admin and submission.assigned_editor_id != editor_user.id:
-        raise PermissionDenied('Anda tidak ditugaskan sebagai editor pada naskah ini.')
+    """Save EditorialReview and transition status cleanly along the editorial lifecycle."""
+    is_admin = _is_admin(editor_user)
+    if not is_admin and (editor_user.role != User.Role.EDITOR or submission.assigned_editor_id != editor_user.id):
+        raise PermissionDenied('Hanya editor yang ditugaskan yang dapat mengirim review untuk naskah ini.')
+
+    if submission.current_status not in (
+        ManuscriptSubmission.STATUS_ASSIGNED,
+        ManuscriptSubmission.STATUS_IN_REVIEW,
+        ManuscriptSubmission.STATUS_RESUBMITTED,
+    ):
+        raise InvalidStatusTransition(
+            f'Review editor tidak dapat dikirim saat status submission "{submission.current_status}".'
+        )
 
     if submission.current_status == ManuscriptSubmission.STATUS_ASSIGNED:
         transition_status(
             submission,
-            ManuscriptSubmission.STATUS_UNDER_REVIEW,
+            ManuscriptSubmission.STATUS_IN_REVIEW,
             editor_user,
             notes='Editor memulai telaah naskah.',
         )
@@ -426,10 +571,10 @@ def submit_editor_review(submission, editor_user, decision, review_note, interna
             active.status = EditorAssignment.STATUS_ACCEPTED
             active.accepted_at = timezone.now()
             active.save(update_fields=['status', 'accepted_at'])
-    elif submission.current_status == ManuscriptSubmission.STATUS_REVISION_SUBMITTED:
+    elif submission.current_status == ManuscriptSubmission.STATUS_RESUBMITTED:
         transition_status(
             submission,
-            ManuscriptSubmission.STATUS_UNDER_REVIEW,
+            ManuscriptSubmission.STATUS_IN_REVIEW,
             editor_user,
             notes='Editor meninjau ulang berkas revisi penulis.',
         )
@@ -461,13 +606,29 @@ def submit_editor_review(submission, editor_user, decision, review_note, interna
             note=review.review_note,
             history_id=latest_hist.id if latest_hist else None,
         )
-    else:
-        SubmissionHistory.objects.create(
+    elif decision == EditorialReview.RECOMMENDATION_ACCEPT:
+        EditorAssignment.objects.filter(
             submission=submission,
-            old_status=submission.current_status,
-            new_status=submission.current_status,
-            changed_by=editor_user,
-            notes=f'Editor mengirim rekomendasi final: {review.get_decision_display()} (menunggu keputusan Publisher).',
+            status=EditorAssignment.STATUS_ACCEPTED,
+        ).update(status=EditorAssignment.STATUS_COMPLETED, completed_at=timezone.now())
+        transition_status(
+            submission,
+            ManuscriptSubmission.STATUS_RECOMMENDED_ACCEPTED,
+            editor_user,
+            notes='Editor merekomendasikan naskah diterima.',
+        )
+    elif decision == EditorialReview.RECOMMENDATION_REJECT:
+        EditorAssignment.objects.filter(
+            submission=submission,
+            status=EditorAssignment.STATUS_ACCEPTED,
+        ).update(status=EditorAssignment.STATUS_COMPLETED, completed_at=timezone.now())
+        submission.rejection_reason = review.review_note
+        submission.save(update_fields=['rejection_reason', 'updated_at'])
+        transition_status(
+            submission,
+            ManuscriptSubmission.STATUS_REJECTED,
+            editor_user,
+            notes='Editor menolak submission pada tahap review.',
         )
 
     record_activity(
@@ -482,43 +643,38 @@ def submit_editor_review(submission, editor_user, decision, review_note, interna
 
 @transaction.atomic
 def make_final_editorial_decision(submission, publisher_user, target_status, note=''):
-    """Execute Publisher final editorial & production lifecycle decision."""
-    allowed_final = {
-        ManuscriptSubmission.STATUS_ACCEPTED,
-        ManuscriptSubmission.STATUS_REJECTED,
-        ManuscriptSubmission.STATUS_IN_PRODUCTION,
-        ManuscriptSubmission.STATUS_PUBLISHED,
-    }
-    if target_status not in allowed_final:
-        raise InvalidStatusTransition('Keputusan editorial tidak valid.')
+    """Execute Publisher editorial rejection (editorial lifecycle only; production/publication live elsewhere)."""
+    if not (_is_publisher(publisher_user) or _is_admin(publisher_user)):
+        raise PermissionDenied('Hanya Penerbit atau Admin yang dapat menetapkan keputusan penolakan redaksi.')
+    if target_status != ManuscriptSubmission.STATUS_REJECTED:
+        raise InvalidStatusTransition(
+            'Status production/publication tidak dikelola pada ManuscriptSubmission.'
+        )
 
-    if target_status == ManuscriptSubmission.STATUS_REJECTED:
-        if not note.strip():
-            raise ValidationError('Alasan penolakan editorial wajib diisi.')
-        submission.rejection_reason = note.strip()
+    if not note.strip():
+        raise ValidationError('Alasan penolakan editorial wajib diisi.')
 
-    if note.strip():
-        submission.editorial_decision_note = note.strip()
+    submission.rejection_reason = note.strip()
+    submission.editorial_decision_note = note.strip()
     submission.save(update_fields=['rejection_reason', 'editorial_decision_note', 'updated_at'])
 
-    if target_status in (ManuscriptSubmission.STATUS_ACCEPTED, ManuscriptSubmission.STATUS_REJECTED):
-        EditorAssignment.objects.filter(
-            submission=submission,
-            status=EditorAssignment.STATUS_ACCEPTED,
-        ).update(status=EditorAssignment.STATUS_COMPLETED, completed_at=timezone.now())
+    EditorAssignment.objects.filter(
+        submission=submission,
+        status__in=[EditorAssignment.STATUS_PENDING, EditorAssignment.STATUS_ACCEPTED],
+    ).update(status=EditorAssignment.STATUS_COMPLETED, completed_at=timezone.now())
 
     transition_status(
         submission,
-        target_status,
+        ManuscriptSubmission.STATUS_REJECTED,
         publisher_user,
-        notes=note.strip() or f'Keputusan editorial Penerbit: {target_status}.',
+        notes=f'Ditolak redaksi: {note.strip()}',
     )
     record_activity(
         publisher_user,
-        f'EDITORIAL_DECISION_{target_status}',
+        'EDITORIAL_DECISION_REJECTED',
         target_type='ManuscriptSubmission',
         target_label=submission.submission_code,
-        description=f'Penerbit menetapkan status "{target_status}" pada "{submission.title}".',
+        description=f'Penerbit menolak submission "{submission.title}".',
     )
     return submission
 

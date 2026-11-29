@@ -214,7 +214,7 @@ class SecurityAuditAndDeploymentTests(TestCase):
             reverse('public:author_guide'),
             reverse('public:books'),
             reverse('public:authors'),
-            reverse('public:announcements'),
+            reverse('public:articles'),
             reverse('public:contact'),
             reverse('auth:login'),
             reverse('auth:register'),

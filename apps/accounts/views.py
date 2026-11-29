@@ -58,7 +58,12 @@ class TailAdminLoginView(LoginView):
 
 
 class TailAdminLogoutView(LogoutView):
-    next_page = reverse_lazy('public:home')
+    next_page = reverse_lazy('auth:login')
+
+    def post(self, request, *args, **kwargs):
+        response = super().post(request, *args, **kwargs)
+        messages.info(request, 'Anda telah logout!', extra_tags='swal_logout')
+        return response
 
 
 def register_view(request):

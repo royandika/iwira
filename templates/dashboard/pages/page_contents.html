@@ -1,0 +1,43 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Website Settings | Penerbit Iwira Portal{% endblock %}
+
+{% block breadcrumbs %}
+  {% include 'dashboard/partials/breadcrumbs.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+  <div class="flex flex-col gap-3 border-b border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:border-gray-800">
+    <div>
+      <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Website Settings — Public Page Content &amp; SEO</h3>
+      <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
+        Manage global metadata/SEO and text content on public pages (<span class="font-medium">tentang-kami</span>, <span class="font-medium">layanan</span>, and <span class="font-medium">panduan-penulis</span>) stored in a secure private JSON file.
+      </p>
+    </div>
+    <a href="{% url 'dashboard:website_seo_settings' %}" class="inline-flex shrink-0 items-center rounded-lg bg-brand-500 px-4 py-2 text-xs font-medium text-white hover:bg-brand-600">
+      Configure Metadata &amp; SEO
+    </a>
+  </div>
+
+  <div class="max-w-full overflow-x-auto px-4 sm:px-6">
+    <table
+      class="min-w-full"
+      data-datatable-url="{% url 'dashboard:dt_page_contents' %}"
+      data-dt-non-orderable="4"
+      data-dt-empty-text="No editable pages configured."
+    >
+      <thead class="border-b border-gray-100 dark:border-gray-800">
+        <tr>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Page</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Public URL</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Private Data Source</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Text Blocks</th>
+          <th class="py-3.5 text-end text-xs font-medium text-gray-500 dark:text-gray-400">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

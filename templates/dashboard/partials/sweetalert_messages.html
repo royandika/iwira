@@ -1,0 +1,13 @@
+{% if messages %}
+  {% for message in messages %}
+    {% if 'swal_logout' in message.tags %}
+      <div
+        class="hidden"
+        data-swal-flash="true"
+        data-swal-icon="info"
+        data-swal-title="Informasi"
+        data-swal-text="{{ message }}"
+      ></div>
+    {% endif %}
+  {% endfor %}
+{% endif %}

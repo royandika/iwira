@@ -1,6 +1,6 @@
 {% extends 'dashboard/base.html' %}
 
-{% block title %}{% if is_edit %}Edit Buku{% else %}Tambah Buku{% endif %} | Portal Penerbit Iwira{% endblock %}
+{% block title %}{% if is_edit %}Edit Book{% else %}Add Book{% endif %} | Penerbit Iwira Portal{% endblock %}
 
 {% block breadcrumbs %}
   {% include 'dashboard/partials/breadcrumbs.html' %}
@@ -8,14 +8,82 @@
 
 {% block content %}
 <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
-  <div class="border-b border-gray-100 px-6 py-5 dark:border-gray-800">
-    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">
-      {% if is_edit %}Edit Data Buku: {{ book.title }}{% else %}Tambah Buku Baru{% endif %}
-    </h3>
-    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">ISBN opsional untuk status DRAFT dan divalidasi keunikan + checksum saat diisi.</p>
+  <div class="border-b border-gray-100 px-6 py-5 dark:border-gray-800 space-y-4">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">
+          {% if is_edit %}Edit Book: {{ book.title }}{% else %}Add New Book{% endif %}
+        </h3>
+        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">ISBN is optional while in production and validated for uniqueness and checksum before release.</p>
+      </div>
+      {% if is_edit and publication %}
+      <div class="flex flex-wrap items-center gap-2">
+        {% if can_start_production %}
+          <form method="post" class="inline">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="publication_transition">
+            <input type="hidden" name="target_status" value="IN_PRODUCTION">
+            <button type="submit" class="cursor-pointer rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-medium text-white hover:bg-brand-600">Start Production</button>
+          </form>
+        {% endif %}
+        {% if can_mark_ready %}
+          <form method="post" class="inline">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="publication_transition">
+            <input type="hidden" name="target_status" value="READY_TO_PUBLISH">
+            <button type="submit" class="cursor-pointer rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-medium text-white hover:bg-brand-600">Mark Ready to Publish</button>
+          </form>
+        {% endif %}
+        {% if can_publish_book %}
+          <form method="post" class="inline">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="publication_transition">
+            <input type="hidden" name="target_status" value="PUBLISHED">
+            <button type="submit" class="cursor-pointer rounded-lg bg-green-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-green-700">Publish</button>
+          </form>
+        {% endif %}
+        {% if can_add_to_catalog %}
+          <form method="post" action="{% url 'dashboard:catalog_add' publication.pk %}" class="inline">
+            {% csrf_token %}
+            <button type="submit" class="cursor-pointer rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-medium text-white hover:bg-brand-600">Add to Catalog</button>
+          </form>
+        {% elif catalog_listing %}
+          <a href="{% url 'dashboard:catalog_manage' catalog_listing.pk %}" class="inline-flex items-center rounded-lg border border-brand-300 px-3.5 py-2 text-xs font-medium text-brand-600 hover:bg-brand-50 dark:border-brand-700 dark:text-brand-400">Manage Catalog</a>
+        {% endif %}
+        {% if can_archive_book %}
+          <form method="post" class="inline">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="publication_transition">
+            <input type="hidden" name="target_status" value="ARCHIVED">
+            <button type="submit" class="cursor-pointer rounded-lg border border-gray-300 px-3.5 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300">Archive</button>
+          </form>
+        {% endif %}
+        {% if can_republish_book %}
+          <form method="post" class="inline">
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="publication_transition">
+            <input type="hidden" name="target_status" value="PUBLISHED">
+            <button type="submit" class="cursor-pointer rounded-lg bg-green-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-green-700">Re-Publish</button>
+          </form>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% if is_edit and workflow_badges %}
+      {% include "dashboard/components/workflow_status_badges.html" with workflow_badges=workflow_badges %}
+    {% endif %}
   </div>
-  <form method="post" enctype="multipart/form-data" class="space-y-5 p-4 sm:p-6">
+  <form method="post" enctype="multipart/form-data" class="space-y-5 p-4 sm:p-6" data-swal-confirm="{% if is_edit %}edit{% else %}add{% endif %}">
     {% csrf_token %}
+    {% if form.errors or publication_form.errors %}
+      <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700 dark:border-red-800 dark:bg-red-500/15 dark:text-red-400" role="alert">
+        Please review and fix the highlighted bibliographic or publication validation errors below before saving.
+      </div>
+    {% endif %}
+    <div>
+      <h4 class="text-sm font-semibold text-gray-800 dark:text-white/90">Bibliographic Identity (`Book` &amp; `BookAuthor`)</h4>
+      <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Title, category, contributors, synopsis, and master book cover.</p>
+    </div>
     <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
       {% include 'dashboard/components/form_field.html' with field=form.title %}
       {% include 'dashboard/components/form_field.html' with field=form.subtitle %}
@@ -25,18 +93,7 @@
       {% include 'dashboard/components/form_field.html' with field=form.author %}
       {% include 'dashboard/components/form_field.html' with field=form.category %}
     </div>
-    <div class="grid grid-cols-1 gap-5 md:grid-cols-4">
-      {% include 'dashboard/components/form_field.html' with field=form.isbn %}
-      {% include 'dashboard/components/form_field.html' with field=form.e_isbn %}
-      {% include 'dashboard/components/form_field.html' with field=form.publication_year %}
-      {% include 'dashboard/components/form_field.html' with field=form.pages %}
-    </div>
-    <div class="grid grid-cols-1 gap-5 md:grid-cols-4">
-      {% include 'dashboard/components/form_field.html' with field=form.format %}
-      {% include 'dashboard/components/form_field.html' with field=form.price %}
-      {% include 'dashboard/components/form_field.html' with field=form.ebook_price %}
-      {% include 'dashboard/components/form_field.html' with field=form.publication_status %}
-    </div>
+    {% include 'dashboard/components/form_field.html' with field=form.co_authors_text %}
     {% include 'dashboard/components/form_field.html' with field=form.cover %}
     {% if book.cover %}
       <div>
@@ -45,9 +102,84 @@
       </div>
     {% endif %}
     {% include 'dashboard/components/form_field.html' with field=form.description %}
+
+    <div class="border-t border-gray-100 pt-5 dark:border-gray-800 space-y-5">
+      <div>
+        <h4 class="text-sm font-semibold text-gray-800 dark:text-white/90">Production &amp; Publication Details (`Publication`)</h4>
+        <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">ISBN/E-ISBN, publication year, page count, dimensions, paper, and release status (`NOT_STARTED` → `IN_PRODUCTION` → `READY_TO_PUBLISH` → `PUBLISHED` → `ARCHIVED`).</p>
+      </div>
+      {% if publication_form.non_field_errors %}
+        <div class="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-800 dark:bg-red-500/10 dark:text-red-400">
+          {{ publication_form.non_field_errors }}
+        </div>
+      {% endif %}
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-4">
+        {% include 'dashboard/components/form_field.html' with field=publication_form.isbn %}
+        {% include 'dashboard/components/form_field.html' with field=publication_form.e_isbn %}
+        {% include 'dashboard/components/form_field.html' with field=publication_form.publication_year %}
+        {% include 'dashboard/components/form_field.html' with field=publication_form.publication_date %}
+      </div>
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-4">
+        {% include 'dashboard/components/form_field.html' with field=publication_form.pages %}
+        {% include 'dashboard/components/form_field.html' with field=publication_form.width %}
+        {% include 'dashboard/components/form_field.html' with field=publication_form.height %}
+        {% include 'dashboard/components/form_field.html' with field=publication_form.edition %}
+      </div>
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+        {% include 'dashboard/components/form_field.html' with field=publication_form.format %}
+        {% include 'dashboard/components/form_field.html' with field=publication_form.paper %}
+        {% include 'dashboard/components/form_field.html' with field=publication_form.production_status %}
+      </div>
+      {% include 'dashboard/components/form_field.html' with field=publication_form.publication_cover %}
+      {% if publication and publication.cover %}
+        <div>
+          <p class="mb-1 text-xs text-gray-500 dark:text-gray-400">Sampul Override Publikasi:</p>
+          <img src="{{ publication.cover.url }}" alt="{{ book.title }}" class="h-28 w-20 rounded-lg border border-gray-200 object-cover dark:border-gray-800">
+        </div>
+      {% endif %}
+      {% include 'dashboard/components/form_field.html' with field=publication_form.production_notes %}
+    </div>
+
+    {% if is_edit and publication %}
+    <div class="border-t border-gray-100 pt-5 dark:border-gray-800">
+      <div class="flex flex-col gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800 dark:bg-gray-900/50">
+        <div>
+          <h4 class="text-sm font-semibold text-gray-800 dark:text-white/90">Public Catalog Curation (`CatalogListing`)</h4>
+          {% if catalog_listing %}
+            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+              Status Katalog:
+              {% if catalog_listing.is_visible %}
+                <span class="font-semibold text-green-600 dark:text-green-400">Displayed on Website</span>
+              {% else %}
+                <span class="font-semibold text-amber-600 dark:text-amber-400">Hidden from Website</span>
+              {% endif %}
+              &bull; Display Order: {{ catalog_listing.display_order }}
+              {% if catalog_listing.featured %}&bull; Featured{% endif %}
+            </p>
+          {% elif publication.production_status == 'PUBLISHED' %}
+            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Publication is PUBLISHED but not yet added to Public Catalog (`PUBLISHED + HIDDEN`).</p>
+          {% else %}
+            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Catalog listing can only be created once Publication status reaches PUBLISHED.</p>
+          {% endif %}
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          {% if catalog_listing %}
+            <a href="{% url 'dashboard:catalog_manage' catalog_listing.pk %}" class="inline-flex items-center rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-medium text-white hover:bg-brand-600">
+              Manage Price, Channels &amp; Visibility &rarr;
+            </a>
+          {% elif publication.production_status == 'PUBLISHED' %}
+            <a href="{% url 'dashboard:catalog' %}?tab=unlisted" class="inline-flex items-center rounded-lg border border-brand-300 bg-white px-3.5 py-2 text-xs font-medium text-brand-600 hover:bg-brand-50 dark:border-brand-700 dark:bg-gray-800 dark:text-brand-400">
+              Add to Public Catalog &rarr;
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
     <div class="flex justify-end gap-3 pt-2">
-      <a href="{% url 'dashboard:books' %}" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Batal</a>
-      <button type="submit" class="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">Simpan Perubahan</button>
+      <a href="{% url 'dashboard:books' %}" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Cancel</a>
+      <button type="submit" class="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">Save Changes</button>
     </div>
   </form>
 </div>

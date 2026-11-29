@@ -282,16 +282,16 @@ class BookSubmissionWorkflowTests(TestCase):
         sub.refresh_from_db()
         self.assertEqual(sub.current_status, ManuscriptSubmission.STATUS_REVISION_REQUIRED)
 
-        # Author uploads v2 (.docx)
+        # Author uploads v2 (.docx) -> RESUBMITTED
         self.client.force_login(self.author1)
         self.client.post(
             reverse('dashboard:my_submission_revision', kwargs={'pk': sub.pk}),
             {'manuscript_file': make_docx_file('v2_revised.docx', 'V2-DOCX-BODY'), 'author_note': 'Daftar pustaka diperbarui.'},
         )
         sub.refresh_from_db()
-        self.assertEqual(sub.current_status, ManuscriptSubmission.STATUS_REVISION_SUBMITTED)
+        self.assertEqual(sub.current_status, ManuscriptSubmission.STATUS_RESUBMITTED)
 
-        # Editor asks for revision round 2
+        # Editor asks for revision round 2 (RESUBMITTED -> IN_REVIEW -> REVISION_REQUIRED)
         self.client.force_login(self.editor1)
         self.client.post(
             reverse('dashboard:editor_submission_detail', kwargs={'pk': sub.pk}),
@@ -302,8 +302,10 @@ class BookSubmissionWorkflowTests(TestCase):
                 'internal_note': '',
             },
         )
+        sub.refresh_from_db()
+        self.assertEqual(sub.current_status, ManuscriptSubmission.STATUS_REVISION_REQUIRED)
 
-        # Author uploads v3 (.doc)
+        # Author uploads v3 (.doc) -> RESUBMITTED
         self.client.force_login(self.author1)
         self.client.post(
             reverse('dashboard:my_submission_revision', kwargs={'pk': sub.pk}),
@@ -327,17 +329,18 @@ class BookSubmissionWorkflowTests(TestCase):
         self.client.force_login(self.publisher)
         detail_url = reverse('dashboard:submission_detail', kwargs={'pk': sub.pk})
 
-        # Approve screening completeness
+        # Approve screening completeness keeps SUBMITTED & logs history note
         self.client.post(detail_url, {'action_type': 'screening', 'action': 'approve_screening', 'note': 'Dokumen lengkap.'})
         sub.refresh_from_db()
-        self.assertEqual(sub.current_status, ManuscriptSubmission.STATUS_SCREENING)
+        self.assertEqual(sub.current_status, ManuscriptSubmission.STATUS_SUBMITTED)
+        self.assertTrue(SubmissionHistory.objects.filter(submission=sub, notes='Dokumen lengkap.').exists())
 
         # Reject without reason must be blocked
         self.client.post(detail_url, {'action_type': 'screening', 'action': 'reject', 'note': ''})
         sub.refresh_from_db()
-        self.assertEqual(sub.current_status, ManuscriptSubmission.STATUS_SCREENING)
+        self.assertEqual(sub.current_status, ManuscriptSubmission.STATUS_SUBMITTED)
 
-        # Reject with explicit reason succeeds
+        # Reject with explicit reason succeeds (SUBMITTED -> REJECTED)
         self.client.post(detail_url, {
             'action_type': 'screening',
             'action': 'reject',
@@ -357,7 +360,7 @@ class BookSubmissionWorkflowTests(TestCase):
         pub_detail = reverse('dashboard:submission_detail', kwargs={'pk': sub.pk})
         ed_detail = reverse('dashboard:editor_submission_detail', kwargs={'pk': sub.pk})
 
-        # Publisher assigns editor1 -> editor1 declines with reason
+        # Publisher assigns editor1 -> editor1 declines with reason (returns to SUBMITTED unassigned)
         self.client.force_login(self.publisher)
         self.client.post(pub_detail, {'action_type': 'assign_editor', 'assigned_editor': self.editor1.pk, 'assignment_note': 'Mohon tinjau.'})
         sub.refresh_from_db()
@@ -370,7 +373,7 @@ class BookSubmissionWorkflowTests(TestCase):
             'response_note': 'Bentrok jadwal penelitian.',
         })
         sub.refresh_from_db()
-        self.assertEqual(sub.current_status, ManuscriptSubmission.STATUS_SCREENING)
+        self.assertEqual(sub.current_status, ManuscriptSubmission.STATUS_SUBMITTED)
         self.assertIsNone(sub.assigned_editor)
 
         # Publisher assigns editor2 -> then reassigns to editor1 (editor2 becomes REPLACED)
@@ -378,11 +381,11 @@ class BookSubmissionWorkflowTests(TestCase):
         self.client.post(pub_detail, {'action_type': 'assign_editor', 'assigned_editor': self.editor2.pk, 'assignment_note': 'Coba editor 2.'})
         self.client.post(pub_detail, {'action_type': 'assign_editor', 'assigned_editor': self.editor1.pk, 'assignment_note': 'Alihkan kembali ke editor 1.'})
 
-        # Editor1 accepts assignment
+        # Editor1 accepts assignment -> IN_REVIEW
         self.client.force_login(self.editor1)
         self.client.post(ed_detail, {'action_type': 'assignment_response', 'decision': 'accept', 'response_note': 'Siap menelaah.'})
         sub.refresh_from_db()
-        self.assertEqual(sub.current_status, ManuscriptSubmission.STATUS_UNDER_REVIEW)
+        self.assertEqual(sub.current_status, ManuscriptSubmission.STATUS_IN_REVIEW)
 
         statuses = list(sub.assignments.order_by('assigned_at', 'id').values_list('status', flat=True))
         self.assertEqual(
@@ -426,7 +429,28 @@ class BookSubmissionWorkflowTests(TestCase):
             self.assertIn('PUBLIC_NOTE_UNTUK_PENULIS', html)
             self.assertIn('SECRET_INTERNAL_NOTE_REDAKSI', html)
 
-    def test_status_transition_tampering_and_final_editorial_lifecycle(self):
+    def test_status_transition_tampering_and_editorial_lifecycle(self):
+        from django.core.exceptions import PermissionDenied
+        from apps.submission.workflow import submit_editor_review
+
+        # Ensure non-editorial statuses do not exist on ManuscriptSubmission
+        choice_codes = {code for code, _ in ManuscriptSubmission.STATUS_CHOICES}
+        self.assertTrue({'IN_PRODUCTION', 'PUBLISHED', 'CATALOG'}.isdisjoint(choice_codes))
+        self.assertEqual(
+            choice_codes,
+            {
+                ManuscriptSubmission.STATUS_DRAFT,
+                ManuscriptSubmission.STATUS_SUBMITTED,
+                ManuscriptSubmission.STATUS_ASSIGNED,
+                ManuscriptSubmission.STATUS_IN_REVIEW,
+                ManuscriptSubmission.STATUS_REVISION_REQUIRED,
+                ManuscriptSubmission.STATUS_RESUBMITTED,
+                ManuscriptSubmission.STATUS_RECOMMENDED_ACCEPTED,
+                ManuscriptSubmission.STATUS_REJECTED,
+                ManuscriptSubmission.STATUS_WITHDRAWN,
+            },
+        )
+
         self.client.force_login(self.author1)
         self.client.post(
             reverse('dashboard:submit_manuscript'),
@@ -434,17 +458,19 @@ class BookSubmissionWorkflowTests(TestCase):
         )
         sub = ManuscriptSubmission.objects.get(title='Naskah Final Lifecycle')
 
-        # Server-side guard forbids skipping directly from DRAFT to PUBLISHED
+        # Server-side guard forbids skipping DRAFT -> RECOMMENDED_ACCEPTED or non-editorial statuses
         with self.assertRaises(InvalidStatusTransition):
-            transition_status(sub, ManuscriptSubmission.STATUS_PUBLISHED, self.publisher, 'Attempt invalid skip')
+            transition_status(sub, ManuscriptSubmission.STATUS_RECOMMENDED_ACCEPTED, self.editor1, 'Invalid skip')
+        with self.assertRaises(InvalidStatusTransition):
+            transition_status(sub, 'PUBLISHED', self.publisher, 'Non-editorial status forbidden')
 
-        # Form POST status tampering on author draft edit cannot force PUBLISHED
+        # Form POST status tampering on author draft edit cannot force RECOMMENDED_ACCEPTED
         self.client.force_login(self.author1)
         self.client.post(
             reverse('dashboard:my_submission_edit', kwargs={'pk': sub.pk}),
             {
                 **self._base_payload('Naskah Final Lifecycle'),
-                'current_status': ManuscriptSubmission.STATUS_PUBLISHED,
+                'current_status': ManuscriptSubmission.STATUS_RECOMMENDED_ACCEPTED,
                 'manuscript_file': make_pdf_file(),
                 'action': 'submit',
             },
@@ -452,31 +478,136 @@ class BookSubmissionWorkflowTests(TestCase):
         sub.refresh_from_db()
         self.assertEqual(sub.current_status, ManuscriptSubmission.STATUS_SUBMITTED)
 
-        # Assign editor -> editor recommends accept -> Publisher moves ACCEPTED -> IN_PRODUCTION -> PUBLISHED
+        # Role enforcement: Author & unassigned Editor cannot assign editor or submit review
+        with self.assertRaises(PermissionDenied):
+            assign_editor_to_submission(sub, self.editor1, self.author1)
+        with self.assertRaises(PermissionDenied):
+            submit_editor_review(sub, self.author1, EditorialReview.RECOMMENDATION_ACCEPT, 'Self accept')
+        self.assertEqual(
+            self.client.post(
+                reverse('dashboard:editor_submission_detail', kwargs={'pk': sub.pk}),
+                {'action_type': 'submit_review', 'decision': EditorialReview.RECOMMENDATION_ACCEPT, 'review_note': 'Hack'},
+            ).status_code,
+            403,
+        )
+
+        # Assign editor -> editor1 accepts (IN_REVIEW) -> asks revision (REVISION_REQUIRED)
         assign_editor_to_submission(sub, self.editor1, self.publisher)
+        with self.assertRaises(PermissionDenied):
+            submit_editor_review(sub, self.editor2, EditorialReview.RECOMMENDATION_ACCEPT, 'Wrong editor')
+
+        # Editor cannot modify books/production/catalog routes
+        self.client.force_login(self.editor1)
+        self.assertEqual(self.client.get(reverse('dashboard:books')).status_code, 403)
+        self.assertEqual(self.client.get(reverse('dashboard:book_create')).status_code, 403)
+
+        self.client.post(
+            reverse('dashboard:editor_submission_detail', kwargs={'pk': sub.pk}),
+            {'action_type': 'assignment_response', 'decision': 'accept', 'response_note': 'Mulai telaah.'},
+        )
+        sub.refresh_from_db()
+        self.assertEqual(sub.current_status, ManuscriptSubmission.STATUS_IN_REVIEW)
+
+        # Publisher cannot impersonate Editor's RECOMMENDED_ACCEPTED recommendation
+        with self.assertRaises(PermissionDenied):
+            transition_status(sub, ManuscriptSubmission.STATUS_RECOMMENDED_ACCEPTED, self.publisher, 'Bypass editor')
+
+        # Editor requests revision -> Author resubmits -> Editor reviews & recommends ACCEPT -> RECOMMENDED_ACCEPTED
+        self.client.force_login(self.editor1)
+        self.client.post(
+            reverse('dashboard:editor_submission_detail', kwargs={'pk': sub.pk}),
+            {
+                'action_type': 'submit_review',
+                'decision': EditorialReview.RECOMMENDATION_MINOR,
+                'review_note': 'Perbaiki abstrak.',
+                'internal_note': '',
+            },
+        )
+        sub.refresh_from_db()
+        self.assertEqual(sub.current_status, ManuscriptSubmission.STATUS_REVISION_REQUIRED)
+
+        self.client.force_login(self.author1)
+        self.client.post(
+            reverse('dashboard:my_submission_revision', kwargs={'pk': sub.pk}),
+            {'manuscript_file': make_pdf_file('v2_clean.pdf'), 'author_note': 'Abstrak diperbaiki.'},
+        )
+        sub.refresh_from_db()
+        self.assertEqual(sub.current_status, ManuscriptSubmission.STATUS_RESUBMITTED)
+
         self.client.force_login(self.editor1)
         self.client.post(
             reverse('dashboard:editor_submission_detail', kwargs={'pk': sub.pk}),
             {
                 'action_type': 'submit_review',
                 'decision': EditorialReview.RECOMMENDATION_ACCEPT,
-                'review_note': 'Sangat layak terbit.',
-                'internal_note': 'Direkomendasikan segera naik produksi.',
+                'review_note': 'Sangat layak direkomendasikan.',
+                'internal_note': 'Siap diserahkan ke tahap Buku/Produksi pada fase berikutnya.',
             },
         )
+        sub.refresh_from_db()
+        self.assertEqual(sub.current_status, ManuscriptSubmission.STATUS_RECOMMENDED_ACCEPTED)
+        self.assertTrue(
+            SubmissionHistory.objects.filter(
+                submission=sub,
+                old_status=ManuscriptSubmission.STATUS_IN_REVIEW,
+                new_status=ManuscriptSubmission.STATUS_RECOMMENDED_ACCEPTED,
+            ).exists()
+        )
 
-        self.client.force_login(self.publisher)
-        pub_url = reverse('dashboard:submission_detail', kwargs={'pk': sub.pk})
-        for status_target, note in (
-            (ManuscriptSubmission.STATUS_ACCEPTED, 'Resmi diterima Dewan Redaksi IWIRA.'),
-            (ManuscriptSubmission.STATUS_IN_PRODUCTION, 'Masuk tahap tata letak dan pengurusan ISBN.'),
-            (ManuscriptSubmission.STATUS_PUBLISHED, 'Buku resmi terbit dan rilis ke katalog.'),
-        ):
-            self.client.post(pub_url, {'action_type': 'final_decision', 'target_status': status_target, 'decision_note': note})
-            sub.refresh_from_db()
-            self.assertEqual(sub.current_status, status_target)
-
-        # Cannot transition out of terminal PUBLISHED state
+        # Cannot transition out of terminal RECOMMENDED_ACCEPTED state
         with self.assertRaises(InvalidStatusTransition):
             transition_status(sub, ManuscriptSubmission.STATUS_REJECTED, self.publisher, 'Invalid rollback')
-        self.assertTrue(SubmissionHistory.objects.filter(submission=sub, new_status=ManuscriptSubmission.STATUS_PUBLISHED).exists())
+
+    def test_author_withdraw_branch_and_editor_rejection_branch(self):
+        # 1. Author withdraw from DRAFT and from SUBMITTED
+        self.client.force_login(self.author1)
+        self.client.post(
+            reverse('dashboard:submit_manuscript'),
+            {**self._base_payload('Naskah Tarik Draft'), 'action': 'save_draft'},
+        )
+        draft_sub = ManuscriptSubmission.objects.get(title='Naskah Tarik Draft')
+        res_wd = self.client.post(reverse('dashboard:my_submission_withdraw', kwargs={'pk': draft_sub.pk}), follow=True)
+        self.assertEqual(res_wd.status_code, 200)
+        draft_sub.refresh_from_db()
+        self.assertEqual(draft_sub.current_status, ManuscriptSubmission.STATUS_WITHDRAWN)
+        with self.assertRaises(InvalidStatusTransition):
+            transition_status(draft_sub, ManuscriptSubmission.STATUS_SUBMITTED, self.author1, 'Cannot reopen withdrawn')
+
+        self.client.post(
+            reverse('dashboard:submit_manuscript'),
+            {**self._base_payload('Naskah Tarik Submitted'), 'manuscript_file': make_pdf_file(), 'action': 'submit'},
+        )
+        sub_submitted = ManuscriptSubmission.objects.get(title='Naskah Tarik Submitted')
+        # Another author cannot withdraw author1's submission
+        self.client.force_login(self.author2)
+        self.assertEqual(
+            self.client.post(reverse('dashboard:my_submission_withdraw', kwargs={'pk': sub_submitted.pk})).status_code,
+            403,
+        )
+        self.client.force_login(self.author1)
+        self.client.post(reverse('dashboard:my_submission_withdraw', kwargs={'pk': sub_submitted.pk}))
+        sub_submitted.refresh_from_db()
+        self.assertEqual(sub_submitted.current_status, ManuscriptSubmission.STATUS_WITHDRAWN)
+
+        # 2. Editor rejection from IN_REVIEW -> REJECTED
+        self.client.post(
+            reverse('dashboard:submit_manuscript'),
+            {**self._base_payload('Naskah Ditolak Editor'), 'manuscript_file': make_pdf_file(), 'action': 'submit'},
+        )
+        sub_reject = ManuscriptSubmission.objects.get(title='Naskah Ditolak Editor')
+        assign_editor_to_submission(sub_reject, self.editor1, self.publisher)
+        self.client.force_login(self.editor1)
+        self.client.post(
+            reverse('dashboard:editor_submission_detail', kwargs={'pk': sub_reject.pk}),
+            {
+                'action_type': 'submit_review',
+                'decision': EditorialReview.RECOMMENDATION_REJECT,
+                'review_note': 'Substansi belum memenuhi standar ilmiah penerbit.',
+                'internal_note': '',
+            },
+        )
+        sub_reject.refresh_from_db()
+        self.assertEqual(sub_reject.current_status, ManuscriptSubmission.STATUS_REJECTED)
+        self.assertIn('standar ilmiah', sub_reject.rejection_reason)
+        with self.assertRaises(InvalidStatusTransition):
+            transition_status(sub_reject, ManuscriptSubmission.STATUS_IN_REVIEW, self.editor1, 'Cannot reopen rejected')

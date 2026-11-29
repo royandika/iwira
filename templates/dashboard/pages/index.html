@@ -159,41 +159,23 @@
         </div>
       </div>
       <div class="max-w-full overflow-x-auto">
-        <table class="min-w-full">
+        <table
+          class="min-w-full"
+          data-datatable-url="{% url 'dashboard:dt_isbn' %}"
+          data-dt-compact="true"
+          data-dt-page-length="5"
+        >
           <thead class="border-y border-gray-100 dark:border-gray-800">
             <tr>
-              <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Judul Buku</th>
-              <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Kategori</th>
-              <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">ISBN</th>
-              <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Harga Cetak</th>
+              <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Print ISBN</th>
+              <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">E-ISBN</th>
+              <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Book Title</th>
+              <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Author</th>
+              <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Year</th>
               <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Status</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-            {% for book in books %}
-            <tr>
-              <td class="py-3">
-                <div class="flex items-center gap-3">
-                  <div class="h-12.5 w-12.5 overflow-hidden rounded-md">
-                    <img src="{% static book.cover %}" class="h-12.5 w-12.5 object-cover" alt="{{ book.title }}" />
-                  </div>
-                  <div>
-                    <p class="text-sm font-medium text-gray-800 dark:text-white/90">{{ book.title }}</p>
-                    <span class="text-xs text-gray-500 dark:text-gray-400">{{ book.author }}</span>
-                  </div>
-                </div>
-              </td>
-              <td class="py-3 text-sm text-gray-500 dark:text-gray-400">{{ book.category }}</td>
-              <td class="py-3 text-sm text-gray-500 dark:text-gray-400">{{ book.isbn }}</td>
-              <td class="py-3 text-sm text-gray-500 dark:text-gray-400">{{ book.price_print }}</td>
-              <td class="py-3 text-sm">
-                <span class="inline-flex h-5.5 w-fit items-center justify-center rounded-lg bg-green-50 px-2 py-0.5 text-xs font-medium text-green-600 dark:bg-green-500/15 dark:text-green-500">
-                  Terbit
-                </span>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
+          <tbody class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
         </table>
       </div>
     </div>

@@ -1,6 +1,6 @@
 {% extends 'dashboard/base.html' %}
 
-{% block title %}Activity Logs | Portal Penerbit Iwira{% endblock %}
+{% block title %}Activity Logs | Penerbit Iwira Portal{% endblock %}
 
 {% block breadcrumbs %}
   {% include 'dashboard/partials/breadcrumbs.html' %}
@@ -9,37 +9,28 @@
 {% block content %}
 <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
   <div class="border-b border-gray-100 px-5 py-4 sm:px-6 dark:border-gray-800">
-    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Activity Logs Sistem</h3>
-    <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Audit trail aksi pengguna dan administrator pada portal Penerbit Iwira.</p>
+    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">System Activity Logs</h3>
+    <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Audit trail of user and administrator actions on the Penerbit Iwira portal.</p>
   </div>
   <div class="max-w-full overflow-x-auto px-4 sm:px-6">
-    <table class="min-w-full">
+    <table
+      class="min-w-full"
+      data-datatable-url="{% url 'dashboard:dt_activity_logs' %}"
+      data-dt-order='[[0, "desc"]]'
+      data-dt-page-length="15"
+      data-dt-empty-text="No activity logs recorded yet."
+    >
       <thead class="border-b border-gray-100 dark:border-gray-800">
         <tr>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Waktu</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Aktor</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Aksi</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Timestamp</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Actor</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Action</th>
           <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Target</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Deskripsi</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Description</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-        {% for log in logs %}
-        <tr class="hover:bg-gray-50/60 dark:hover:bg-white/2">
-          <td class="py-3.5 text-xs text-gray-500 dark:text-gray-400">{{ log.created_at|date:"d M Y H:i" }}</td>
-          <td class="py-3.5 text-sm font-medium text-gray-800 dark:text-white/90">{{ log.actor.email|default:"System" }}</td>
-          <td class="py-3.5 text-sm"><span class="inline-flex rounded-lg bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">{{ log.action }}</span></td>
-          <td class="py-3.5 text-sm text-gray-600 dark:text-gray-300">{{ log.target_label|default:"-" }}</td>
-          <td class="py-3.5 text-sm text-gray-500 dark:text-gray-400">{{ log.description|default:"-" }}</td>
-        </tr>
-        {% empty %}
-        <tr>
-          <td colspan="5" class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada log aktivitas tercatat.</td>
-        </tr>
-        {% endfor %}
-      </tbody>
+      <tbody class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
     </table>
   </div>
-  {% include 'dashboard/partials/pagination.html' %}
 </div>
 {% endblock %}

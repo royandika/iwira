@@ -1,0 +1,96 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block title %}Manage Catalog Listing | Penerbit Iwira Portal{% endblock %}
+
+{% block breadcrumbs %}
+  {% include 'dashboard/partials/breadcrumbs.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+  <div class="border-b border-gray-100 px-6 py-5 dark:border-gray-800 space-y-4">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex items-center gap-4">
+        {% if publication.effective_cover %}
+          <img src="{{ publication.effective_cover.url }}" alt="{{ book.title }}" class="h-16 w-12 rounded-lg border border-gray-200 object-cover dark:border-gray-800">
+        {% else %}
+          <img src="{% static 'public/images/product-image-1.Dqz5fi0L_KRkj7.avif' %}" alt="{{ book.title }}" class="h-16 w-12 rounded-lg border border-gray-200 object-cover dark:border-gray-800">
+        {% endif %}
+        <div>
+          <h3 class="text-base font-medium text-gray-800 dark:text-white/90">{{ book.title }}</h3>
+          <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+            {{ book.author_display }} &bull; ISBN: {{ publication.isbn|default:publication.e_isbn|default:"-" }} &bull; Publication: <strong>{{ publication.get_production_status_display }}</strong>
+          </p>
+        </div>
+      </div>
+      <a href="{% url 'dashboard:book_edit' book.pk %}" class="inline-flex items-center rounded-lg border border-gray-300 px-3.5 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
+        Edit Book &amp; Publication
+      </a>
+    </div>
+    {% include "dashboard/components/workflow_status_badges.html" with workflow_badges=workflow_badges %}
+  </div>
+
+  <form method="post" class="space-y-5 p-4 sm:p-6" data-swal-confirm="edit">
+    {% csrf_token %}
+    {% if form.errors %}
+      <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700 dark:border-red-800 dark:bg-red-500/15 dark:text-red-400" role="alert">
+        Please check the highlighted catalog pricing, channel URLs, or display fields below.
+        {{ form.non_field_errors }}
+      </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 gap-5 rounded-xl border border-gray-100 bg-gray-50/70 p-4 md:grid-cols-3 dark:border-gray-800 dark:bg-gray-900/40">
+      {% include 'dashboard/components/form_field.html' with field=form.is_visible %}
+      {% include 'dashboard/components/form_field.html' with field=form.featured %}
+      {% include 'dashboard/components/form_field.html' with field=form.display_order %}
+    </div>
+
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+      {% include 'dashboard/components/form_field.html' with field=form.price %}
+      {% include 'dashboard/components/form_field.html' with field=form.ebook_price %}
+    </div>
+
+    {% include 'dashboard/components/form_field.html' with field=form.catalog_description %}
+
+    <div class="border-t border-gray-100 pt-5 dark:border-gray-800 space-y-4">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h4 class="text-sm font-semibold text-gray-800 dark:text-white/90">Purchase &amp; Sales Channels</h4>
+          <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Assign links for any active channel (`Shopee`, `Tokopedia`, `Website`, `Google Play Books`, or custom channels).</p>
+        </div>
+        <a href="{% url 'dashboard:sales_channels' %}" class="text-xs font-medium text-brand-500 hover:text-brand-600">+ Add / Manage Sales Channels &rarr;</a>
+      </div>
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+        {% for _channel, ch_field in form.channel_bound_fields %}
+          {% include 'dashboard/components/form_field.html' with field=ch_field %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="border-t border-gray-100 pt-5 dark:border-gray-800 space-y-5">
+      <h4 class="text-sm font-semibold text-gray-800 dark:text-white/90">Additional Public Display Details</h4>
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+        {% include 'dashboard/components/form_field.html' with field=form.pages_full %}
+        {% include 'dashboard/components/form_field.html' with field=form.paper %}
+        {% include 'dashboard/components/form_field.html' with field=form.format_note %}
+      </div>
+      {% include 'dashboard/components/form_field.html' with field=form.meta_description %}
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+        {% include 'dashboard/components/form_field.html' with field=form.author_role %}
+        {% include 'dashboard/components/form_field.html' with field=form.author_slug %}
+      </div>
+      {% include 'dashboard/components/form_field.html' with field=form.author_bio %}
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+        {% include 'dashboard/components/form_field.html' with field=form.highlights_text %}
+        {% include 'dashboard/components/form_field.html' with field=form.chapters_text %}
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-3 pt-2">
+      <a href="{% url 'dashboard:catalog' %}" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Cancel</a>
+      <button type="submit" class="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">Save Catalog Listing</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,158 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block title %}Public Catalog Management | Penerbit Iwira Portal{% endblock %}
+
+{% block breadcrumbs %}
+  {% include 'dashboard/partials/breadcrumbs.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  {% if unlisted_published and tab in 'all,unlisted' %}
+  <div class="overflow-hidden rounded-2xl border border-amber-200 bg-white dark:border-amber-800/60 dark:bg-white/3">
+    <div class="flex flex-col gap-2 border-b border-amber-100 bg-amber-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:border-amber-800/40 dark:bg-amber-500/10">
+      <div>
+        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Published Books Ready for Catalog ({{ unlisted_count }})</h3>
+        <p class="mt-0.5 text-xs text-gray-600 dark:text-gray-300">These books have Publication status <strong>PUBLISHED</strong> but are not yet added to <code>CatalogListing</code> (currently hidden from the public website).</p>
+      </div>
+      <a href="{% url 'dashboard:sales_channels' %}" class="inline-flex items-center rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
+        Manage Sales Channels
+      </a>
+    </div>
+    <div class="divide-y divide-gray-100 px-5 sm:px-6 dark:divide-gray-800">
+      {% for pub in unlisted_published %}
+      <div class="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-3">
+          {% if pub.effective_cover %}
+            <img src="{{ pub.effective_cover.url }}" alt="{{ pub.book.title }}" class="h-12 w-10 rounded-md object-cover">
+          {% else %}
+            <img src="{% static 'public/images/product-image-1.Dqz5fi0L_KRkj7.avif' %}" alt="{{ pub.book.title }}" class="h-12 w-10 rounded-md object-cover">
+          {% endif %}
+          <div>
+            <p class="text-sm font-semibold text-gray-800 dark:text-white/90">{{ pub.book.title }}</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400">{{ pub.book.author_display }} &bull; ISBN: {{ pub.isbn|default:pub.e_isbn|default:"-" }} &bull; {{ pub.book.category.name }}</p>
+          </div>
+        </div>
+        <form method="post" action="{% url 'dashboard:catalog_add' pub.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-medium text-white shadow-theme-xs hover:bg-brand-600">
+            + Tambahkan ke Katalog
+          </button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+    <div class="flex flex-col gap-3 border-b border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:border-gray-800">
+      <div>
+        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Public Catalog Listings</h3>
+        <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Control website visibility (<code>is_visible</code>), featured placement, display order, pricing, and sales channels separately from Publication status.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="{% url 'dashboard:sales_channels' %}" class="inline-flex items-center rounded-lg border border-gray-300 px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
+          Sales Channels
+        </a>
+        <a href="{% url 'dashboard:books' %}" class="inline-flex items-center rounded-lg border border-gray-300 px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
+          All Books
+        </a>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 border-b border-gray-100 px-5 py-3 dark:border-gray-800">
+      <a href="{% url 'dashboard:catalog' %}" class="rounded-lg px-3 py-1.5 text-xs font-medium {% if tab == 'all' %}bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400{% else %}text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800{% endif %}">All Listings ({{ total_listings }})</a>
+      <a href="{% url 'dashboard:catalog' %}?tab=displayed" class="rounded-lg px-3 py-1.5 text-xs font-medium {% if tab == 'displayed' %}bg-green-50 text-green-600 dark:bg-green-500/15 dark:text-green-400{% else %}text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800{% endif %}">Displayed ({{ displayed_count }})</a>
+      <a href="{% url 'dashboard:catalog' %}?tab=hidden" class="rounded-lg px-3 py-1.5 text-xs font-medium {% if tab == 'hidden' %}bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-orange-400{% else %}text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800{% endif %}">Hidden ({{ hidden_count }})</a>
+      <a href="{% url 'dashboard:catalog' %}?tab=featured" class="rounded-lg px-3 py-1.5 text-xs font-medium {% if tab == 'featured' %}bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400{% else %}text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800{% endif %}">Featured</a>
+      <a href="{% url 'dashboard:catalog' %}?tab=unlisted" class="rounded-lg px-3 py-1.5 text-xs font-medium {% if tab == 'unlisted' %}bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200{% else %}text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800{% endif %}">Not in Catalog ({{ unlisted_count }})</a>
+    </div>
+
+    {% if tab != 'unlisted' %}
+    <div class="max-w-full overflow-x-auto px-4 py-2 sm:px-6">
+      <table class="min-w-full">
+        <thead class="border-b border-gray-100 dark:border-gray-800">
+          <tr>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Book</th>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Order</th>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Visibility</th>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Pricing</th>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Channels</th>
+            <th class="py-3.5 text-end text-xs font-medium text-gray-500 dark:text-gray-400">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+          {% for item in listings %}
+          <tr>
+            <td class="py-3.5 pr-4">
+              <div class="flex items-center gap-3">
+                {% if item.publication.effective_cover %}
+                  <img src="{{ item.publication.effective_cover.url }}" alt="{{ item.publication.book.title }}" class="h-12 w-10 rounded-md object-cover">
+                {% else %}
+                  <img src="{% static 'public/images/product-image-1.Dqz5fi0L_KRkj7.avif' %}" alt="{{ item.publication.book.title }}" class="h-12 w-10 rounded-md object-cover">
+                {% endif %}
+                <div>
+                  <p class="text-sm font-medium text-gray-800 dark:text-white/90">{{ item.publication.book.title }}</p>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">{{ item.publication.book.author_display }} &bull; {{ item.publication.isbn|default:"-" }}</p>
+                </div>
+              </div>
+            </td>
+            <td class="py-3.5 pr-4 text-sm text-gray-700 dark:text-gray-300">
+              #{{ item.display_order }}
+              {% if item.featured %}
+                <span class="ml-1 inline-flex rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">Featured</span>
+              {% endif %}
+            </td>
+            <td class="py-3.5 pr-4">
+              {% if item.is_visible and item.publication.production_status == 'PUBLISHED' %}
+                <span class="inline-flex rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-600 dark:bg-green-500/15 dark:text-green-400">Displayed</span>
+              {% else %}
+                <span class="inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">Hidden</span>
+              {% endif %}
+            </td>
+            <td class="py-3.5 pr-4 text-xs text-gray-700 dark:text-gray-300">
+              <div>Print: <strong>{% if item.price is not None %}Rp {{ item.price|floatformat:0 }}{% else %}-{% endif %}</strong></div>
+              <div>E-Book: {% if item.ebook_price is not None %}Rp {{ item.ebook_price|floatformat:0 }}{% else %}-{% endif %}</div>
+            </td>
+            <td class="py-3.5 pr-4">
+              <div class="flex flex-wrap gap-1">
+                {% for link in item.active_channels %}
+                  <span class="inline-flex rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-300">{{ link.display_label }}</span>
+                {% empty %}
+                  <span class="text-xs text-gray-400">No channels</span>
+                {% endfor %}
+              </div>
+            </td>
+            <td class="py-3.5 text-end">
+              <div class="flex items-center justify-end gap-2">
+                {% if item.is_visible and item.publication.production_status == 'PUBLISHED' %}
+                  <a href="{% url 'public:book_detail' item.publication.book.slug %}" target="_blank" class="inline-flex items-center rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300">Public</a>
+                {% endif %}
+                <form method="post" action="{% url 'dashboard:catalog_toggle_visibility' item.pk %}" class="inline">
+                  {% csrf_token %}
+                  <button type="submit" class="inline-flex cursor-pointer items-center rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300">
+                    {% if item.is_visible %}Hide{% else %}Display{% endif %}
+                  </button>
+                </form>
+                <a href="{% url 'dashboard:catalog_manage' item.pk %}" class="inline-flex items-center rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-600">
+                  Manage
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+              No catalog listings match the selected filter. Add a published book from above to begin curating the public catalog.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

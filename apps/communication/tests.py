@@ -335,7 +335,7 @@ class CommunicationAndNotificationTests(TestCase):
             ).exists()
         )
 
-        # 6. REVISION_SUBMITTED
+        # 6. RESUBMITTED
         submit_author_revision(self.submission, self.author1, _pdf_upload('v2_revisi.pdf'), 'Kesimpulan lengkap.')
         self.assertTrue(
             Notification.objects.filter(
@@ -345,19 +345,19 @@ class CommunicationAndNotificationTests(TestCase):
             ).exists()
         )
 
-        # 7. STATUS_CHANGED on final decision ACCEPTED
-        make_final_editorial_decision(
+        # 7. STATUS_CHANGED on Editor ACCEPT -> RECOMMENDED_ACCEPTED
+        submit_editor_review(
             self.submission,
-            self.publisher,
-            ManuscriptSubmission.STATUS_ACCEPTED,
-            note='Layak diterbitkan.',
+            self.editor1,
+            decision=EditorialReview.RECOMMENDATION_ACCEPT,
+            review_note='Naskah sudah lengkap dan layak direkomendasikan diterima.',
         )
         self.assertTrue(
             Notification.objects.filter(
                 recipient=self.author1,
                 notification_type=Notification.TYPE_STATUS_CHANGED,
                 related_submission=self.submission,
-                title__icontains='Accepted',
+                title__icontains='Recommended Accepted',
             ).exists()
         )
 
@@ -388,7 +388,7 @@ class CommunicationAndNotificationTests(TestCase):
         self.client.force_login(self.author1)
         list_resp = self.client.get(reverse('dashboard:notifications') + '?status=unread')
         self.assertEqual(list_resp.status_code, 200)
-        self.assertIn('belum dibaca', list_resp.content.decode('utf-8'))
+        self.assertIn('unread', list_resp.content.decode('utf-8'))
 
         # Another user cannot open or mark author1's notification read
         first_notif = author_notifs[0]

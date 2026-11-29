@@ -1,0 +1,71 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Sales Channels | Penerbit Iwira Portal{% endblock %}
+
+{% block breadcrumbs %}
+  {% include 'dashboard/partials/breadcrumbs.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+  <div class="lg:col-span-7 overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+    <div class="border-b border-gray-100 px-6 py-4 dark:border-gray-800">
+      <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Configured Sales Channels</h3>
+      <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Extensible marketplace and direct sales channels linked to Catalog Listings without schema migrations.</p>
+    </div>
+    <div class="overflow-x-auto px-6 py-3">
+      <table class="min-w-full">
+        <thead class="border-b border-gray-100 dark:border-gray-800">
+          <tr>
+            <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Name</th>
+            <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Code</th>
+            <th class="py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Order</th>
+            <th class="py-3 text-end text-xs font-medium text-gray-500 dark:text-gray-400">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+          {% for ch in channels %}
+          <tr>
+            <td class="py-3 text-sm font-medium text-gray-800 dark:text-white/90">{{ ch.name }}</td>
+            <td class="py-3 text-xs text-gray-500 dark:text-gray-400"><code>{{ ch.code }}</code></td>
+            <td class="py-3 text-xs text-gray-600 dark:text-gray-300">{{ ch.display_order }}</td>
+            <td class="py-3 text-end">
+              {% if ch.is_active %}
+                <span class="inline-flex rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-600 dark:bg-green-500/15 dark:text-green-400">Active</span>
+              {% else %}
+                <span class="inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">Inactive</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="4" class="py-6 text-center text-sm text-gray-500">No sales channels configured yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="lg:col-span-5 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+    <div class="border-b border-gray-100 px-6 py-4 dark:border-gray-800">
+      <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Add New Sales Channel</h3>
+      <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Example: Shopee, Tokopedia, Website, Google Play Books, Gramedia.</p>
+    </div>
+    <form method="post" class="space-y-4 p-6">
+      {% csrf_token %}
+      {% include 'dashboard/components/form_field.html' with field=form.name %}
+      {% include 'dashboard/components/form_field.html' with field=form.code %}
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {% include 'dashboard/components/form_field.html' with field=form.display_order %}
+        {% include 'dashboard/components/form_field.html' with field=form.icon %}
+      </div>
+      {% include 'dashboard/components/form_field.html' with field=form.is_active %}
+      <div class="flex justify-end gap-2 pt-2">
+        <a href="{% url 'dashboard:catalog' %}" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300">Back to Catalog</a>
+        <button type="submit" class="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600">+ Add Channel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

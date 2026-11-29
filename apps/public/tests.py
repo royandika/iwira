@@ -22,8 +22,8 @@ class PublicWebsiteViewsTestCase(TestCase):
         ('public:book_detail', {'slug': BOOKS[0]['slug']}),
         ('public:services', {}),
         ('public:author_guide', {}),
-        ('public:announcements', {}),
-        ('public:announcement_detail', {'slug': ANNOUNCEMENTS[0]['slug']}),
+        ('public:articles', {}),
+        ('public:article_detail', {'slug': ANNOUNCEMENTS[0]['slug']}),
         ('public:blog', {}),
         ('public:blog_detail', {'slug': 'post-1'}),
         ('public:authors', {}),
@@ -49,7 +49,7 @@ class PublicWebsiteViewsTestCase(TestCase):
             self.assertRegex(html, r'<meta name="slug" content="[^"]+">', f'Missing slug meta on {url}')
 
     def test_unknown_slugs_return_404(self):
-        for url_name in ('public:book_detail', 'public:author_detail', 'public:announcement_detail', 'public:blog_detail'):
+        for url_name in ('public:book_detail', 'public:author_detail', 'public:article_detail', 'public:blog_detail'):
             response = self.client.get(reverse(url_name, kwargs={'slug': 'tidak-ada-slug-ini'}))
             self.assertEqual(response.status_code, 404)
 
@@ -78,7 +78,7 @@ class PublicWebsiteViewsTestCase(TestCase):
         self.assertIn('md:flex', html)
         self.assertIn('sm:px-6', html)
         self.assertIn('lg:px-8', html)
-        for nav_target in ('public:home', 'public:about', 'public:books', 'public:services', 'public:author_guide', 'public:announcements', 'public:contact'):
+        for nav_target in ('public:home', 'public:about', 'public:books', 'public:services', 'public:author_guide', 'public:articles', 'public:contact'):
             self.assertIn(f'href="{reverse(nav_target)}"', html)
 
     def test_catalog_pagination_and_category_filter(self):
@@ -101,8 +101,10 @@ class PublicWebsiteViewsTestCase(TestCase):
         self.assertTrue(all(b['category'] == 'Sains & Teknologi' for b in filtered.context['books']))
 
     def test_announcements_pagination(self):
-        url = reverse('public:announcements')
+        url = reverse('public:articles')
+        self.assertEqual(url, '/artikel/')
         page1 = self.client.get(url)
+        self.assertContains(page1, 'Artikel dan Ruang Literasi')
         page2 = self.client.get(f'{url}?page=2')
         self.assertEqual(page1.status_code, 200)
         self.assertEqual(page2.status_code, 200)
@@ -119,6 +121,8 @@ class PublicWebsiteViewsTestCase(TestCase):
         prefill_res = self.client.get(f'{url}?naskah=buku-ajar')
         self.assertEqual(prefill_res.status_code, 200)
         self.assertIn('Buku Ajar', prefill_res.context['form'].initial.get('subject', ''))
+        self.assertContains(prefill_res, 'vendor/quill/quill.snow.css')
+        self.assertContains(prefill_res, 'vendor/quill/quill-handlers.js')
 
         invalid_res = self.client.post(url, {
             'first_name': 'A',

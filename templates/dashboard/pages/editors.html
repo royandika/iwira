@@ -1,6 +1,6 @@
 {% extends 'dashboard/base.html' %}
 
-{% block title %}Manajemen Editor | Portal Penerbit Iwira{% endblock %}
+{% block title %}Editors Directory | Penerbit Iwira Portal{% endblock %}
 
 {% block breadcrumbs %}
   {% include 'dashboard/partials/breadcrumbs.html' %}
@@ -9,41 +9,25 @@
 {% block content %}
 <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
   <div class="border-b border-gray-100 px-5 py-4 sm:px-6 dark:border-gray-800">
-    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Direktori Tim Editor</h3>
-    <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Daftar editor redaksi dan beban penugasan naskah saat ini.</p>
+    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Editorial Team Directory</h3>
+    <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">List of editorial team members and their current manuscript assignment workload.</p>
   </div>
   <div class="max-w-full overflow-x-auto px-4 sm:px-6">
-    <table class="min-w-full">
+    <table
+      class="min-w-full"
+      data-datatable-url="{% url 'dashboard:dt_editors' %}"
+      data-dt-empty-text="No editors registered yet."
+    >
       <thead class="border-b border-gray-100 dark:border-gray-800">
         <tr>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Nama Editor</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Editor Name</th>
           <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Email</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Naskah Ditugaskan</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Assigned Manuscripts</th>
           <th class="py-3.5 text-end text-xs font-medium text-gray-500 dark:text-gray-400">Status</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-        {% for ed in editors %}
-        <tr>
-          <td class="py-3.5 text-sm font-medium text-gray-800 dark:text-white/90">{{ ed.display_name }}</td>
-          <td class="py-3.5 text-sm text-gray-600 dark:text-gray-300">{{ ed.email }}</td>
-          <td class="py-3.5 text-sm text-gray-600 dark:text-gray-300">{{ ed.assigned_total }} Naskah</td>
-          <td class="py-3.5 text-end text-sm">
-            {% if ed.is_active %}
-              <span class="inline-flex rounded-lg bg-green-50 px-2 py-0.5 text-xs font-medium text-green-600 dark:bg-green-500/15 dark:text-green-500">Aktif</span>
-            {% else %}
-              <span class="inline-flex rounded-lg bg-red-50 px-2 py-0.5 text-xs font-medium text-red-600 dark:bg-red-500/15 dark:text-red-500">Nonaktif</span>
-            {% endif %}
-          </td>
-        </tr>
-        {% empty %}
-        <tr>
-          <td colspan="4" class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada editor terdaftar.</td>
-        </tr>
-        {% endfor %}
-      </tbody>
+      <tbody class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
     </table>
   </div>
-  {% include 'dashboard/partials/pagination.html' %}
 </div>
 {% endblock %}

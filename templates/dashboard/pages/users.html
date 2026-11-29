@@ -1,59 +1,107 @@
 {% extends 'dashboard/base.html' %}
 
-{% block title %}Manajemen Pengguna | Portal Penerbit Iwira{% endblock %}
+{% block title %}User Management | Penerbit Iwira Portal{% endblock %}
 
 {% block breadcrumbs %}
   {% include 'dashboard/partials/breadcrumbs.html' %}
 {% endblock %}
 
 {% block content %}
-<div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
-  <div class="border-b border-gray-100 px-5 py-4 sm:px-6 dark:border-gray-800">
-    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Daftar Pengguna Sistem</h3>
-    <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Akun pengguna terdaftar pada sistem autentikasi Django.</p>
+<div
+  x-data="{ isUserModalOpen: {{ open_modal|yesno:'true,false' }} }"
+  class="space-y-6"
+>
+  <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+    <div class="flex flex-col gap-3 border-b border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:border-gray-800">
+      <div>
+        <h3 class="text-base font-medium text-gray-800 dark:text-white/90">System Users</h3>
+        <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Manage user accounts, access roles (Admin, Publisher, Editor, Author), verification, and active status.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="{% url 'dashboard:user_create' %}" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
+          Full Form
+        </a>
+        <button type="button" @click="isUserModalOpen = true" class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white shadow-theme-xs transition hover:bg-brand-600">
+          + Add User
+        </button>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 border-b border-gray-100 px-5 py-3 dark:border-gray-800">
+      <a href="{% url 'dashboard:users' %}" class="rounded-lg px-3 py-1.5 text-xs font-medium {% if not role_filter %}bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400{% else %}text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800{% endif %}">All</a>
+      {% for role_value, role_label in role_choices %}
+        <a href="{% url 'dashboard:users' %}?role={{ role_value }}" class="rounded-lg px-3 py-1.5 text-xs font-medium {% if role_filter == role_value %}bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400{% else %}text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800{% endif %}">{{ role_label }}</a>
+      {% endfor %}
+    </div>
+
+    <div class="max-w-full overflow-x-auto px-4 sm:px-6">
+      <table
+        class="min-w-full"
+        data-datatable-url="{% url 'dashboard:dt_users' %}{% if role_filter %}?role={{ role_filter|urlencode }}{% endif %}"
+        data-dt-non-orderable="6"
+        data-dt-empty-text="No users match the selected filter."
+      >
+        <thead class="border-b border-gray-100 dark:border-gray-800">
+          <tr>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Email</th>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Full Name</th>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Phone</th>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Role</th>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Verification</th>
+            <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Status</th>
+            <th class="py-3.5 text-end text-xs font-medium text-gray-500 dark:text-gray-400">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
+      </table>
+    </div>
   </div>
-  <div class="max-w-full overflow-x-auto px-4 sm:px-6">
-    <table class="min-w-full">
-      <thead class="border-b border-gray-100 dark:border-gray-800">
-        <tr>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Email</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Nama Lengkap</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Telepon</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Peran</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Verifikasi</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Status</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-        {% for u in users %}
-        <tr>
-          <td class="py-3.5 text-sm font-medium text-gray-800 dark:text-white/90">{{ u.email }}</td>
-          <td class="py-3.5 text-sm text-gray-600 dark:text-gray-300">{{ u.get_full_name|default:"-" }}</td>
-          <td class="py-3.5 text-sm text-gray-600 dark:text-gray-300">{{ u.phone|default:"-" }}</td>
-          <td class="py-3.5 text-sm text-gray-600 dark:text-gray-300">{{ u.get_role_display }}</td>
-          <td class="py-3.5 text-sm">
-            {% if u.email_verified %}
-              <span class="inline-flex rounded-lg bg-green-50 px-2 py-0.5 text-xs font-medium text-green-600 dark:bg-green-500/15 dark:text-green-500">Terverifikasi</span>
-            {% else %}
-              <span class="inline-flex rounded-lg bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-600 dark:bg-amber-500/15 dark:text-orange-400">Belum</span>
-            {% endif %}
-          </td>
-          <td class="py-3.5 text-sm">
-            {% if u.is_active %}
-              <span class="inline-flex rounded-lg bg-green-50 px-2 py-0.5 text-xs font-medium text-green-600 dark:bg-green-500/15 dark:text-green-500">Aktif</span>
-            {% else %}
-              <span class="inline-flex rounded-lg bg-red-50 px-2 py-0.5 text-xs font-medium text-red-600 dark:bg-red-500/15 dark:text-red-500">Nonaktif</span>
-            {% endif %}
-          </td>
-        </tr>
-        {% empty %}
-        <tr>
-          <td colspan="6" class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada pengguna terdaftar.</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+
+  <!-- TailAdmin Add User Modal -->
+  <div x-cloak x-show="isUserModalOpen" class="fixed inset-0 z-99999 flex items-center justify-center overflow-y-auto p-5" role="dialog" aria-modal="true" aria-labelledby="add-user-modal-title">
+    <div class="fixed inset-0 h-full w-full bg-gray-400/50 backdrop-blur-[32px]" @click="isUserModalOpen = false"></div>
+    <div @click.outside="isUserModalOpen = false" class="relative max-h-[90vh] w-full max-w-[640px] overflow-y-auto rounded-3xl bg-white p-6 lg:p-8 dark:bg-gray-900">
+      <button type="button" @click="isUserModalOpen = false" class="absolute top-5 right-5 flex size-9 items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400" aria-label="Tutup">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+      <h4 id="add-user-modal-title" class="mb-1 text-xl font-semibold text-gray-800 dark:text-white/90">Add New User</h4>
+      <p class="mb-5 text-sm text-gray-500 dark:text-gray-400">Create a new user account and assign its role and access status.</p>
+      <form method="post" action="{% url 'dashboard:users' %}" class="space-y-4" data-swal-confirm="add" data-swal-text="Are you sure you want to add this new user?">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-800 dark:bg-red-500/15 dark:text-red-400">
+            {{ form.non_field_errors|join:", " }}
+          </div>
+        {% endif %}
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {% include 'dashboard/components/form_field.html' with field=form.first_name %}
+          {% include 'dashboard/components/form_field.html' with field=form.last_name %}
+        </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {% include 'dashboard/components/form_field.html' with field=form.email %}
+          {% include 'dashboard/components/form_field.html' with field=form.phone %}
+        </div>
+        {% include 'dashboard/components/form_field.html' with field=form.role %}
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {% include 'dashboard/components/form_field.html' with field=form.password1 %}
+          {% include 'dashboard/components/form_field.html' with field=form.password2 %}
+        </div>
+        <div class="flex flex-wrap items-center gap-6 pt-1">
+          <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+            {{ form.email_verified }}
+            <span>Email Verified</span>
+          </label>
+          <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+            {{ form.is_active }}
+            <span>Account Active</span>
+          </label>
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" @click="isUserModalOpen = false" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Cancel</button>
+          <button type="submit" class="rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600">Save User</button>
+        </div>
+      </form>
+    </div>
   </div>
-  {% include 'dashboard/partials/pagination.html' %}
 </div>
 {% endblock %}

@@ -1,0 +1,70 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Metadata & SEO | Penerbit Iwira Portal{% endblock %}
+
+{% block breadcrumbs %}
+  {% include 'dashboard/partials/breadcrumbs.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800 dark:bg-white/3">
+    <div>
+      <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">Website Metadata &amp; SEO Settings</h2>
+      <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
+        Configure global search engine directives, Open Graph social metadata, canonical URL, and per-page SEO meta titles and descriptions.
+      </p>
+      <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">
+        Private store: <code>{{ storage_rel_path }}</code> — Public pages retrieve SEO metadata dynamically without exposing this JSON file.
+      </p>
+    </div>
+    <div class="flex shrink-0 flex-wrap items-center gap-2">
+      <a href="{% url 'dashboard:page_contents' %}" class="rounded-lg border border-gray-300 px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
+        Website Settings Overview
+      </a>
+      <a href="{% url 'public:home' %}" target="_blank" class="rounded-lg border border-brand-300 px-3.5 py-2 text-sm font-medium text-brand-600 hover:bg-brand-50 dark:border-brand-500/40 dark:text-brand-400 dark:hover:bg-brand-500/10">
+        View Public Site
+      </a>
+    </div>
+  </div>
+
+  {% if form.non_field_errors %}
+    <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
+      {{ form.non_field_errors|join:", " }}
+    </div>
+  {% endif %}
+
+  <form
+    method="post"
+    action="{% url 'dashboard:website_seo_settings' %}"
+    class="space-y-6"
+    data-swal-confirm="edit"
+    data-swal-title="Confirm Save Metadata &amp; SEO"
+    data-swal-text="Updated metadata and SEO configuration will be saved to the private JSON store. Continue?"
+  >
+    {% csrf_token %}
+
+    {% for group_name, fields in form.get_grouped_bound_fields %}
+      <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+        <div class="border-b border-gray-100 px-6 py-4 dark:border-gray-800">
+          <h3 class="text-base font-medium text-gray-800 dark:text-white/90">{{ group_name }}</h3>
+        </div>
+        <div class="space-y-4 p-5 sm:p-6">
+          {% for field in fields %}
+            {% include 'dashboard/components/form_field.html' with field=field %}
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+
+    <div class="flex justify-end gap-3">
+      <a href="{% url 'dashboard:publisher_home' %}" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
+        Cancel
+      </a>
+      <button type="submit" class="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">
+        Save Metadata &amp; SEO
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

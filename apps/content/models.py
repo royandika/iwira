@@ -7,8 +7,8 @@ from django.utils.text import slugify
 from apps.core.utils import build_unique_slug
 
 
-class AnnouncementQuerySet(models.QuerySet):
-    """QuerySet helper untuk memfilter pengumuman yang aktif dan sudah memasuki jadwal tayang."""
+class ArticleQuerySet(models.QuerySet):
+    """QuerySet helper untuk memfilter artikel yang aktif dan sudah memasuki jadwal tayang."""
 
     def published(self):
         now = timezone.now()
@@ -17,21 +17,31 @@ class AnnouncementQuerySet(models.QuerySet):
         )
 
 
-class Announcement(models.Model):
-    """Pengumuman resmi redaksi dan artikel ruang literasi Penerbit Iwira."""
+class Article(models.Model):
+    """Artikel berita, pengumuman resmi redaksi, dan ruang literasi Penerbit Iwira."""
 
-    title = models.CharField('Judul Pengumuman', max_length=255)
+    class Category(models.TextChoices):
+        BERITA = 'Berita', 'Berita'
+        PENGUMUMAN = 'Pengumuman', 'Pengumuman'
+        LITERASI = 'Literasi', 'Literasi'
+
+    title = models.CharField('Judul Artikel', max_length=255)
     slug = models.SlugField('Slug', max_length=255, unique=True, blank=True)
-    category = models.CharField('Kategori', max_length=80, default='Pengumuman Redaksi')
+    category = models.CharField(
+        'Kategori',
+        max_length=80,
+        choices=Category.choices,
+        default=Category.PENGUMUMAN,
+    )
     excerpt = models.TextField('Ringkasan Singkat', blank=True)
     content = models.TextField('Isi Lengkap')
-    cover_image = models.ImageField('Gambar Sampul', upload_to='announcements/%Y/%m/', blank=True, null=True)
+    cover_image = models.ImageField('Gambar Sampul', upload_to='articles/%Y/%m/', blank=True, null=True)
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='announcements',
+        related_name='articles',
         verbose_name='Penulis Akun',
     )
     author_name = models.CharField('Nama Penulis Tampil', max_length=120, blank=True, default='Tim Redaksi Iwira')
@@ -47,12 +57,12 @@ class Announcement(models.Model):
     created_at = models.DateTimeField('Dibuat Pada', auto_now_add=True)
     updated_at = models.DateTimeField('Diperbarui Pada', auto_now=True)
 
-    objects = AnnouncementQuerySet.as_manager()
+    objects = ArticleQuerySet.as_manager()
 
     class Meta:
         ordering = ['-published_at', '-created_at']
-        verbose_name = 'Pengumuman'
-        verbose_name_plural = 'Pengumuman'
+        verbose_name = 'Article'
+        verbose_name_plural = 'Articles'
 
     def __str__(self):
         return self.title
@@ -71,9 +81,9 @@ class Announcement(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = build_unique_slug(self, self.title, Announcement.objects, fallback='pengumuman')
+            self.slug = build_unique_slug(self, self.title, Article.objects, fallback='artikel')
         else:
-            self.slug = slugify(self.slug) or build_unique_slug(self, self.title, Announcement.objects, fallback='pengumuman')
+            self.slug = slugify(self.slug) or build_unique_slug(self, self.title, Article.objects, fallback='artikel')
         if self.is_published and not self.published_at:
             self.published_at = self.scheduled_for or timezone.now()
         super().save(*args, **kwargs)

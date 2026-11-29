@@ -339,10 +339,16 @@ class AuthenticationFlowTests(TestCase):
             dash_resp = self.client.get(expected_url)
             self.assertEqual(dash_resp.status_code, 200)
 
-        # Logout clears session and redirects to public home
+        # Logout clears session, redirects to login page, and displays SweetAlert2 logout notice
         out_resp = self.client.post(reverse('auth:logout'))
-        self.assertRedirects(out_resp, reverse('public:home'), fetch_redirect_response=False)
+        self.assertRedirects(out_resp, reverse('auth:login'), fetch_redirect_response=False)
         self.assertNotIn('_auth_user_id', self.client.session)
+        login_after_logout = self.client.get(reverse('auth:login'))
+        self.assertEqual(login_after_logout.status_code, 200)
+        login_html = login_after_logout.content.decode('utf-8')
+        self.assertIn('data-swal-flash="true"', login_html)
+        self.assertIn('Anda telah logout!', login_html)
+        self.assertIn('sweetalert2.all.min.js', login_html)
 
     def test_role_dashboard_isolation(self):
         self.client.force_login(self.author)

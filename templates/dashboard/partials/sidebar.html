@@ -49,19 +49,7 @@
 
         <ul class="mb-6 flex flex-col gap-1">
           {% for item in group.items %}
-          <li>
-            <a
-              href="{% url item.url_name %}"
-              class="group menu-item {% if current_active in item.active_keys %}menu-item-active{% else %}menu-item-inactive{% endif %}"
-            >
-              {% if current_active in item.active_keys %}
-                {% include 'dashboard/partials/sidebar_icon.html' with icon=item.icon icon_class='menu-item-icon-active shrink-0' %}
-              {% else %}
-                {% include 'dashboard/partials/sidebar_icon.html' with icon=item.icon icon_class='menu-item-icon-inactive shrink-0' %}
-              {% endif %}
-              <span class="menu-item-text" :class="sidebarToggle ? 'xl:hidden' : ''">{{ item.label }}</span>
-            </a>
-          </li>
+            {% include 'dashboard/partials/sidebar_item.html' %}
           {% endfor %}
         </ul>
       </div>
@@ -69,21 +57,16 @@
 
       <div>
         <h3 class="mb-4 text-xs leading-5 text-gray-400 uppercase">
-          <span class="menu-group-title" :class="sidebarToggle ? 'xl:hidden' : ''">LAINNYA</span>
+          <span class="menu-group-title" :class="sidebarToggle ? 'xl:hidden' : ''">OTHERS</span>
           <svg :class="sidebarToggle ? 'xl:block hidden' : 'hidden'" class="menu-group-icon mx-auto fill-current" width="24" height="24" viewBox="0 0 24 24" fill="none">
             <path fill-rule="evenodd" clip-rule="evenodd" d="M5.99915 10.2451C6.96564 10.2451 7.74915 11.0286 7.74915 11.9951V12.0051C7.74915 12.9716 6.96564 13.7551 5.99915 13.7551C5.03265 13.7551 4.24915 12.9716 4.24915 12.0051V11.9951C4.24915 11.0286 5.03265 10.2451 5.99915 10.2451ZM17.9991 10.2451C18.9656 10.2451 19.7491 11.0286 19.7491 11.9951V12.0051C19.7491 12.9716 18.9656 13.7551 17.9991 13.7551C17.0326 13.7551 16.2491 12.9716 16.2491 12.0051V11.9951C16.2491 11.0286 17.0326 10.2451 17.9991 10.2451ZM13.7491 11.9951C13.7491 11.0286 12.9656 10.2451 11.9991 10.2451C11.0326 10.2451 10.2491 11.0286 10.2491 11.9951V12.0051C10.2491 12.9716 11.0326 13.7551 11.9991 13.7551C12.9656 13.7551 13.7491 12.9716 13.7491 12.0051V11.9951Z" fill="currentColor" />
           </svg>
         </h3>
 
         <ul class="mb-6 flex flex-col gap-1">
-          <li>
-            <a href="{% url 'public:home' %}" class="group menu-item menu-item-inactive">
-              <svg class="menu-item-icon-inactive" width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <path d="M12 21a9 9 0 100-18 9 9 0 000 18zM3.6 9h16.8M3.6 15h16.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-              <span class="menu-item-text" :class="sidebarToggle ? 'xl:hidden' : ''">Website Publik</span>
-            </a>
-          </li>
+          {% for item in dashboard_other_items %}
+            {% include 'dashboard/partials/sidebar_item.html' %}
+          {% endfor %}
         </ul>
       </div>
     </nav>
@@ -97,7 +80,7 @@
         href="{% url 'public:books' %}"
         class="inline-flex w-full items-center justify-center gap-2 rounded-[10px] border border-transparent bg-brand-500 px-4 py-2.5 text-sm font-medium text-white shadow-theme-xs transition-all outline-none select-none hover:bg-brand-600 focus-visible:ring-3 focus-visible:ring-brand-500/20 focus-visible:outline-hidden active:translate-y-px dark:bg-brand-500 dark:hover:bg-brand-600"
       >
-        Lihat Katalog Publik
+        View Public Catalog
       </a>
     </div>
   </div>

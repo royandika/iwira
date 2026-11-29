@@ -1,0 +1,28 @@
+{% if workflow_badges %}
+<div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+  <div class="rounded-xl border border-gray-200 bg-gray-50/70 px-3 py-2 dark:border-gray-800 dark:bg-gray-900/40">
+    <span class="block text-[10px] font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">Editorial Status</span>
+    <span class="mt-1 inline-flex rounded-md px-2 py-0.5 text-xs font-semibold {% if workflow_badges.editorial_status.tone == 'green' %}bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-400{% elif workflow_badges.editorial_status.tone == 'red' %}bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-400{% elif workflow_badges.editorial_status.tone == 'amber' %}bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300{% elif workflow_badges.editorial_status.tone == 'brand' %}bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400{% else %}bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300{% endif %}">
+      {{ workflow_badges.editorial_status.label }}
+    </span>
+  </div>
+  <div class="rounded-xl border border-gray-200 bg-gray-50/70 px-3 py-2 dark:border-gray-800 dark:bg-gray-900/40">
+    <span class="block text-[10px] font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">Production Status</span>
+    <span class="mt-1 inline-flex rounded-md px-2 py-0.5 text-xs font-semibold {% if workflow_badges.production_status.tone == 'green' %}bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-400{% elif workflow_badges.production_status.tone == 'amber' %}bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300{% elif workflow_badges.production_status.tone == 'brand' %}bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400{% else %}bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300{% endif %}">
+      {{ workflow_badges.production_status.label }}
+    </span>
+  </div>
+  <div class="rounded-xl border border-gray-200 bg-gray-50/70 px-3 py-2 dark:border-gray-800 dark:bg-gray-900/40">
+    <span class="block text-[10px] font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">Publication Status</span>
+    <span class="mt-1 inline-flex rounded-md px-2 py-0.5 text-xs font-semibold {% if workflow_badges.publication_status.tone == 'green' %}bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-400{% elif workflow_badges.publication_status.tone == 'brand' %}bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-400{% else %}bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300{% endif %}">
+      {{ workflow_badges.publication_status.label }}
+    </span>
+  </div>
+  <div class="rounded-xl border border-gray-200 bg-gray-50/70 px-3 py-2 dark:border-gray-800 dark:bg-gray-900/40">
+    <span class="block text-[10px] font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">Catalog Status</span>
+    <span class="mt-1 inline-flex rounded-md px-2 py-0.5 text-xs font-semibold {% if workflow_badges.catalog_status.tone == 'green' %}bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-400{% elif workflow_badges.catalog_status.tone == 'amber' %}bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300{% else %}bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300{% endif %}">
+      {{ workflow_badges.catalog_status.label }}
+    </span>
+  </div>
+</div>
+{% endif %}

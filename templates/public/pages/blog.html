@@ -28,7 +28,7 @@
         <span>{{ featured_article.date }}</span>
       </div>
       <h2 class="text-2xl font-bold tracking-tight text-balance text-neutral-800 md:text-3xl lg:text-4xl lg:leading-tight xl:text-5xl xl:leading-tight dark:text-neutral-200">
-        <a class="outline-hidden ring-zinc-500 transition duration-300 hover:text-orange-400 focus-visible:ring-3 dark:ring-zinc-200 dark:hover:text-orange-300 dark:focus:outline-hidden" href="{% url 'public:announcement_detail' featured_article.slug %}">
+        <a class="outline-hidden ring-zinc-500 transition duration-300 hover:text-orange-400 focus-visible:ring-3 dark:ring-zinc-200 dark:hover:text-orange-300 dark:focus:outline-hidden" href="{% url 'public:article_detail' featured_article.slug %}">
           {{ featured_article.title }}
         </a>
       </h2>
@@ -45,7 +45,7 @@
         </div>
       </div>
       <div class="mt-5">
-        <a class="group inline-flex items-center justify-center gap-x-2 rounded-lg px-4 py-3 text-sm font-bold text-neutral-50 ring-zinc-500 transition duration-300 focus-visible:ring-3 outline-hidden border border-transparent bg-orange-400 hover:bg-orange-500 active:bg-orange-500 dark:focus:outline-hidden disabled:pointer-events-none disabled:opacity-50 2xl:text-base dark:ring-zinc-200" href="{% url 'public:announcement_detail' featured_article.slug %}">
+        <a class="group inline-flex items-center justify-center gap-x-2 rounded-lg px-4 py-3 text-sm font-bold text-neutral-50 ring-zinc-500 transition duration-300 focus-visible:ring-3 outline-hidden border border-transparent bg-orange-400 hover:bg-orange-500 active:bg-orange-500 dark:focus:outline-hidden disabled:pointer-events-none disabled:opacity-50 2xl:text-base dark:ring-zinc-200" href="{% url 'public:article_detail' featured_article.slug %}">
           Baca Selengkapnya
           <svg class="h-4 w-4 shrink-0 transition duration-300 group-hover:translate-x-1" height="24" viewBox="0 0 24 24" width="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
         </a>

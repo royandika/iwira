@@ -21,8 +21,16 @@ from django.shortcuts import render
 from django.urls import include, path
 
 
+from apps.public.services import build_site_seo_context
+
+
 def custom_404(request, exception):
-    return render(request, 'public/pages/404.html', status=404)
+    return render(
+        request,
+        'public/pages/404.html',
+        {'site_seo': build_site_seo_context()},
+        status=404,
+    )
 
 
 urlpatterns = [

@@ -1,6 +1,6 @@
 {% extends 'dashboard/base.html' %}
 
-{% block title %}{% if is_edit %}Edit Pengumuman{% else %}Tambah Pengumuman{% endif %} | Portal Penerbit Iwira{% endblock %}
+{% block title %}{% if is_edit %}Edit Article{% else %}Create Article{% endif %} | Penerbit Iwira Portal{% endblock %}
 
 {% block breadcrumbs %}
   {% include 'dashboard/partials/breadcrumbs.html' %}
@@ -10,10 +10,10 @@
 <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
   <div class="border-b border-gray-100 px-6 py-5 dark:border-gray-800">
     <h3 class="text-base font-medium text-gray-800 dark:text-white/90">
-      {% if is_edit %}Edit Pengumuman: {{ announcement.title }}{% else %}Tambah Pengumuman Baru{% endif %}
+      {% if is_edit %}Edit Article: {{ announcement.title }}{% else %}Create New Article{% endif %}
     </h3>
   </div>
-  <form method="post" enctype="multipart/form-data" class="space-y-5 p-4 sm:p-6">
+  <form method="post" enctype="multipart/form-data" class="space-y-5 p-4 sm:p-6" data-swal-confirm="{% if is_edit %}edit{% else %}add{% endif %}">
     {% csrf_token %}
     <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
       {% include 'dashboard/components/form_field.html' with field=form.title %}
@@ -29,11 +29,11 @@
     {% include 'dashboard/components/form_field.html' with field=form.content %}
     <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
       {{ form.is_published }}
-      <span>Publikasikan ke Website</span>
+      <span>Publish to Website</span>
     </label>
     <div class="flex justify-end gap-3 pt-2">
-      <a href="{% url 'dashboard:announcements' %}" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Batal</a>
-      <button type="submit" class="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">Simpan Pengumuman</button>
+      <a href="{% url 'dashboard:articles' %}" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Cancel</a>
+      <button type="submit" class="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">Save Article</button>
     </div>
   </form>
 </div>

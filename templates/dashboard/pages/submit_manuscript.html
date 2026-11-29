@@ -13,10 +13,10 @@
       <div class="mb-6 flex flex-wrap items-start justify-between gap-3 border-b border-gray-200 pb-4 dark:border-gray-800">
         <div>
           <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">
-            {% if is_edit %}Edit Draft Pengajuan ({{ submission.submission_code }}){% else %}Formulir Pengajuan Naskah Buku{% endif %}
+            {% if is_edit %}Edit Submission Draft ({{ submission.submission_code }}){% else %}Book Manuscript Submission Form{% endif %}
           </h2>
           <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Simpan sebagai Draft terlebih dahulu atau unggah berkas naskah (.pdf, .doc, .docx) untuk langsung dikirim ke tim Penerbit IWIRA.
+            Save as Draft first or upload a manuscript file (.pdf, .doc, .docx) to submit directly to the Penerbit IWIRA team.
           </p>
         </div>
         {% if is_edit %}
@@ -32,7 +32,7 @@
         </div>
       {% endif %}
 
-      <form method="post" enctype="multipart/form-data" class="space-y-5">
+      <form method="post" enctype="multipart/form-data" class="space-y-5" data-swal-confirm="{% if is_edit %}edit{% else %}add{% endif %}">
         {% csrf_token %}
 
         <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -60,14 +60,14 @@
         </div>
 
         <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-4 dark:border-gray-800 dark:bg-gray-900/40">
-          <h3 class="mb-3 text-sm font-semibold text-gray-800 dark:text-white/90">Berkas Naskah &amp; Catatan Versi</h3>
+          <h3 class="mb-3 text-sm font-semibold text-gray-800 dark:text-white/90">Manuscript File &amp; Version Note</h3>
           {% if is_edit and submission.latest_version %}
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand-200 bg-brand-50/60 px-3.5 py-2.5 text-xs text-gray-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-gray-300">
               <span>
-                Berkas saat ini: <strong>v{{ submission.latest_version.version_number }}</strong> — {{ submission.latest_version.original_filename }}
+                Current file: <strong>v{{ submission.latest_version.version_number }}</strong> — {{ submission.latest_version.original_filename }}
               </span>
               <a href="{% url 'dashboard:download_manuscript' submission.latest_version.pk %}" class="font-semibold text-brand-600 hover:underline dark:text-brand-400">
-                Unduh Berkas Saat Ini
+                Download Current File
               </a>
             </div>
           {% endif %}
@@ -79,14 +79,14 @@
 
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-5 dark:border-gray-800">
           <a href="{% url 'dashboard:my_submissions' %}" class="rounded-[10px] border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/[0.04]">
-            Kembali ke Daftar
+            Back to List
           </a>
           <div class="flex flex-wrap items-center gap-3">
             <button type="submit" name="action" value="save_draft" class="rounded-[10px] border border-brand-300 bg-white px-5 py-2.5 text-sm font-medium text-brand-600 hover:bg-brand-50 dark:border-brand-500/40 dark:bg-transparent dark:text-brand-400 dark:hover:bg-brand-500/10">
-              Simpan sebagai Draft
+              Save as Draft
             </button>
             <button type="submit" name="action" value="submit" class="rounded-[10px] bg-brand-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-600">
-              Submit Naskah Sekarang
+              Submit Manuscript Now
             </button>
           </div>
         </div>

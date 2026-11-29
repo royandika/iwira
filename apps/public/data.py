@@ -976,20 +976,22 @@ CATALOG_PAGE_DATA = {
 }
 
 ANNOUNCEMENTS_PAGE_DATA = {
-    'page_slug': 'pengumuman',
-    'meta_title': 'Pengumuman & Ruang Literasi | Penerbit Iwira',
+    'page_slug': 'artikel',
+    'meta_title': 'Artikel dan Ruang Literasi | Penerbit Iwira',
     'meta_description': (
-        'Pengumuman resmi redaksi, panggilan naskah, informasi ISBN Perpusnas RI, dan artikel panduan '
-        'menulis dari PT Iwira Media Solusi.'
+        'Artikel berita, pengumuman resmi redaksi, informasi ISBN Perpusnas RI, dan tulisan panduan '
+        'menulis ruang literasi dari PT Iwira Media Solusi.'
     ),
-    'title': 'Pengumuman & Ruang Literasi',
+    'title': 'Artikel dan Ruang Literasi',
     'lead': (
-        'Ikuti pengumuman resmi penerimaan naskah, panduan praktis kepenulisan, informasi legalitas ISBN, '
-        'tata letak profesional, hingga strategi distribusi buku untuk dosen, akademisi, dan penulis umum.'
+        'Ikuti berita penerbitan, pengumuman resmi penerimaan naskah, panduan praktis kepenulisan, '
+        'informasi legalitas ISBN, hingga strategi distribusi buku untuk dosen, akademisi, dan penulis umum.'
     ),
-    'list_heading': 'Pengumuman & Artikel Terbaru',
-    'list_subheading': 'Informasi terbaru seputar program penerbitan dan panduan teknis dari redaksi Penerbit Iwira.',
+    'list_heading': 'Artikel & Berita Terbaru',
+    'list_subheading': 'Kumpulan artikel berita, pengumuman redaksi, dan panduan literasi terbaru dari redaksi Penerbit Iwira.',
 }
+
+ARTICLES_PAGE_DATA = ANNOUNCEMENTS_PAGE_DATA
 
 CONTACT_PAGE_DATA = {
     'page_slug': 'kontak',

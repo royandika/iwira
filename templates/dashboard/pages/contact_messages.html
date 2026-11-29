@@ -1,6 +1,6 @@
 {% extends 'dashboard/base.html' %}
 
-{% block title %}Pesan Kontak Publik | Portal Penerbit Iwira{% endblock %}
+{% block title %}Contact Messages | Penerbit Iwira Portal{% endblock %}
 
 {% block breadcrumbs %}
   {% include 'dashboard/partials/breadcrumbs.html' %}
@@ -9,51 +9,27 @@
 {% block content %}
 <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
   <div class="border-b border-gray-100 px-5 py-4 sm:px-6 dark:border-gray-800">
-    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Pesan Konsultasi Website Publik</h3>
-    <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Daftar pertanyaan dan pengajuan konsultasi naskah dari halaman Kontak publik.</p>
+    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Public Website Contact Messages</h3>
+    <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Questions and manuscript consultation inquiries submitted from the public Contact page.</p>
   </div>
   <div class="max-w-full overflow-x-auto px-4 sm:px-6">
-    <table class="min-w-full">
+    <table
+      class="min-w-full"
+      data-datatable-url="{% url 'dashboard:dt_contact_messages' %}"
+      data-dt-non-orderable="3"
+      data-dt-page-length="15"
+      data-dt-empty-text="No public contact messages yet."
+    >
       <thead class="border-b border-gray-100 dark:border-gray-800">
         <tr>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Pengirim</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Kontak</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Topik &amp; Pesan</th>
-          <th class="py-3.5 text-end text-xs font-medium text-gray-500 dark:text-gray-400">Status Tindak Lanjut</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Sender</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Contact</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Subject &amp; Message</th>
+          <th class="py-3.5 text-end text-xs font-medium text-gray-500 dark:text-gray-400">Follow-Up Status</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-        {% for msg in contact_messages %}
-        <tr>
-          <td class="py-3.5 text-sm font-medium text-gray-800 dark:text-white/90">{{ msg.full_name }}</td>
-          <td class="py-3.5 text-xs text-gray-600 dark:text-gray-300">
-            <p>{{ msg.email }}</p>
-            <p class="text-gray-400">{{ msg.phone }}</p>
-          </td>
-          <td class="py-3.5 text-sm text-gray-600 dark:text-gray-300">
-            <p class="font-medium text-gray-800 dark:text-white/90">{{ msg.subject|default:"Konsultasi Umum" }}</p>
-            <p class="text-xs text-gray-500 dark:text-gray-400">{{ msg.message|truncatechars:110 }}</p>
-          </td>
-          <td class="py-3.5 text-end">
-            <form method="post" action="{% url 'dashboard:contact_message_status' msg.pk %}" class="inline-flex items-center gap-2">
-              {% csrf_token %}
-              <select name="status" class="h-9 rounded-lg border border-gray-300 bg-white px-2.5 text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
-                {% for val, label in status_choices %}
-                  <option value="{{ val }}" {% if msg.status == val %}selected{% endif %}>{{ label }}</option>
-                {% endfor %}
-              </select>
-              <button type="submit" class="rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-600">Simpan</button>
-            </form>
-          </td>
-        </tr>
-        {% empty %}
-        <tr>
-          <td colspan="4" class="py-8 text-center text-sm text-gray-500 dark:text-gray-400">Belum ada pesan kontak publik masuk.</td>
-        </tr>
-        {% endfor %}
-      </tbody>
+      <tbody class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
     </table>
   </div>
-  {% include 'dashboard/partials/pagination.html' %}
 </div>
 {% endblock %}

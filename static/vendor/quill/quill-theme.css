@@ -1,0 +1,120 @@
+/* Quill Editor TailAdmin & Public Theme Integration */
+
+.iwira-quill-sr-textarea {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.iwira-quill-wrapper {
+  position: relative;
+  border-radius: 10px;
+  border: 1px solid #d1d5db;
+  background-color: #ffffff;
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.iwira-quill-wrapper:focus-within {
+  border-color: #9cb9ff;
+  box-shadow: 0 0 0 3px rgba(70, 95, 255, 0.12);
+}
+
+.iwira-quill-wrapper .ql-toolbar.ql-snow {
+  border: 0;
+  border-bottom: 1px solid #e5e7eb;
+  background-color: #f9fafb;
+  padding: 6px 10px;
+  font-family: inherit;
+}
+
+.iwira-quill-wrapper .ql-container.ql-snow {
+  border: 0;
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #1f2937;
+}
+
+.iwira-quill-wrapper .ql-editor {
+  min-height: var(--iwira-quill-min-height, 110px);
+  padding: 10px 14px;
+}
+
+.iwira-quill-wrapper .ql-editor.ql-blank::before {
+  color: #9ca3af;
+  font-style: normal;
+  left: 14px;
+  right: 14px;
+}
+
+/* Dark mode overrides (.dark on html or body) */
+.dark .iwira-quill-wrapper {
+  border-color: #374151;
+  background-color: #111827;
+}
+
+.dark .iwira-quill-wrapper:focus-within {
+  border-color: #465fff;
+  box-shadow: 0 0 0 3px rgba(70, 95, 255, 0.18);
+}
+
+.dark .iwira-quill-wrapper .ql-toolbar.ql-snow {
+  border-bottom-color: #374151;
+  background-color: #1f2937;
+}
+
+.dark .iwira-quill-wrapper .ql-container.ql-snow,
+.dark .iwira-quill-wrapper .ql-editor {
+  color: #f3f4f6;
+}
+
+.dark .iwira-quill-wrapper .ql-editor.ql-blank::before {
+  color: #6b7280;
+}
+
+.dark .iwira-quill-wrapper .ql-snow .ql-stroke {
+  stroke: #d1d5db;
+}
+
+.dark .iwira-quill-wrapper .ql-snow .ql-fill,
+.dark .iwira-quill-wrapper .ql-snow .ql-stroke.ql-fill {
+  fill: #d1d5db;
+}
+
+.dark .iwira-quill-wrapper .ql-snow .ql-picker {
+  color: #d1d5db;
+}
+
+.dark .iwira-quill-wrapper .ql-snow .ql-picker-options {
+  background-color: #1f2937;
+  border-color: #374151;
+}
+
+.dark .iwira-quill-wrapper .ql-snow button:hover .ql-stroke,
+.dark .iwira-quill-wrapper .ql-snow button.ql-active .ql-stroke,
+.dark .iwira-quill-wrapper .ql-snow .ql-picker-label:hover .ql-stroke,
+.dark .iwira-quill-wrapper .ql-snow .ql-picker-label.ql-active .ql-stroke {
+  stroke: #7592ff;
+}
+
+.dark .iwira-quill-wrapper .ql-snow button:hover .ql-fill,
+.dark .iwira-quill-wrapper .ql-snow button.ql-active .ql-fill,
+.dark .iwira-quill-wrapper .ql-snow .ql-picker-label:hover,
+.dark .iwira-quill-wrapper .ql-snow .ql-picker-item:hover,
+.dark .iwira-quill-wrapper .ql-snow .ql-picker-item.ql-selected {
+  color: #7592ff;
+}
+
+.dark .iwira-quill-wrapper .ql-snow button:hover .ql-fill,
+.dark .iwira-quill-wrapper .ql-snow button.ql-active .ql-fill {
+  fill: #7592ff;
+}

@@ -1,0 +1,78 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}{% if is_edit %}Edit User{% else %}Add User{% endif %} | Penerbit Iwira Portal{% endblock %}
+
+{% block breadcrumbs %}
+  {% include 'dashboard/partials/breadcrumbs.html' %}
+{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+  <div class="border-b border-gray-100 px-6 py-5 dark:border-gray-800">
+    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">
+      {% if is_edit %}Edit User: {{ target_user.email }}{% else %}Add New User{% endif %}
+    </h3>
+    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+      {% if is_edit %}
+        Update account details, access role, verification status, or reset user password.
+      {% else %}
+        Create a new user account and assign its role in the Penerbit Iwira portal.
+      {% endif %}
+    </p>
+  </div>
+
+  <form method="post" class="space-y-5 p-4 sm:p-6" data-swal-confirm="{% if is_edit %}edit{% else %}add{% endif %}">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-500/15 dark:text-red-400">
+        {{ form.non_field_errors|join:", " }}
+      </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+      {% include 'dashboard/components/form_field.html' with field=form.first_name %}
+      {% include 'dashboard/components/form_field.html' with field=form.last_name %}
+    </div>
+
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+      {% include 'dashboard/components/form_field.html' with field=form.email %}
+      {% include 'dashboard/components/form_field.html' with field=form.phone %}
+    </div>
+
+    {% include 'dashboard/components/form_field.html' with field=form.role %}
+
+    {% if is_edit %}
+      <div class="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+        <h4 class="mb-3 text-sm font-medium text-gray-800 dark:text-white/90">Change Password (Optional)</h4>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {% include 'dashboard/components/form_field.html' with field=form.new_password1 %}
+          {% include 'dashboard/components/form_field.html' with field=form.new_password2 %}
+        </div>
+      </div>
+    {% else %}
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+        {% include 'dashboard/components/form_field.html' with field=form.password1 %}
+        {% include 'dashboard/components/form_field.html' with field=form.password2 %}
+      </div>
+    {% endif %}
+
+    <div class="flex flex-wrap items-center gap-6">
+      <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+        {{ form.email_verified }}
+        <span>Email Verified</span>
+      </label>
+      <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+        {{ form.is_active }}
+        <span>Account Active</span>
+      </label>
+    </div>
+
+    <div class="flex justify-end gap-3 pt-2">
+      <a href="{% url 'dashboard:users' %}" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">Cancel</a>
+      <button type="submit" class="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">
+        {% if is_edit %}Save Changes{% else %}Save User{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -13,9 +13,9 @@ from django.http import Http404
 from django.templatetags.static import static
 from django.utils.text import slugify
 
-from apps.catalog.models import Book, BookCategory
-from apps.content.models import Announcement
-from apps.publisher.models import AuthorGuideline, PublisherProfile, PublishingService
+from apps.catalog.models import Book, BookCategory, CatalogListing, Publication, SalesChannel
+from apps.content.models import Article
+from apps.publisher.models import PublisherProfile
 
 from .data import (
     ABOUT_PAGE_DATA,
@@ -29,6 +29,7 @@ from .data import (
     HOME_PAGE_DATA,
     SERVICES_PAGE_DATA,
 )
+from .page_content_store import get_public_page_content, get_website_seo_settings
 
 DEFAULT_BOOK_COVER = 'public/images/product-image-1.Dqz5fi0L_KRkj7.avif'
 DEFAULT_BOOK_COVER_MAIN = 'public/images/product-image-main-1.DocbQbk7_Zg1lkn.avif'
@@ -51,43 +52,82 @@ def _serialize_fallback_book(item):
     }
 
 
-def _serialize_db_book(book):
-    author_slug = slugify(book.author) if any(a['slug'] == slugify(book.author) for a in AUTHORS) else None
-    paragraphs = [p.strip() for p in book.description.splitlines() if p.strip()]
-    summary = paragraphs[0] if paragraphs else book.description
-    cover_url = book.cover.url if book.cover else static(DEFAULT_BOOK_COVER)
-    cover_main_url = book.cover.url if book.cover else static(DEFAULT_BOOK_COVER_MAIN)
+def _serialize_catalog_listing(listing):
+    """Serialize a visible CatalogListing linked to a PUBLISHED Publication -> Book."""
+    publication = listing.publication
+    book = publication.book
+    author_display = book.author_display
+    author_slug = (
+        listing.author_slug
+        or (slugify(author_display) if any(a['slug'] == slugify(author_display) for a in AUTHORS) else None)
+    )
+    description_text = listing.effective_description
+    paragraphs = [p.strip() for p in description_text.splitlines() if p.strip()]
+    summary = paragraphs[0] if paragraphs else description_text
+    effective_cover = publication.effective_cover
+    cover_url = effective_cover.url if effective_cover else static(DEFAULT_BOOK_COVER)
+    cover_main_url = effective_cover.url if effective_cover else static(DEFAULT_BOOK_COVER_MAIN)
+    pages_val = publication.pages or 100
+    highlights = listing.highlights or [
+        ('Legalitas Penerbitan Resmi', 'Dikelola dan diterbitkan secara resmi melalui portal Penerbit Iwira.'),
+        ('Standar Mutu Grafika', f'Dicetak dalam format {publication.format} dengan ketebalan {pages_val} halaman.'),
+    ]
+    channels = [
+        {
+            'code': link.channel.code,
+            'name': link.channel.name,
+            'label': link.display_label,
+            'url': link.url,
+        }
+        for link in listing.active_channels
+    ]
+    channels_by_code = {ch['code']: ch['url'] for ch in channels}
     return {
         'slug': book.slug,
         'title': book.title,
         'subtitle': book.subtitle or book.category.name,
         'category': book.category.name,
-        'isbn': book.isbn or 'Dalam Proses ISBN',
-        'e_isbn': book.e_isbn or '-',
-        'author': book.author,
+        'isbn': publication.isbn or 'Dalam Proses ISBN',
+        'e_isbn': publication.e_isbn or '-',
+        'author': author_display,
         'author_slug': author_slug,
-        'author_role': 'Penulis Mitra Penerbit Iwira',
-        'author_bio': f'{book.author} menerbitkan karya resmi ber-ISBN bersama Penerbit Iwira (PT Iwira Media Solusi).',
+        'author_role': listing.author_role or 'Penulis Mitra Penerbit Iwira',
+        'author_bio': (
+            listing.author_bio
+            or f'{author_display} menerbitkan karya resmi ber-ISBN bersama Penerbit Iwira (PT Iwira Media Solusi).'
+        ),
         'summary': summary,
-        'description': book.description,
-        'meta_description': summary[:155],
-        'pages': str(book.pages),
-        'pages_full': f'{book.pages} Halaman',
-        'size': book.format,
-        'size_full': book.format,
-        'paper': 'Bookpaper 72 GSM / Art Carton 260 GSM',
-        'year': str(book.publication_year or 2026),
-        'price_print': _format_idr(book.price) or 'Hubungi Redaksi',
-        'price_ebook': _format_idr(book.ebook_price) or 'Tersedia',
+        'description': description_text,
+        'meta_description': listing.meta_description or summary[:155],
+        'pages': str(pages_val),
+        'pages_full': listing.pages_full or f'{pages_val} Halaman',
+        'edition': publication.edition or 'Cetakan Pertama',
+        'size': publication.format,
+        'size_full': publication.format,
+        'paper': listing.paper or publication.paper or 'Bookpaper 72 GSM / Art Carton 260 GSM',
+        'year': str(publication.publication_year or 2026),
+        'price_print': _format_idr(listing.price) or 'Hubungi Redaksi',
+        'price_ebook': _format_idr(listing.ebook_price) or 'Tersedia',
+        'featured': listing.featured,
+        'display_order': listing.display_order,
         'cover_url': cover_url,
         'cover_main_url': cover_main_url,
-        'format_note': f'Format Standar: {book.format}',
-        'highlights': [
-            ('Legalitas Penerbitan Resmi', 'Dikelola dan diterbitkan secara resmi melalui portal Penerbit Iwira.'),
-            ('Standar Mutu Grafika', f'Dicetak dalam format {book.format} dengan ketebalan {book.pages} halaman.'),
-        ],
-        'chapters': [],
+        'format_note': listing.format_note or f'Format Standar: {publication.format}',
+        'highlights': highlights,
+        'chapters': listing.chapters or [],
+        'channels': channels,
+        'shopee_url': channels_by_code.get('shopee', ''),
+        'tokopedia_url': channels_by_code.get('tokopedia', ''),
     }
+
+
+def _serialize_db_book(book):
+    """Backward-compatible wrapper serializing a Book via its primary Publication and CatalogListing."""
+    pub = book.primary_publication or Publication(book=book)
+    listing = getattr(pub, 'catalog_listing', None) if pub.pk else None
+    if listing is None:
+        listing = CatalogListing(publication=pub)
+    return _serialize_catalog_listing(listing)
 
 
 def _serialize_fallback_announcement(item):
@@ -129,9 +169,9 @@ def _get_active_publisher_profile():
 def get_missing_model_dependencies():
     """Return dependency descriptors for any core public apps still missing models."""
     required = (
-        {'app_label': 'catalog', 'models': ['Book', 'BookCategory']},
-        {'app_label': 'content', 'models': ['Announcement']},
-        {'app_label': 'publisher', 'models': ['PublisherProfile', 'PublishingService', 'AuthorGuideline']},
+        {'app_label': 'catalog', 'models': ['Book', 'BookAuthor', 'BookCategory', 'Publication', 'CatalogListing', 'SalesChannel', 'CatalogListingChannel']},
+        {'app_label': 'content', 'models': ['Article']},
+        {'app_label': 'publisher', 'models': ['PublisherProfile']},
     )
     missing = []
     for dep in required:
@@ -145,12 +185,35 @@ def get_missing_model_dependencies():
     return missing
 
 
-def _seo_context(page_data, *, og_type='website'):
+def build_site_seo_context():
+    seo = get_website_seo_settings()
+    og_image = seo.get('og_image', '').strip()
+    base_url = seo.get('site_base_url', '').strip().rstrip('/')
+    if og_image.startswith('/'):
+        og_image_url = f'{base_url}{og_image}' if base_url else og_image
+    else:
+        og_image_url = og_image
+    return {
+        **seo,
+        'site_base_url': base_url,
+        'og_image_url': og_image_url,
+    }
+
+
+def _seo_context(page_data, *, seo_page_key=None, og_type='website'):
+    site_seo = build_site_seo_context()
+    meta_title = (
+        site_seo.get(f'{seo_page_key}_meta_title') if seo_page_key else ''
+    ) or page_data.get('meta_title') or site_seo.get('default_meta_title', '')
+    meta_description = (
+        site_seo.get(f'{seo_page_key}_meta_description') if seo_page_key else ''
+    ) or page_data.get('meta_description') or site_seo.get('default_meta_description', '')
     return {
         'page_slug': page_data['page_slug'],
-        'meta_title': page_data['meta_title'],
-        'meta_description': page_data['meta_description'],
+        'meta_title': meta_title,
+        'meta_description': meta_description,
         'og_type': og_type,
+        'site_seo': site_seo,
         'missing_model_dependencies': get_missing_model_dependencies(),
     }
 
@@ -161,15 +224,24 @@ def get_home_context():
     if profile:
         page['hero'] = {**HOME_PAGE_DATA['hero'], 'subtitle': profile.tagline}
     return {
-        **_seo_context(page),
+        **_seo_context(page, seo_page_key='home'),
         'page': page,
-        'featured_books': get_catalog_context(per_page=4)['books'],
+        'featured_books': get_catalog_context(per_page=4, featured_first=True)['books'],
         'latest_announcements': get_announcements_context(per_page=3)['articles'],
     }
 
 
 def get_about_context():
     page = dict(ABOUT_PAGE_DATA)
+    page_content = get_public_page_content('tentang-kami')
+    raw_intro = str(page_content.get('intro_paragraph', '') or '').strip()
+    about_intro_paragraphs = [
+        chunk.strip()
+        for chunk in raw_intro.split('\n\n')
+        if chunk.strip()
+    ]
+    if not about_intro_paragraphs and raw_intro:
+        about_intro_paragraphs = [raw_intro]
     profile = _get_active_publisher_profile()
     if profile:
         page['title'] = f'Profil Penerbit {profile.legal_name}'
@@ -185,76 +257,64 @@ def get_about_context():
             ABOUT_PAGE_DATA['legal_items'][4],
         ]
     return {
-        **_seo_context(page),
+        **_seo_context(page, seo_page_key='about'),
         'page': page,
+        'page_content': page_content,
+        'about_intro_paragraphs': about_intro_paragraphs,
+        'has_db_profile': profile is not None,
     }
 
 
 def get_services_context():
     page = dict(SERVICES_PAGE_DATA)
-    try:
-        has_services = PublishingService.objects.exists()
-        if has_services:
-            published_services = PublishingService.objects.filter(is_published=True).order_by('display_order', 'id')
-            page['pillars'] = [
-                {
-                    'badge': svc.badge or 'Layanan Penerbitan',
-                    'title': svc.name,
-                    'subtitle': _format_idr(svc.price) if svc.price is not None else 'Konsultasi Fleksibel',
-                    'description': svc.description,
-                    'features': svc.feature_list or [svc.description],
-                }
-                for svc in published_services
-            ]
-    except (OperationalError, ProgrammingError):
-        pass
     return {
-        **_seo_context(page),
+        **_seo_context(page, seo_page_key='services'),
         'page': page,
+        'page_content': get_public_page_content('layanan'),
     }
 
 
 def get_author_guide_context():
     page = dict(AUTHOR_GUIDE_DATA)
-    try:
-        has_guidelines = AuthorGuideline.objects.exists()
-        if has_guidelines:
-            published = list(AuthorGuideline.objects.filter(is_published=True).order_by('display_order', 'id'))
-            reqs = [g for g in published if g.section_group == AuthorGuideline.GROUP_REQUIREMENT]
-            faqs = [g for g in published if g.section_group == AuthorGuideline.GROUP_FAQ]
-            if reqs:
-                page['requirements'] = [
-                    {'title': g.title, 'items': g.point_list}
-                    for g in reqs
-                ]
-            if faqs:
-                page['faqs'] = [(g.title, g.content) for g in faqs]
-            page['db_guidelines'] = published
-    except (OperationalError, ProgrammingError):
-        pass
     return {
-        **_seo_context(page),
+        **_seo_context(page, seo_page_key='author_guide'),
         'page': page,
+        'page_content': get_public_page_content('panduan-penulis'),
     }
 
 
 def _using_db_catalog():
     try:
-        return Book.objects.exists()
+        return (
+            CatalogListing.objects.filter(
+                publication__production_status=Publication.STATUS_PUBLISHED,
+                is_visible=True,
+            ).exists()
+            or Publication.objects.filter(production_status=Publication.STATUS_PUBLISHED).exists()
+        )
     except (OperationalError, ProgrammingError):
         return False
 
 
-def get_catalog_context(category='', page_number=None, per_page=4):
+def get_catalog_context(category='', page_number=None, per_page=4, *, featured_first=False):
     normalized_category = category.strip()
     if normalized_category == 'Semua Kategori':
         normalized_category = ''
 
     if _using_db_catalog():
-        qs = Book.objects.filter(publication_status=Book.STATUS_PUBLISHED).select_related('category')
+        ordering = ('-featured', 'display_order', '-created_at') if featured_first else ('display_order', '-featured', '-created_at')
+        qs = (
+            CatalogListing.objects.select_related('publication', 'publication__book', 'publication__book__category')
+            .prefetch_related('publication__book__book_authors__author', 'channel_links__channel')
+            .filter(
+                publication__production_status=Publication.STATUS_PUBLISHED,
+                is_visible=True,
+            )
+            .order_by(*ordering)
+        )
         if normalized_category:
-            qs = qs.filter(category__name=normalized_category)
-        all_books = [_serialize_db_book(book) for book in qs]
+            qs = qs.filter(publication__book__category__name=normalized_category)
+        all_books = [_serialize_catalog_listing(listing) for listing in qs]
         db_cats = list(
             BookCategory.objects.filter(is_active=True)
             .order_by('display_order', 'name')
@@ -272,21 +332,23 @@ def get_catalog_context(category='', page_number=None, per_page=4):
     paginator = Paginator(all_books, per_page)
     page_obj = paginator.get_page(page_number)
 
+    site_seo = build_site_seo_context()
     if normalized_category:
-        meta_title = f'Katalog {normalized_category} | Penerbit Iwira'
+        meta_title = f'Katalog {normalized_category} | {site_seo.get("site_name") or "Penerbit Iwira"}'
         meta_description = (
             f'Koleksi buku kategori {normalized_category} ber-ISBN resmi terbitan '
             'Penerbit Iwira (PT Iwira Media Solusi).'
         )
     else:
-        meta_title = CATALOG_PAGE_DATA['meta_title']
-        meta_description = CATALOG_PAGE_DATA['meta_description']
+        meta_title = site_seo.get('catalog_meta_title') or CATALOG_PAGE_DATA['meta_title']
+        meta_description = site_seo.get('catalog_meta_description') or CATALOG_PAGE_DATA['meta_description']
 
     return {
         'page_slug': CATALOG_PAGE_DATA['page_slug'],
         'meta_title': meta_title,
         'meta_description': meta_description,
         'og_type': 'website',
+        'site_seo': site_seo,
         'page': CATALOG_PAGE_DATA,
         'books': page_obj.object_list,
         'page_obj': page_obj,
@@ -299,24 +361,32 @@ def get_catalog_context(category='', page_number=None, per_page=4):
 
 def get_book_detail_context(slug):
     if _using_db_catalog():
-        db_book = Book.objects.filter(
-            slug=slug,
-            publication_status=Book.STATUS_PUBLISHED,
-        ).select_related('category').first()
-        if not db_book:
+        listing = (
+            CatalogListing.objects.select_related('publication', 'publication__book', 'publication__book__category')
+            .prefetch_related('publication__book__book_authors__author', 'channel_links__channel')
+            .filter(
+                publication__book__slug=slug,
+                publication__production_status=Publication.STATUS_PUBLISHED,
+                is_visible=True,
+            )
+            .first()
+        )
+        if not listing:
             raise Http404('Buku tidak ditemukan.')
-        book = _serialize_db_book(db_book)
+        book = _serialize_catalog_listing(listing)
     else:
         raw_book = next((item for item in BOOKS if item['slug'] == slug), None)
         if not raw_book:
             raise Http404('Buku tidak ditemukan.')
         book = _serialize_fallback_book(raw_book)
 
+    site_seo = build_site_seo_context()
     return {
         'page_slug': book['slug'],
-        'meta_title': f"{book['title']} | Penerbit Iwira",
+        'meta_title': f"{book['title']} | {site_seo.get('site_name') or 'Penerbit Iwira'}",
         'meta_description': book.get('meta_description') or book['summary'],
         'og_type': 'book',
+        'site_seo': site_seo,
         'book': book,
         'breadcrumbs': [
             {'label': 'Katalog Buku', 'url_name': 'public:books'},
@@ -327,13 +397,18 @@ def get_book_detail_context(slug):
 
 
 def get_authors_context(page_number=None, per_page=4):
+    site_seo = build_site_seo_context()
     paginator = Paginator(AUTHORS, per_page)
     page_obj = paginator.get_page(page_number)
     return {
         'page_slug': 'penulis',
-        'meta_title': 'Daftar Penulis & Akademisi | Penerbit Iwira',
-        'meta_description': 'Profil dosen, peneliti, praktisi, dan penulis buku ber-ISBN terbitan Penerbit Iwira.',
+        'meta_title': site_seo.get('authors_meta_title') or 'Daftar Penulis & Akademisi | Penerbit Iwira',
+        'meta_description': (
+            site_seo.get('authors_meta_description')
+            or 'Profil dosen, peneliti, praktisi, dan penulis buku ber-ISBN terbitan Penerbit Iwira.'
+        ),
         'og_type': 'website',
+        'site_seo': site_seo,
         'authors': page_obj.object_list,
         'page_obj': page_obj,
         'missing_model_dependencies': get_missing_model_dependencies(),
@@ -344,12 +419,14 @@ def get_author_detail_context(slug):
     author = next((item for item in AUTHORS if item['slug'] == slug), None)
     if not author:
         raise Http404('Penulis tidak ditemukan.')
+    site_seo = build_site_seo_context()
     author_books = [_serialize_fallback_book(b) for b in BOOKS if b['author_slug'] == slug]
     return {
         'page_slug': author['slug'],
-        'meta_title': f"{author['name']} | Profil Penulis Penerbit Iwira",
+        'meta_title': f"{author['name']} | Profil Penulis {site_seo.get('site_name') or 'Penerbit Iwira'}",
         'meta_description': author['bio'],
         'og_type': 'profile',
+        'site_seo': site_seo,
         'author': author,
         'author_books': author_books,
         'breadcrumbs': [
@@ -362,14 +439,14 @@ def get_author_detail_context(slug):
 
 def _using_db_announcements():
     try:
-        return Announcement.objects.exists()
+        return Article.objects.exists()
     except (OperationalError, ProgrammingError):
         return False
 
 
 def get_announcements_context(page_number=None, per_page=2):
     if _using_db_announcements():
-        live = [_serialize_db_announcement(ann) for ann in Announcement.objects.published()]
+        live = [_serialize_db_announcement(ann) for ann in Article.objects.published()]
         if live:
             featured_article = live[0]
             remaining_articles = live[1:] if len(live) > 1 else live
@@ -384,7 +461,7 @@ def get_announcements_context(page_number=None, per_page=2):
     paginator = Paginator(remaining_articles, per_page)
     page_obj = paginator.get_page(page_number)
     return {
-        **_seo_context(ANNOUNCEMENTS_PAGE_DATA),
+        **_seo_context(ANNOUNCEMENTS_PAGE_DATA, seo_page_key='announcements'),
         'page': ANNOUNCEMENTS_PAGE_DATA,
         'featured_article': featured_article,
         'articles': page_obj.object_list,
@@ -394,10 +471,10 @@ def get_announcements_context(page_number=None, per_page=2):
 
 def get_announcement_detail_context(slug):
     if _using_db_announcements():
-        live_qs = Announcement.objects.published()
+        live_qs = Article.objects.published()
         db_ann = live_qs.filter(slug=slug).first()
         if not db_ann:
-            raise Http404('Pengumuman atau artikel tidak ditemukan.')
+            raise Http404('Artikel tidak ditemukan.')
         article = _serialize_db_announcement(db_ann)
         related_articles = [_serialize_db_announcement(rel) for rel in live_qs.exclude(pk=db_ann.pk)[:2]]
     else:
@@ -409,7 +486,7 @@ def get_announcement_detail_context(slug):
             None,
         )
         if not raw_article:
-            raise Http404('Pengumuman atau artikel tidak ditemukan.')
+            raise Http404('Artikel tidak ditemukan.')
         article = _serialize_fallback_announcement(raw_article)
         related_articles = [
             _serialize_fallback_announcement(item)
@@ -417,15 +494,17 @@ def get_announcement_detail_context(slug):
             if item['slug'] != article['slug']
         ][:2]
 
+    site_seo = build_site_seo_context()
     return {
         'page_slug': article['slug'],
-        'meta_title': f"{article['title']} | Pengumuman & Ruang Literasi Penerbit Iwira",
+        'meta_title': f"{article['title']} | Artikel dan Ruang Literasi {site_seo.get('site_name') or 'Penerbit Iwira'}",
         'meta_description': article.get('meta_description') or article['excerpt'],
         'og_type': 'article',
+        'site_seo': site_seo,
         'article': article,
         'related_articles': related_articles,
         'breadcrumbs': [
-            {'label': 'Pengumuman & Literasi', 'url_name': 'public:announcements'},
+            {'label': 'Artikel dan Ruang Literasi', 'url_name': 'public:articles'},
             {'label': article['category'], 'url_name': None},
         ],
         'missing_model_dependencies': get_missing_model_dependencies(),
@@ -440,7 +519,7 @@ def get_contact_context(form):
         page['office_location'] = profile.city
         page['email'] = profile.email
     return {
-        **_seo_context(page),
+        **_seo_context(page, seo_page_key='contact'),
         'page': page,
         'form': form,
     }

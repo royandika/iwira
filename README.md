@@ -51,3 +51,7 @@ pip install -r requirements.txt
 - [Panduan Deployment Produksi](file:///C:/laragon/www/iwira/docs/DEPLOYMENT.md)
 - [Daftar Periksa Keamanan](file:///C:/laragon/www/iwira/docs/SECURITY_CHECKLIST.md)
 - [Strategi Backup & Restore](file:///C:/laragon/www/iwira/docs/BACKUP_RESTORE.md)
+
+## Aktivasi server
+$ .\.venv\Scripts\Activate.ps1
+$ py manage.py runserver

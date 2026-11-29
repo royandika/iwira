@@ -178,6 +178,10 @@ STATIC_ROOT = Path(os.environ.get('STATIC_ROOT', str(BASE_DIR / 'staticfiles')))
 MEDIA_URL = '/media/'
 MEDIA_ROOT = Path(os.environ.get('MEDIA_ROOT', str(BASE_DIR / 'media')))
 PRIVATE_MEDIA_ROOT = Path(os.environ.get('PRIVATE_MEDIA_ROOT', str(BASE_DIR / 'private_media')))
+PRIVATE_DATA_ROOT = Path(os.environ.get('PRIVATE_DATA_ROOT', str(BASE_DIR / 'private_data')))
+PUBLIC_PAGES_CONTENT_FILE = Path(
+    os.environ.get('PUBLIC_PAGES_CONTENT_FILE', str(PRIVATE_DATA_ROOT / 'public_pages_content.json'))
+)
 
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024  # 5 MB
 DATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024  # 20 MB

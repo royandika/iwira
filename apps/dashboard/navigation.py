@@ -1,5 +1,7 @@
 """Dynamic role- and permission-based sidebar navigation builder for the TailAdmin dashboard."""
 
+from django.urls import reverse
+
 from apps.accounts.models import User
 
 
@@ -72,6 +74,13 @@ SIDEBAR_CONFIG = {
                     'required_perms': ('accounts.manage_publisher_data',),
                 },
                 {
+                    'label': 'Catalog',
+                    'url_name': 'dashboard:catalog',
+                    'active_keys': ['catalog', 'catalog_manage', 'sales_channels'],
+                    'icon': 'tag',
+                    'required_perms': ('accounts.manage_publisher_data',),
+                },
+                {
                     'label': 'Categories',
                     'url_name': 'dashboard:categories',
                     'active_keys': ['categories'],
@@ -79,24 +88,10 @@ SIDEBAR_CONFIG = {
                     'required_perms': ('accounts.manage_publisher_data',),
                 },
                 {
-                    'label': 'Announcements',
-                    'url_name': 'dashboard:announcements',
-                    'active_keys': ['announcements', 'articles'],
+                    'label': 'Articles',
+                    'url_name': 'dashboard:articles',
+                    'active_keys': ['articles', 'announcements'],
                     'icon': 'megaphone',
-                    'required_perms': ('accounts.manage_publisher_data',),
-                },
-                {
-                    'label': 'Services',
-                    'url_name': 'dashboard:services',
-                    'active_keys': ['services', 'publisher'],
-                    'icon': 'briefcase',
-                    'required_perms': ('accounts.manage_publisher_data',),
-                },
-                {
-                    'label': 'Guidelines',
-                    'url_name': 'dashboard:guidelines',
-                    'active_keys': ['guidelines'],
-                    'icon': 'document',
                     'required_perms': ('accounts.manage_publisher_data',),
                 },
                 {
@@ -231,10 +226,85 @@ SIDEBAR_CONFIG = {
 }
 
 
+OTHER_SIDEBAR_ITEMS = [
+    {
+        'label': 'Website Settings',
+        'url_name': 'dashboard:website_seo_settings',
+        'active_keys': ['website_seo_settings', 'page_contents', 'page_content_edit'],
+        'icon': 'settings',
+        'roles': (User.Role.PUBLISHER,),
+        'required_perms': ('accounts.manage_publisher_data',),
+        'children': [
+            {
+                'label': 'Metadata & SEO',
+                'url_name': 'dashboard:website_seo_settings',
+                'active_keys': ['website_seo_settings'],
+                'active_slug': 'seo',
+            },
+            {
+                'label': 'About Us',
+                'url_name': 'dashboard:page_content_edit',
+                'url_kwargs': {'page_slug': 'tentang-kami'},
+                'active_keys': ['page_content_edit'],
+                'active_slug': 'tentang-kami',
+            },
+            {
+                'label': 'Services',
+                'url_name': 'dashboard:page_content_edit',
+                'url_kwargs': {'page_slug': 'layanan'},
+                'active_keys': ['page_content_edit'],
+                'active_slug': 'layanan',
+            },
+            {
+                'label': 'Author Guide',
+                'url_name': 'dashboard:page_content_edit',
+                'url_kwargs': {'page_slug': 'panduan-penulis'},
+                'active_keys': ['page_content_edit'],
+                'active_slug': 'panduan-penulis',
+            },
+        ],
+    },
+    {
+        'label': 'Public Website',
+        'url_name': 'public:home',
+        'active_keys': (),
+        'icon': 'globe',
+        'required_perms': (),
+    },
+]
+
+
 def _user_has_all_perms(user, perms):
     if user.is_superuser:
         return True
     return all(user.has_perm(perm) for perm in perms)
+
+
+def _user_matches_roles(user, roles):
+    if not roles:
+        return True
+    effective_role = User.Role.ADMIN if user.is_superuser else getattr(user, 'role', User.Role.AUTHOR)
+    return effective_role in roles
+
+
+def _resolve_sidebar_item(item):
+    """Build a template-ready sidebar item dictionary with resolved URLs and optional children."""
+    resolved = {
+        **item,
+        'url': reverse(item['url_name'], kwargs=item.get('url_kwargs')),
+    }
+    if item.get('children'):
+        resolved['children'] = [_resolve_sidebar_item(child) for child in item['children']]
+    return resolved
+
+
+def _filter_sidebar_items(user, raw_items):
+    return [
+        _resolve_sidebar_item(item)
+        for item in raw_items
+        if _user_matches_roles(user, item.get('roles'))
+        and _user_has_all_perms(user, item.get('required_perms', ()))
+    ]
 
 
 def get_sidebar_groups_for_user(user):
@@ -247,13 +317,17 @@ def get_sidebar_groups_for_user(user):
 
     visible_groups = []
     for group in role_groups:
-        items = [
-            item for item in group['items']
-            if _user_has_all_perms(user, item.get('required_perms', ()))
-        ]
+        items = _filter_sidebar_items(user, group['items'])
         if items:
             visible_groups.append({
                 'group_label': group['group_label'],
                 'items': items,
             })
     return visible_groups
+
+
+def get_other_sidebar_items_for_user(user):
+    """Build filtered items for the 'OTHERS' sidebar section."""
+    if not getattr(user, 'is_authenticated', False):
+        return []
+    return _filter_sidebar_items(user, OTHER_SIDEBAR_ITEMS)

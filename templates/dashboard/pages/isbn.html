@@ -1,6 +1,6 @@
 {% extends 'dashboard/base.html' %}
 
-{% block title %}Manajemen ISBN | Portal Penerbit Iwira{% endblock %}
+{% block title %}ISBN &amp; CIP Management | Penerbit Iwira Portal{% endblock %}
 
 {% block breadcrumbs %}
   {% include 'dashboard/partials/breadcrumbs.html' %}
@@ -9,35 +9,26 @@
 {% block content %}
 <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
   <div class="border-b border-gray-100 px-5 py-4 sm:px-6 dark:border-gray-800">
-    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Registri ISBN &amp; KDT Perpusnas</h3>
-    <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Pemantauan nomor ISBN Cetak dan E-ISBN resmi terbitan PT Iwira Media Solusi.</p>
+    <h3 class="text-base font-medium text-gray-800 dark:text-white/90">ISBN &amp; CIP Registry</h3>
+    <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Monitoring official Print ISBN and E-ISBN numbers published by PT Iwira Media Solusi.</p>
   </div>
   <div class="max-w-full overflow-x-auto px-4 sm:px-6">
-    <table class="min-w-full">
+    <table
+      class="min-w-full"
+      data-datatable-url="{% url 'dashboard:dt_isbn' %}"
+      data-dt-empty-text="No ISBN records found."
+    >
       <thead class="border-b border-gray-100 dark:border-gray-800">
         <tr>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">ISBN Cetak</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Print ISBN</th>
           <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">E-ISBN</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Judul Buku</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Penulis</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Tahun</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Book Title</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Author</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Year</th>
           <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Status</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-        {% for row in isbn_rows %}
-        <tr>
-          <td class="py-3.5 text-sm font-medium text-gray-800 dark:text-white/90">{{ row.isbn }}</td>
-          <td class="py-3.5 text-sm text-gray-600 dark:text-gray-300">{{ row.e_isbn }}</td>
-          <td class="py-3.5 text-sm text-gray-800 dark:text-white/90">{{ row.title }}</td>
-          <td class="py-3.5 text-sm text-gray-500 dark:text-gray-400">{{ row.author }}</td>
-          <td class="py-3.5 text-sm text-gray-500 dark:text-gray-400">{{ row.year }}</td>
-          <td class="py-3.5 text-sm">
-            <span class="inline-flex rounded-lg bg-green-50 px-2 py-0.5 text-xs font-medium text-green-600 dark:bg-green-500/15 dark:text-green-500">{{ row.status }}</span>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
+      <tbody class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
     </table>
   </div>
 </div>
