@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
@@ -68,21 +69,32 @@ def _get_dev_secret_key():
 
 
 _IS_VERCEL = bool(os.environ.get('VERCEL') or os.environ.get('VERCEL_URL'))
+_IS_BUILD_STEP = bool(os.environ.get('CI')) or any(
+    cmd in sys.argv for cmd in ('collectstatic',)
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = _env_bool('DJANGO_DEBUG', default=not _IS_VERCEL)
+_DEBUG_RAW = _env_str('DJANGO_DEBUG') or _env_str('DEBUG')
+DEBUG = (
+    _DEBUG_RAW.lower() in ('1', 'true', 'yes', 'on')
+    if _DEBUG_RAW != ''
+    else (not _IS_VERCEL)
+)
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = _env_str('DJANGO_SECRET_KEY')
+SECRET_KEY = _env_str('DJANGO_SECRET_KEY') or _env_str('SECRET_KEY')
 if not SECRET_KEY:
-    if DEBUG:
+    if DEBUG or _IS_BUILD_STEP:
         SECRET_KEY = _get_dev_secret_key()
     else:
-        raise ImproperlyConfigured('DJANGO_SECRET_KEY environment variable must be set when DEBUG is False.')
+        raise ImproperlyConfigured(
+            'DJANGO_SECRET_KEY (or SECRET_KEY) environment variable must be set when DEBUG is False.'
+        )
 
+_RAW_ALLOWED_HOSTS = _env_str('DJANGO_ALLOWED_HOSTS') or _env_str('ALLOWED_HOSTS')
 ALLOWED_HOSTS = [
     h.strip()
-    for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',')
+    for h in _RAW_ALLOWED_HOSTS.split(',')
     if h.strip()
 ]
 for _vercel_host in (
