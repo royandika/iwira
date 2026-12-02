@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 import os
 from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
 
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management.utils import get_random_secret_key
@@ -20,11 +21,38 @@ from django.core.management.utils import get_random_secret_key
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _load_dotenv(env_path):
+    """Load key=value pairs from a local .env file without overriding system env vars."""
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding='utf-8').splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        if line.startswith('export '):
+            line = line[7:].strip()
+        key, value = line.split('=', 1)
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
+            value = value[1:-1]
+        if key:
+            os.environ.setdefault(key, value)
+
+
+_load_dotenv(BASE_DIR / '.env')
+
+
 def _env_bool(name, default=False):
     val = os.environ.get(name)
     if val is None or val == '':
         return default
     return val.strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def _env_str(name, default=''):
+    val = (os.environ.get(name) or '').strip()
+    return val or default
 
 
 def _get_dev_secret_key():
@@ -52,6 +80,9 @@ ALLOWED_HOSTS = [
     for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',')
     if h.strip()
 ]
+_VERCEL_URL = os.environ.get('VERCEL_URL', '').strip()
+if _VERCEL_URL and _VERCEL_URL not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_VERCEL_URL)
 if not DEBUG and not ALLOWED_HOSTS:
     raise ImproperlyConfigured('DJANGO_ALLOWED_HOSTS environment variable must be set when DEBUG is False.')
 
@@ -60,6 +91,10 @@ CSRF_TRUSTED_ORIGINS = [
     for origin in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',')
     if origin.strip()
 ]
+if _VERCEL_URL:
+    _vercel_origin = f'https://{_VERCEL_URL}'
+    if _vercel_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_vercel_origin)
 
 
 # Application definition
@@ -115,28 +150,71 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 
 # Database
-# Supports SQLite locally and PostgreSQL/MySQL in production via environment variables.
+# Local default uses SQLite; production uses PostgreSQL via DATABASE_URL (or DB_* env vars).
 
-_DB_ENGINE = os.environ.get('DB_ENGINE', 'django.db.backends.sqlite3').strip()
-if _DB_ENGINE == 'django.db.backends.sqlite3':
-    DATABASES = {
-        'default': {
+def _build_database_config():
+    database_url = os.environ.get('DATABASE_URL', '').strip()
+    if database_url:
+        parsed = urlparse(database_url)
+        scheme = parsed.scheme.lower()
+        if scheme in ('postgres', 'postgresql', 'pgsql'):
+            host = parsed.hostname or ''
+            port = str(parsed.port) if parsed.port else '5432'
+            options = {k: v[-1] for k, v in parse_qs(parsed.query).items() if v}
+            sslmode = options.get('sslmode') or os.environ.get('DB_SSLMODE', '').strip()
+            if not sslmode and host not in ('', 'localhost', '127.0.0.1', '::1'):
+                sslmode = 'require'
+            if sslmode:
+                options['sslmode'] = sslmode
+            config = {
+                'ENGINE': 'django.db.backends.postgresql',
+                'NAME': unquote(parsed.path.lstrip('/')),
+                'USER': unquote(parsed.username or ''),
+                'PASSWORD': unquote(parsed.password or ''),
+                'HOST': host,
+                'PORT': port,
+                'CONN_MAX_AGE': int(os.environ.get('DB_CONN_MAX_AGE') or '0'),
+                'DISABLE_SERVER_SIDE_CURSORS': _env_bool(
+                    'DB_DISABLE_SERVER_SIDE_CURSORS',
+                    default=(port == '6543'),
+                ),
+            }
+            if options:
+                config['OPTIONS'] = options
+            return config
+        if scheme == 'sqlite':
+            db_path = unquote(parsed.path.lstrip('/')) if parsed.path else str(BASE_DIR / 'db.sqlite3')
+            return {
+                'ENGINE': 'django.db.backends.sqlite3',
+                'NAME': Path(db_path),
+            }
+        raise ImproperlyConfigured(f'Unsupported DATABASE_URL scheme: {parsed.scheme}')
+
+    db_engine = (os.environ.get('DB_ENGINE') or 'django.db.backends.sqlite3').strip()
+    if db_engine == 'django.db.backends.sqlite3':
+        return {
             'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': Path(os.environ.get('DB_NAME', str(BASE_DIR / 'db.sqlite3'))),
+            'NAME': Path(os.environ.get('DB_NAME') or str(BASE_DIR / 'db.sqlite3')),
         }
+
+    config = {
+        'ENGINE': db_engine,
+        'NAME': os.environ.get('DB_NAME') or 'iwira',
+        'USER': os.environ.get('DB_USER', ''),
+        'PASSWORD': os.environ.get('DB_PASSWORD', ''),
+        'HOST': os.environ.get('DB_HOST') or '127.0.0.1',
+        'PORT': os.environ.get('DB_PORT') or '5432',
+        'CONN_MAX_AGE': int(os.environ.get('DB_CONN_MAX_AGE') or '60'),
     }
-else:
-    DATABASES = {
-        'default': {
-            'ENGINE': _DB_ENGINE,
-            'NAME': os.environ.get('DB_NAME', 'iwira'),
-            'USER': os.environ.get('DB_USER', ''),
-            'PASSWORD': os.environ.get('DB_PASSWORD', ''),
-            'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
-            'PORT': os.environ.get('DB_PORT', '5432'),
-            'CONN_MAX_AGE': int(os.environ.get('DB_CONN_MAX_AGE', '60')),
-        }
-    }
+    sslmode = os.environ.get('DB_SSLMODE', '').strip()
+    if sslmode:
+        config['OPTIONS'] = {'sslmode': sslmode}
+    return config
+
+
+DATABASES = {
+    'default': _build_database_config(),
+}
 
 
 # Password validation
@@ -173,15 +251,38 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
-STATIC_ROOT = Path(os.environ.get('STATIC_ROOT', str(BASE_DIR / 'staticfiles')))
+STATIC_ROOT = Path(_env_str('STATIC_ROOT', str(BASE_DIR / 'staticfiles')))
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = Path(os.environ.get('MEDIA_ROOT', str(BASE_DIR / 'media')))
-PRIVATE_MEDIA_ROOT = Path(os.environ.get('PRIVATE_MEDIA_ROOT', str(BASE_DIR / 'private_media')))
-PRIVATE_DATA_ROOT = Path(os.environ.get('PRIVATE_DATA_ROOT', str(BASE_DIR / 'private_data')))
+MEDIA_ROOT = Path(_env_str('MEDIA_ROOT', str(BASE_DIR / 'media')))
+PRIVATE_MEDIA_ROOT = Path(_env_str('PRIVATE_MEDIA_ROOT', str(BASE_DIR / 'private_media')))
+PRIVATE_DATA_ROOT = Path(_env_str('PRIVATE_DATA_ROOT', str(BASE_DIR / 'private_data')))
 PUBLIC_PAGES_CONTENT_FILE = Path(
-    os.environ.get('PUBLIC_PAGES_CONTENT_FILE', str(PRIVATE_DATA_ROOT / 'public_pages_content.json'))
+    _env_str('PUBLIC_PAGES_CONTENT_FILE', str(PRIVATE_DATA_ROOT / 'public_pages_content.json'))
 )
+
+# Supabase Storage (digunakan otomatis di Vercel / produksi jika SUPABASE_URL & SUPABASE_SECRET_KEY / SUPABASE_SERVICE_ROLE_KEY diisi)
+SUPABASE_URL = _env_str('SUPABASE_URL')
+SUPABASE_SECRET_KEY = _env_str('SUPABASE_SECRET_KEY')
+SUPABASE_SERVICE_ROLE_KEY = _env_str('SUPABASE_SERVICE_ROLE_KEY') or SUPABASE_SECRET_KEY
+SUPABASE_PUBLIC_BUCKET = _env_str('SUPABASE_PUBLIC_BUCKET', 'iwira-public-media')
+SUPABASE_PRIVATE_BUCKET = _env_str('SUPABASE_PRIVATE_BUCKET', 'iwira-private-media')
+SUPABASE_STORAGE_TIMEOUT = int(_env_str('SUPABASE_STORAGE_TIMEOUT', '20'))
+_USE_SUPABASE_STORAGE_ENV = os.environ.get('USE_SUPABASE_STORAGE', '').strip()
+SUPABASE_STORAGE_ENABLED = (
+    _env_bool('USE_SUPABASE_STORAGE')
+    if _USE_SUPABASE_STORAGE_ENV != ''
+    else None
+)
+
+STORAGES = {
+    'default': {
+        'BACKEND': 'apps.core.storage.DynamicPublicMediaStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+    },
+}
 
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024  # 5 MB
 DATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024  # 20 MB
@@ -206,7 +307,7 @@ SECURE_SSL_REDIRECT = _env_bool('DJANGO_SECURE_SSL_REDIRECT', default=not DEBUG)
 SESSION_COOKIE_SECURE = _env_bool('DJANGO_SESSION_COOKIE_SECURE', default=not DEBUG)
 CSRF_COOKIE_SECURE = _env_bool('DJANGO_CSRF_COOKIE_SECURE', default=not DEBUG)
 SECURE_HSTS_SECONDS = int(
-    os.environ.get('DJANGO_SECURE_HSTS_SECONDS', '0' if DEBUG else '31536000')
+    _env_str('DJANGO_SECURE_HSTS_SECONDS', '0' if DEBUG else '31536000')
 )
 SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool(
     'DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS',
@@ -234,7 +335,7 @@ if _EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend':
             'BACKEND': _EMAIL_BACKEND,
             'OPTIONS': {
                 'host': _EMAIL_HOST or 'localhost',
-                'port': int(os.environ.get('EMAIL_PORT', '587')),
+                'port': int(_env_str('EMAIL_PORT', '587')),
                 'username': os.environ.get('EMAIL_HOST_USER', ''),
                 'password': os.environ.get('EMAIL_HOST_PASSWORD', ''),
                 'use_tls': _env_bool('EMAIL_USE_TLS', default=True),
@@ -249,8 +350,8 @@ else:
         },
     }
 
-DEFAULT_FROM_EMAIL = os.environ.get(
+DEFAULT_FROM_EMAIL = _env_str(
     'DEFAULT_FROM_EMAIL',
     'Penerbit Iwira <no-reply@iwiramediasolusi.web.id>',
 )
-EMAIL_VERIFICATION_MAX_AGE = int(os.environ.get('EMAIL_VERIFICATION_MAX_AGE', '86400'))
+EMAIL_VERIFICATION_MAX_AGE = int(_env_str('EMAIL_VERIFICATION_MAX_AGE', '86400'))

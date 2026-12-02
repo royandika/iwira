@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import Q
 from django.utils.text import slugify
 
@@ -430,8 +431,10 @@ class BookForm(forms.ModelForm):
                     order_num += 1
 
     def save(self, commit=True):
-        book = super().save(commit=commit)
-        if commit:
+        if not commit:
+            return super().save(commit=False)
+        with transaction.atomic():
+            book = super().save(commit=True)
             self.sync_book_authors(book)
         return book
 
@@ -490,16 +493,21 @@ class PublicationForm(forms.ModelForm):
         from apps.catalog.models import normalize_isbn
 
         compact = normalize_isbn(normalized)
-        for other in Publication.objects.exclude(pk=self.instance.pk).exclude(isbn__isnull=True).exclude(isbn=''):
-            if normalize_isbn(other.isbn) == compact:
-                raise forms.ValidationError(f'Nomor ISBN "{normalized}" sudah terdaftar pada publikasi lain.')
+        if Publication.objects.exclude(pk=self.instance.pk).filter(isbn_normalized=compact).exists():
+            raise forms.ValidationError(f'Nomor ISBN "{normalized}" sudah terdaftar pada publikasi lain.')
         return normalized
 
     def clean_e_isbn(self):
         raw = (self.cleaned_data.get('e_isbn') or '').strip()
         if not raw:
             return ''
-        return validate_isbn_value(raw)
+        normalized = validate_isbn_value(raw)
+        from apps.catalog.models import normalize_isbn
+
+        compact = normalize_isbn(normalized)
+        if Publication.objects.exclude(pk=self.instance.pk).filter(e_isbn_normalized=compact).exists():
+            raise forms.ValidationError(f'Nomor E-ISBN "{normalized}" sudah terdaftar pada publikasi lain.')
+        return normalized
 
     def _post_clean(self):
         # Defer cross-model release completeness validation until views.py links Book + BookAuthor + Cover.
@@ -726,8 +734,9 @@ class CatalogListingForm(forms.ModelForm):
             pad_defaults=('Bab', 'Judul Bab', ''),
         )
         if commit:
-            obj.save()
-            self.sync_channels(obj)
+            with transaction.atomic():
+                obj.save()
+                self.sync_channels(obj)
         return obj
 
 

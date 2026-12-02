@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from django.conf import settings
-from django.db import models
+from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 from django.utils.text import get_valid_filename
 
@@ -164,11 +164,19 @@ class ManuscriptSubmission(models.Model):
         return candidate
 
     def save(self, *args, **kwargs):
-        if not self.submission_code:
+        auto_code = not bool(self.submission_code)
+        if auto_code:
             self.submission_code = self.generate_submission_code()
         if self.current_status == self.STATUS_SUBMITTED and not self.submitted_at:
             self.submitted_at = timezone.now()
-        super().save(*args, **kwargs)
+        for attempt in range(5):
+            try:
+                with transaction.atomic():
+                    return super().save(*args, **kwargs)
+            except IntegrityError as exc:
+                if not auto_code or 'submission_code' not in str(exc).lower() or attempt == 4:
+                    raise
+                self.submission_code = self.generate_submission_code()
 
 
 class ManuscriptVersion(models.Model):

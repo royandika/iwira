@@ -27,3 +27,19 @@ class ActivityLog(models.Model):
     def __str__(self):
         actor_name = self.actor.email if self.actor else 'System'
         return f'{actor_name} - {self.action}'
+
+
+class PublicPageContentStore(models.Model):
+    """Penyimpanan konten halaman publik & SEO berbasis database (kompatibel Vercel/serverless)."""
+
+    key = models.CharField('Kunci Konten', max_length=80, unique=True)
+    data = models.JSONField('Data Konten', default=dict, blank=True)
+    updated_at = models.DateTimeField('Diperbarui Pada', auto_now=True)
+
+    class Meta:
+        ordering = ['key']
+        verbose_name = 'Konten Halaman Publik'
+        verbose_name_plural = 'Konten Halaman Publik'
+
+    def __str__(self):
+        return self.key

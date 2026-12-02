@@ -1,33 +1,67 @@
-Saya sedang memperbaiki deployment aplikasi Django project ini ke Vercel.
+Sekarang lakukan audit deployment Django project ini untuk Vercel.
 
-Deployment Vercel gagal pada tahap parsing requirements.txt dengan error:
+Tujuan utama: memastikan project dapat di-build dan dijalankan oleh Vercel tanpa melakukan refactoring yang tidak diperlukan.
 
-[PYTHON_REQUIREMENTS_PARSE_ERROR]
-could not parse requirements.txt:
-Unexpected '﻿', expected '-c', '-e', '-r' or the start of a requirement
-at /vercel/path0/requirements.txt:1:1
+Periksa secara sistematis:
 
-Log menunjukkan karakter BOM UTF-8 berada sebelum dependency pertama:
+1. requirements.txt
+   - encoding harus UTF-8 tanpa BOM
+   - semua dependency harus valid
+   - tidak ada dependency yang hanya diperlukan untuk development jika tidak diperlukan production
 
-﻿asgiref==3.13.0
+2. Versi Python
+   - identifikasi versi Python yang digunakan project secara lokal
+   - periksa apakah versi tersebut kompatibel dengan Vercel
+   - jika belum dipin, rekomendasikan cara paling aman untuk menentukan versi Python deployment
+   - jangan mengubah versi Python tanpa alasan dan tanpa menjelaskan dampaknya
 
-Tugas Anda:
+3. Struktur Django
+   - lokasi manage.py
+   - Django project package
+   - settings.py
+   - wsgi.py
+   - asgi.py
+   - pastikan Vercel dapat menemukan aplikasi Django
 
-1. Periksa file requirements.txt yang ada di project ini.
-2. Pastikan file tersebut menggunakan UTF-8 TANPA BOM.
-3. Hilangkan UTF-8 BOM jika ditemukan.
-4. Jangan mengubah versi atau daftar dependency yang sudah ada hanya untuk mengatasi masalah ini.
-5. Pastikan isi requirements.txt tetap valid untuk deployment Django ke Vercel.
-6. Periksa secara binary/byte-level jika diperlukan untuk memastikan tiga byte BOM EF BB BF tidak lagi berada di awal file.
-7. Setelah memperbaiki file, tampilkan isi final requirements.txt.
-8. Jangan melakukan perubahan lain pada source code, Django settings, database, atau konfigurasi Vercel kecuali memang diperlukan untuk error ini.
-9. Jangan membuat file baru yang tidak diperlukan.
+4. Django settings production
+   - SECRET_KEY
+   - DEBUG
+   - ALLOWED_HOSTS
+   - CSRF_TRUSTED_ORIGINS
+   - STATIC_URL
+   - STATIC_ROOT
+   - konfigurasi database
+   - environment variables
 
-Setelah selesai, berikan:
-- file yang diubah
-- masalah yang ditemukan
-- perubahan yang dilakukan
-- hasil verifikasi encoding
-- perintah git yang perlu saya jalankan untuk commit dan push.
+5. Static files
+   - periksa apakah collectstatic dapat dijalankan
+   - identifikasi masalah static files yang mungkin muncul setelah requirements.txt berhasil diperbaiki
 
-Jangan langsung melakukan git commit atau git push. Saya akan melakukannya sendiri.
+6. Database
+   - identifikasi database yang digunakan
+   - jelaskan apakah database tersebut cocok untuk production di Vercel
+   - jangan mengganti database sekarang tanpa instruksi saya
+
+7. Vercel configuration
+   - periksa vercel.json jika ada
+   - periksa apakah konfigurasi tersebut masih diperlukan
+   - jangan membuat konfigurasi tambahan jika Vercel sudah dapat mendeteksi Django secara otomatis
+
+8. Deployment readiness
+   - jalankan pemeriksaan lokal yang aman jika memungkinkan
+   - gunakan virtual environment yang sesuai
+   - jalankan pip install -r requirements.txt atau pemeriksaan dependency yang relevan
+   - jalankan python manage.py check jika environment memungkinkan
+
+PENTING:
+- Jangan melakukan perubahan kode secara otomatis pada tahap audit.
+- Jangan melakukan git commit/push.
+- Jangan menghapus file.
+- Jangan mengganti framework atau dependency.
+- Jika menemukan masalah, tampilkan:
+  MASALAH
+  PENYEBAB
+  DAMPAK
+  SOLUSI YANG DISARANKAN
+
+Setelah audit selesai, buat daftar perubahan yang benar-benar diperlukan untuk deployment Vercel, diurutkan berdasarkan prioritas.

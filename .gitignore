@@ -4,11 +4,14 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 
-# Local secrets & database
+# Local secrets, database & backups
 .env
 .dev_secret_key
 db.sqlite3
 db.sqlite3-journal
+db.sqlite3-wal
+db.sqlite3-shm
+backups/
 
 # User uploads, private manuscripts & collected static
 media/
@@ -20,3 +23,7 @@ staticfiles/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Debug dumps
+/*.htm
+IntegrityError*.htm*

@@ -1,9 +1,10 @@
 import re
+import tempfile
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.accounts.permissions import ensure_role_groups
@@ -19,6 +20,19 @@ class DashboardRoleAccessTests(TestCase):
     """Pengujian lengkap Dashboard Shell, Role Landing, Dynamic Sidebar, dan Server-Side Access Control."""
 
     def setUp(self):
+        self._tmp_root = tempfile.TemporaryDirectory()
+        self._tmp_private = Path(self._tmp_root.name) / 'private_media'
+        self._tmp_public = Path(self._tmp_root.name) / 'media'
+        self._tmp_private.mkdir(parents=True, exist_ok=True)
+        self._tmp_public.mkdir(parents=True, exist_ok=True)
+        self._override = override_settings(
+            PRIVATE_MEDIA_ROOT=self._tmp_private,
+            MEDIA_ROOT=self._tmp_public,
+        )
+        self._override.enable()
+        self.addCleanup(self._override.disable)
+        self.addCleanup(self._tmp_root.cleanup)
+
         ensure_role_groups()
         self.admin = User.objects.create_superuser(
             email='admin-dash@iwira.test',
@@ -380,6 +394,19 @@ class AdminUserManagementTests(TestCase):
     """Pengujian fitur CRUD Manajemen Pengguna (Tambah, Ubah, Hapus User) untuk role Admin."""
 
     def setUp(self):
+        self._tmp_root = tempfile.TemporaryDirectory()
+        self._tmp_private = Path(self._tmp_root.name) / 'private_media'
+        self._tmp_public = Path(self._tmp_root.name) / 'media'
+        self._tmp_private.mkdir(parents=True, exist_ok=True)
+        self._tmp_public.mkdir(parents=True, exist_ok=True)
+        self._override = override_settings(
+            PRIVATE_MEDIA_ROOT=self._tmp_private,
+            MEDIA_ROOT=self._tmp_public,
+        )
+        self._override.enable()
+        self.addCleanup(self._override.disable)
+        self.addCleanup(self._tmp_root.cleanup)
+
         ensure_role_groups()
         self.superuser = User.objects.create_superuser(
             email='superadmin-users@iwira.test',
@@ -670,6 +697,19 @@ class ServerSideDataTablesTests(TestCase):
     """Comprehensive tests for server-side DataTables endpoints across all dashboard roles."""
 
     def setUp(self):
+        self._tmp_root = tempfile.TemporaryDirectory()
+        self._tmp_private = Path(self._tmp_root.name) / 'private_media'
+        self._tmp_public = Path(self._tmp_root.name) / 'media'
+        self._tmp_private.mkdir(parents=True, exist_ok=True)
+        self._tmp_public.mkdir(parents=True, exist_ok=True)
+        self._override = override_settings(
+            PRIVATE_MEDIA_ROOT=self._tmp_private,
+            MEDIA_ROOT=self._tmp_public,
+        )
+        self._override.enable()
+        self.addCleanup(self._override.disable)
+        self.addCleanup(self._tmp_root.cleanup)
+
         ensure_role_groups()
         self.admin = User.objects.create_superuser(
             email='dt-admin@iwira.test',

@@ -197,10 +197,10 @@ def dt_books(request):
     qs = (
         Book.objects.select_related('category', 'source_submission')
         .prefetch_related('publications__catalog_listing', 'book_authors__author')
-        .all()
+        .distinct()
     )
     if status_filter in valid_pub_statuses:
-        qs = qs.filter(publications__production_status=status_filter).distinct()
+        qs = qs.filter(publications__production_status=status_filter)
 
     default_cover = static('public/images/product-image-1.Dqz5fi0L_KRkj7.avif')
 
@@ -316,6 +316,7 @@ def dt_isbn(request):
         .prefetch_related('book__book_authors__author')
         .exclude(isbn__isnull=True)
         .exclude(isbn='')
+        .distinct()
     )
     return queryset_datatable_response(
         request,

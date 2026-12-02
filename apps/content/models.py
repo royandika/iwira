@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.db import models
+from django.db import IntegrityError, models, transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.text import slugify
@@ -80,10 +80,23 @@ class Article(models.Model):
         return bool(self.is_published and self.scheduled_for and self.scheduled_for > timezone.now())
 
     def save(self, *args, **kwargs):
-        if not self.slug:
+        auto_slug = not bool(self.slug)
+        if auto_slug:
             self.slug = build_unique_slug(self, self.title, Article.objects, fallback='artikel')
         else:
-            self.slug = slugify(self.slug) or build_unique_slug(self, self.title, Article.objects, fallback='artikel')
+            normalized = slugify(self.slug)
+            if normalized:
+                self.slug = normalized
+            else:
+                auto_slug = True
+                self.slug = build_unique_slug(self, self.title, Article.objects, fallback='artikel')
         if self.is_published and not self.published_at:
             self.published_at = self.scheduled_for or timezone.now()
-        super().save(*args, **kwargs)
+        for attempt in range(5):
+            try:
+                with transaction.atomic():
+                    return super().save(*args, **kwargs)
+            except IntegrityError as exc:
+                if not auto_slug or 'slug' not in str(exc).lower() or attempt == 4:
+                    raise
+                self.slug = build_unique_slug(self, self.title, Article.objects, fallback='artikel')

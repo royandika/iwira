@@ -2,11 +2,34 @@ import re
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.core.utils import build_unique_slug
+
+
+def _save_with_unique_slug(instance, source_value, queryset, *, fallback='item', max_attempts=5, save_fn=None):
+    """Persist model with automatic slug generation and IntegrityError retry on concurrent inserts."""
+    auto_generated = not bool(instance.slug)
+    if auto_generated:
+        instance.slug = build_unique_slug(instance, source_value, queryset, fallback=fallback)
+    else:
+        normalized = slugify(instance.slug)
+        if normalized:
+            instance.slug = normalized
+        else:
+            auto_generated = True
+            instance.slug = build_unique_slug(instance, source_value, queryset, fallback=fallback)
+
+    for attempt in range(max_attempts):
+        try:
+            with transaction.atomic():
+                return save_fn()
+        except IntegrityError as exc:
+            if not auto_generated or 'slug' not in str(exc).lower() or attempt == max_attempts - 1:
+                raise
+            instance.slug = build_unique_slug(instance, source_value, queryset, fallback=fallback)
 
 
 def normalize_isbn(raw_isbn):
@@ -65,11 +88,12 @@ class BookCategory(models.Model):
         return self.name
 
     def save(self, *args, **kwargs):
-        if not self.slug:
-            self.slug = build_unique_slug(self, self.name, BookCategory.objects)
-        else:
-            self.slug = slugify(self.slug) or build_unique_slug(self, self.name, BookCategory.objects)
-        super().save(*args, **kwargs)
+        _save_with_unique_slug(
+            self,
+            self.name,
+            BookCategory.objects,
+            save_fn=lambda: super(BookCategory, self).save(*args, **kwargs),
+        )
 
 
 class Book(models.Model):
@@ -128,11 +152,12 @@ class Book(models.Model):
         return self.publications.order_by('-created_at', '-id').first()
 
     def save(self, *args, **kwargs):
-        if not self.slug:
-            self.slug = build_unique_slug(self, self.title, Book.objects)
-        else:
-            self.slug = slugify(self.slug) or build_unique_slug(self, self.title, Book.objects)
-        super().save(*args, **kwargs)
+        _save_with_unique_slug(
+            self,
+            self.title,
+            Book.objects,
+            save_fn=lambda: super(Book, self).save(*args, **kwargs),
+        )
 
 
 class BookAuthor(models.Model):
@@ -236,7 +261,23 @@ class Publication(models.Model):
         blank=True,
         help_text='Opsional saat NOT_STARTED/IN_PRODUCTION. Wajib valid ISBN-10/ISBN-13 saat READY_TO_PUBLISH/PUBLISHED.',
     )
+    isbn_normalized = models.CharField(
+        'ISBN Ter-normalisasi',
+        max_length=32,
+        unique=True,
+        null=True,
+        blank=True,
+        editable=False,
+    )
     e_isbn = models.CharField('Nomor E-ISBN', max_length=32, blank=True)
+    e_isbn_normalized = models.CharField(
+        'E-ISBN Ter-normalisasi',
+        max_length=32,
+        unique=True,
+        null=True,
+        blank=True,
+        editable=False,
+    )
     edition = models.CharField('Edisi / Cetakan', max_length=80, blank=True, default='Cetakan Pertama')
     publication_year = models.PositiveIntegerField('Tahun Terbit', null=True, blank=True)
     publication_date = models.DateField('Tanggal Terbit Resmi', null=True, blank=True)
@@ -320,17 +361,24 @@ class Publication(models.Model):
             except ValidationError as exc:
                 raise ValidationError({'isbn': exc.messages})
             compact = normalize_isbn(self.isbn)
-            for other in Publication.objects.exclude(pk=self.pk).exclude(isbn__isnull=True).exclude(isbn=''):
-                if normalize_isbn(other.isbn) == compact:
-                    raise ValidationError({'isbn': f'Nomor ISBN "{self.isbn}" sudah terdaftar pada publikasi lain.'})
+            if Publication.objects.exclude(pk=self.pk).filter(isbn_normalized=compact).exists():
+                raise ValidationError({'isbn': f'Nomor ISBN "{self.isbn}" sudah terdaftar pada publikasi lain.'})
+            self.isbn_normalized = compact
         else:
             self.isbn = None
+            self.isbn_normalized = None
 
         if self.e_isbn:
             try:
                 self.e_isbn = validate_isbn_value(self.e_isbn)
             except ValidationError as exc:
                 raise ValidationError({'e_isbn': exc.messages})
+            compact_e = normalize_isbn(self.e_isbn)
+            if Publication.objects.exclude(pk=self.pk).filter(e_isbn_normalized=compact_e).exists():
+                raise ValidationError({'e_isbn': f'Nomor E-ISBN "{self.e_isbn}" sudah terdaftar pada publikasi lain.'})
+            self.e_isbn_normalized = compact_e
+        else:
+            self.e_isbn_normalized = None
 
         if (
             self.production_status in (self.STATUS_READY_TO_PUBLISH, self.STATUS_PUBLISHED)
@@ -341,6 +389,8 @@ class Publication(models.Model):
     def save(self, *args, **kwargs):
         if self.isbn == '':
             self.isbn = None
+        self.isbn_normalized = normalize_isbn(self.isbn) or None
+        self.e_isbn_normalized = normalize_isbn(self.e_isbn) or None
         if not self.format and self.width and self.height:
             self.format = f'{self.width} x {self.height} cm'
         if self.production_status == self.STATUS_PUBLISHED and not self.published_at:

@@ -314,7 +314,9 @@ def get_catalog_context(category='', page_number=None, per_page=4, *, featured_f
         )
         if normalized_category:
             qs = qs.filter(publication__book__category__name=normalized_category)
-        all_books = [_serialize_catalog_listing(listing) for listing in qs]
+        paginator = Paginator(qs, per_page)
+        page_obj = paginator.get_page(page_number)
+        serialized_books = [_serialize_catalog_listing(listing) for listing in page_obj.object_list]
         db_cats = list(
             BookCategory.objects.filter(is_active=True)
             .order_by('display_order', 'name')
@@ -328,9 +330,9 @@ def get_catalog_context(category='', page_number=None, per_page=4, *, featured_f
             if not normalized_category or book['category'] == normalized_category
         ]
         categories = CATALOG_PAGE_DATA['categories']
-
-    paginator = Paginator(all_books, per_page)
-    page_obj = paginator.get_page(page_number)
+        paginator = Paginator(all_books, per_page)
+        page_obj = paginator.get_page(page_number)
+        serialized_books = page_obj.object_list
 
     site_seo = build_site_seo_context()
     if normalized_category:
@@ -350,7 +352,7 @@ def get_catalog_context(category='', page_number=None, per_page=4, *, featured_f
         'og_type': 'website',
         'site_seo': site_seo,
         'page': CATALOG_PAGE_DATA,
-        'books': page_obj.object_list,
+        'books': serialized_books,
         'page_obj': page_obj,
         'categories': categories,
         'active_category': normalized_category or 'Semua Kategori',
@@ -446,25 +448,33 @@ def _using_db_announcements():
 
 def get_announcements_context(page_number=None, per_page=2):
     if _using_db_announcements():
-        live = [_serialize_db_announcement(ann) for ann in Article.objects.published()]
-        if live:
-            featured_article = live[0]
-            remaining_articles = live[1:] if len(live) > 1 else live
+        live_qs = Article.objects.published()
+        total_live = live_qs.count()
+        if total_live > 0:
+            featured_obj = live_qs.first()
+            featured_article = _serialize_db_announcement(featured_obj)
+            remaining_qs = live_qs.exclude(pk=featured_obj.pk) if total_live > 1 else live_qs
+            paginator = Paginator(remaining_qs, per_page)
+            page_obj = paginator.get_page(page_number)
+            serialized_articles = [_serialize_db_announcement(ann) for ann in page_obj.object_list]
         else:
             featured_article = None
-            remaining_articles = []
+            paginator = Paginator([], per_page)
+            page_obj = paginator.get_page(page_number)
+            serialized_articles = []
     else:
         serialized = [_serialize_fallback_announcement(item) for item in ANNOUNCEMENTS]
         featured_article = next((item for item in serialized if item.get('is_featured')), serialized[0])
         remaining_articles = [item for item in serialized if item['slug'] != featured_article['slug']]
+        paginator = Paginator(remaining_articles, per_page)
+        page_obj = paginator.get_page(page_number)
+        serialized_articles = page_obj.object_list
 
-    paginator = Paginator(remaining_articles, per_page)
-    page_obj = paginator.get_page(page_number)
     return {
         **_seo_context(ANNOUNCEMENTS_PAGE_DATA, seo_page_key='announcements'),
         'page': ANNOUNCEMENTS_PAGE_DATA,
         'featured_article': featured_article,
-        'articles': page_obj.object_list,
+        'articles': serialized_articles,
         'page_obj': page_obj,
     }
 

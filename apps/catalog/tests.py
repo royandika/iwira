@@ -503,3 +503,97 @@ class CatalogListingDomainTests(TestCase):
         listing_second.refresh_from_db()
         self.assertFalse(listing_second.is_visible)
         self.assertEqual(self.client.get(reverse('public:book_detail', args=[book_second.slug])).status_code, 404)
+
+    def test_normalized_isbn_uniqueness_and_datatables_distinct_search(self):
+        """Duplicate ISBN/E-ISBN across hyphen formatting is rejected and multi-author DataTables search returns distinct rows."""
+        author1 = User.objects.create_user(
+            email='author1-isbn@iwira.test',
+            password='Password123!',
+            role=User.Role.AUTHOR,
+            is_active=True,
+            email_verified=True,
+            first_name='Budi',
+            last_name='Penulis',
+        )
+        author2 = User.objects.create_user(
+            email='author2-isbn@iwira.test',
+            password='Password123!',
+            role=User.Role.AUTHOR,
+            is_active=True,
+            email_verified=True,
+            first_name='Citra',
+            last_name='Penulis',
+        )
+        book_a = Book.objects.create(
+            title='Buku Normalisasi ISBN',
+            category=self.category,
+            description='Deskripsi buku normalisasi ISBN.',
+            cover=make_test_cover('isbn-a.png'),
+        )
+        BookAuthor.objects.create(book=book_a, author=author1, role=BookAuthor.ROLE_PRIMARY, display_order=1)
+        BookAuthor.objects.create(book=book_a, author=author2, role=BookAuthor.ROLE_CO_AUTHOR, display_order=2)
+        pub_a = Publication(
+            book=book_a,
+            isbn='978-602-441-123-7',
+            e_isbn='978-602-441-124-4',
+            publication_year=2026,
+            pages=180,
+            production_status=Publication.STATUS_PUBLISHED,
+        )
+        pub_a.full_clean()
+        pub_a.save()
+        self.assertEqual(pub_a.isbn_normalized, '9786024411237')
+        self.assertEqual(pub_a.e_isbn_normalized, '9786024411244')
+
+        book_b = Book.objects.create(
+            title='Buku Duplikat ISBN',
+            category=self.category,
+            description='Deskripsi buku kedua.',
+            cover=make_test_cover('isbn-b.png'),
+        )
+        BookAuthor.objects.create(book=book_b, author=author1, role=BookAuthor.ROLE_PRIMARY, display_order=1)
+        pub_dup_isbn = Publication(
+            book=book_b,
+            isbn='9786024411237',
+            publication_year=2026,
+            pages=150,
+            production_status=Publication.STATUS_IN_PRODUCTION,
+        )
+        with self.assertRaises(ValidationError):
+            pub_dup_isbn.full_clean()
+
+        pub_dup_eisbn = Publication(
+            book=book_b,
+            e_isbn='9786024411244',
+            publication_year=2026,
+            pages=150,
+            production_status=Publication.STATUS_IN_PRODUCTION,
+        )
+        with self.assertRaises(ValidationError):
+            pub_dup_eisbn.full_clean()
+
+        # DataTables dt_books and dt_isbn must return distinct book rows (no duplicates from multi-author join)
+        self.client.force_login(self.publisher)
+        dt_books_penulis = self.client.get(
+            reverse('dashboard:dt_books'),
+            {'draw': 1, 'start': 0, 'length': 10, 'search[value]': 'Penulis'},
+        )
+        self.assertEqual(dt_books_penulis.status_code, 200)
+        self.assertEqual(dt_books_penulis.json()['recordsFiltered'], 2)
+        self.assertEqual(len(dt_books_penulis.json()['data']), 2)
+
+        dt_books_res = self.client.get(
+            reverse('dashboard:dt_books'),
+            {'draw': 1, 'start': 0, 'length': 10, 'search[value]': 'Normalisasi'},
+        )
+        self.assertEqual(dt_books_res.status_code, 200)
+        self.assertEqual(dt_books_res.json()['recordsFiltered'], 1)
+        self.assertEqual(len(dt_books_res.json()['data']), 1)
+
+        dt_isbn_res = self.client.get(
+            reverse('dashboard:dt_isbn'),
+            {'draw': 1, 'start': 0, 'length': 10, 'search[value]': 'Normalisasi'},
+        )
+        self.assertEqual(dt_isbn_res.status_code, 200)
+        self.assertEqual(dt_isbn_res.json()['recordsFiltered'], 1)
+        self.assertEqual(len(dt_isbn_res.json()['data']), 1)

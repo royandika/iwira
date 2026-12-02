@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 
 from django.conf import settings
+from django.db import OperationalError, ProgrammingError, transaction
 from django.http import Http404
 
 from .data import (
@@ -286,8 +287,51 @@ def _read_json_dict(path):
     return parsed
 
 
+def _is_custom_file_override(base_dir=None):
+    """Return True when tests/callers explicitly point page_content_store to a custom JSON path."""
+    if base_dir is not None:
+        return True
+    configured = getattr(settings, 'PUBLIC_PAGES_CONTENT_FILE', None)
+    if configured and Path(configured).resolve() != _DEFAULT_SETTINGS_JSON_PATH:
+        return True
+    private_root = getattr(settings, 'PRIVATE_DATA_ROOT', None)
+    if private_root and Path(private_root).resolve() != (REPO_ROOT / 'private_data').resolve():
+        return True
+    return False
+
+
+def _seed_db_from_json_if_empty():
+    """Populate PublicPageContentStore from repo JSON seed on first read if DB table is empty."""
+    from apps.core.models import PublicPageContentStore
+
+    if PublicPageContentStore.objects.exists():
+        return
+    if not REPO_DEFAULT_JSON_PATH.is_file():
+        return
+    seed_data = _read_json_dict(REPO_DEFAULT_JSON_PATH)
+    if not seed_data:
+        return
+    with transaction.atomic():
+        for key, value in seed_data.items():
+            PublicPageContentStore.objects.get_or_create(
+                key=str(key)[:80],
+                defaults={'data': value if isinstance(value, dict) else {}},
+            )
+
+
 def load_all_pages_content(base_dir=None):
-    """Load all pages' editable content from the private JSON store."""
+    """Load all pages' editable content from DB store (or custom JSON override in tests)."""
+    if not _is_custom_file_override(base_dir=base_dir):
+        try:
+            from apps.core.models import PublicPageContentStore
+
+            _seed_db_from_json_if_empty()
+            rows = list(PublicPageContentStore.objects.all())
+            if rows:
+                return {row.key: row.data for row in rows}
+        except (OperationalError, ProgrammingError):
+            pass
+
     store_path = resolve_json_store_path(base_dir=base_dir)
     if store_path.is_file():
         return _read_json_dict(store_path)
@@ -389,12 +433,35 @@ def _write_json_store(store_path, payload_dict):
         raise
 
 
+def _persist_store_entry(entry_key, entry_data, all_content, *, base_dir=None):
+    """Persist updated content atomically to DB (and mirror to local JSON when not on Vercel)."""
+    if not _is_custom_file_override(base_dir=base_dir):
+        from apps.core.models import PublicPageContentStore
+
+        with transaction.atomic():
+            _seed_db_from_json_if_empty()
+            existing_row = PublicPageContentStore.objects.select_for_update().filter(key=entry_key).first()
+            if existing_row is not None:
+                existing_row.data = entry_data
+                existing_row.save(update_fields=['data', 'updated_at'])
+            else:
+                PublicPageContentStore.objects.create(key=entry_key, data=entry_data)
+        if os.environ.get('VERCEL'):
+            return
+        try:
+            _write_json_store(resolve_json_store_path(base_dir=base_dir), all_content)
+        except OSError:
+            pass
+        return
+
+    _write_json_store(resolve_json_store_path(base_dir=base_dir), all_content)
+
+
 def save_public_page_content(page_slug, allowed_keys, updated_values, extra_collections=None, base_dir=None):
-    """Validate and atomically persist updated plain-text and list fields to the private JSON store."""
+    """Validate and atomically persist updated plain-text and list fields to DB/private JSON store."""
     if page_slug not in PUBLIC_PAGE_SLUGS:
         raise Http404('Halaman publik tidak ditemukan.')
 
-    store_path = resolve_json_store_path(base_dir=base_dir)
     all_content = load_all_pages_content(base_dir=base_dir)
     existing_raw = all_content.get(page_slug, {})
     if page_slug == 'tentang-kami':
@@ -425,7 +492,7 @@ def save_public_page_content(page_slug, allowed_keys, updated_values, extra_coll
             updated_count += len(col_value)
 
     all_content[page_slug] = clean_page_data
-    _write_json_store(store_path, all_content)
+    _persist_store_entry(page_slug, clean_page_data, all_content, base_dir=base_dir)
     return updated_count
 
 
@@ -442,8 +509,7 @@ def get_website_seo_settings(base_dir=None):
 
 
 def save_website_seo_settings(updated_values, base_dir=None):
-    """Validate and atomically persist SEO metadata settings to the private JSON store."""
-    store_path = resolve_json_store_path(base_dir=base_dir)
+    """Validate and atomically persist SEO metadata settings to DB/private JSON store."""
     all_content = load_all_pages_content(base_dir=base_dir)
     existing = get_website_seo_settings(base_dir=base_dir)
 
@@ -457,5 +523,5 @@ def save_website_seo_settings(updated_values, base_dir=None):
             updated_count += 1
 
     all_content[WEBSITE_SEO_KEY] = existing
-    _write_json_store(store_path, all_content)
+    _persist_store_entry(WEBSITE_SEO_KEY, existing, all_content, base_dir=base_dir)
     return updated_count

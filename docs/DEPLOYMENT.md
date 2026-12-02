@@ -111,3 +111,24 @@ server {
     }
 }
 ```
+
+---
+
+## 5. Deployment Serverless: Vercel + Supabase (PostgreSQL & Storage)
+
+Karena filesystem Vercel bersifat *ephemeral / read-only*, aplikasi secara otomatis beralih dari penyimpanan lokal ke **Supabase PostgreSQL + Supabase Storage + DB Page Store** saat variabel lingkungan berikut dikonfigurasi:
+
+1. **Database & Konten Halaman Statis (`PublicPageContentStore`)**:
+   - Isi `DATABASE_URL` dengan Supabase Transaction Pooler (`port 6543`, `?sslmode=require`).
+   - Konten halaman publik (`tentang-kami`, `layanan`, `panduan-penulis`, dan `website_seo`) disimpan di tabel database `core_publicpagecontentstore` (di-seed otomatis saat `python manage.py migrate`).
+2. **Supabase Storage Buckets**:
+   - Buat 2 bucket di Supabase Storage:
+     - `iwira-public-media` (**Public bucket**): menyimpan sampul buku, gambar artikel, dan avatar pengguna (`DynamicPublicMediaStorage`).
+     - `iwira-private-media` (**Private bucket / Non-public**): menyimpan berkas naskah `ManuscriptVersion` dan lampiran `MessageAttachment` (`PrivateManuscriptStorage`), hanya dapat diunduh melalui view Django terotorisasi.
+   - Set environment variables di Vercel:
+     - `SUPABASE_URL=https://<PROJECT_REF>.supabase.co`
+     - `SUPABASE_SERVICE_ROLE_KEY=<SERVICE_ROLE_KEY>` (rahasia server-side, jangan pernah diekspos ke client)
+     - `SUPABASE_PUBLIC_BUCKET=iwira-public-media`
+     - `SUPABASE_PRIVATE_BUCKET=iwira-private-media`
+3. **Entrypoint Vercel**:
+   - File [`vercel.json`](file:///C:/laragon/www/iwira/vercel.json) dan [`config/wsgi.py`](file:///C:/laragon/www/iwira/config/wsgi.py) (`app = application`) siap digunakan sebagai handler `@vercel/python`, dengan `VERCEL_URL` otomatis ditambahkan ke `ALLOWED_HOSTS` dan `CSRF_TRUSTED_ORIGINS`.

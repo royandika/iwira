@@ -404,3 +404,58 @@ class AuthenticationFlowTests(TestCase):
         self.assertRedirects(resp, reverse('auth:password_change_done'), fetch_redirect_response=False)
         self.author.refresh_from_db()
         self.assertTrue(self.author.check_password('ChangedPass2026!'))
+
+    def test_django_admin_user_add_and_change_no_integrity_error(self):
+        """Adding and editing a User via /admin/accounts/user/ must not raise IntegrityError on UserProfile."""
+        self.client.force_login(self.admin)
+        add_url = reverse('admin:accounts_user_add')
+        add_get = self.client.get(add_url)
+        self.assertEqual(add_get.status_code, 200)
+
+        add_post = self.client.post(
+            add_url,
+            {
+                'email': 'admin-added@iwira.test',
+                'first_name': 'Admin',
+                'last_name': 'Added',
+                'role': User.Role.EDITOR,
+                'password1': 'StrongAdminPass2026!',
+                'password2': 'StrongAdminPass2026!',
+            },
+            follow=True,
+        )
+        self.assertEqual(add_post.status_code, 200)
+        created = User.objects.get(email='admin-added@iwira.test')
+        self.assertTrue(UserProfile.objects.filter(user=created).exists())
+
+        change_url = reverse('admin:accounts_user_change', args=[created.pk])
+        change_post = self.client.post(
+            change_url,
+            {
+                'email': 'admin-added@iwira.test',
+                'first_name': 'Admin',
+                'last_name': 'Updated',
+                'username': '',
+                'phone': '08123456789',
+                'role': User.Role.PUBLISHER,
+                'is_active': 'on',
+                'date_joined_0': created.date_joined.strftime('%Y-%m-%d'),
+                'date_joined_1': created.date_joined.strftime('%H:%M:%S'),
+                'profile-TOTAL_FORMS': '1',
+                'profile-INITIAL_FORMS': '1',
+                'profile-MIN_NUM_FORMS': '0',
+                'profile-MAX_NUM_FORMS': '1',
+                'profile-0-id': str(created.profile.pk),
+                'profile-0-user': str(created.pk),
+                'profile-0-affiliation': 'Penerbit Iwira',
+                'profile-0-expertise': 'Penerbitan Buku',
+                'profile-0-bio': '',
+                'profile-0-orcid_id': '',
+                'profile-0-address': '',
+            },
+            follow=True,
+        )
+        self.assertEqual(change_post.status_code, 200)
+        created.refresh_from_db()
+        self.assertEqual(created.last_name, 'Updated')
+        self.assertEqual(created.profile.affiliation, 'Penerbit Iwira')
