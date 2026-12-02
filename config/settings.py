@@ -60,15 +60,20 @@ def _get_dev_secret_key():
     if key_file.is_file():
         return key_file.read_text(encoding='utf-8').strip()
     generated = get_random_secret_key()
-    key_file.write_text(generated, encoding='utf-8')
+    try:
+        key_file.write_text(generated, encoding='utf-8')
+    except OSError:
+        pass
     return generated
 
 
+_IS_VERCEL = bool(os.environ.get('VERCEL') or os.environ.get('VERCEL_URL'))
+
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = _env_bool('DJANGO_DEBUG', default=True)
+DEBUG = _env_bool('DJANGO_DEBUG', default=not _IS_VERCEL)
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
+SECRET_KEY = _env_str('DJANGO_SECRET_KEY')
 if not SECRET_KEY:
     if DEBUG:
         SECRET_KEY = _get_dev_secret_key()
@@ -80,9 +85,15 @@ ALLOWED_HOSTS = [
     for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',')
     if h.strip()
 ]
-_VERCEL_URL = os.environ.get('VERCEL_URL', '').strip()
-if _VERCEL_URL and _VERCEL_URL not in ALLOWED_HOSTS:
-    ALLOWED_HOSTS.append(_VERCEL_URL)
+for _vercel_host in (
+    os.environ.get('VERCEL_URL', '').strip(),
+    os.environ.get('VERCEL_BRANCH_URL', '').strip(),
+    os.environ.get('VERCEL_PROJECT_PRODUCTION_URL', '').strip(),
+):
+    if _vercel_host and _vercel_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_vercel_host)
+if _IS_VERCEL and '.vercel.app' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append('.vercel.app')
 if not DEBUG and not ALLOWED_HOSTS:
     raise ImproperlyConfigured('DJANGO_ALLOWED_HOSTS environment variable must be set when DEBUG is False.')
 
@@ -91,10 +102,17 @@ CSRF_TRUSTED_ORIGINS = [
     for origin in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',')
     if origin.strip()
 ]
-if _VERCEL_URL:
-    _vercel_origin = f'https://{_VERCEL_URL}'
-    if _vercel_origin not in CSRF_TRUSTED_ORIGINS:
-        CSRF_TRUSTED_ORIGINS.append(_vercel_origin)
+for _vercel_host in (
+    os.environ.get('VERCEL_URL', '').strip(),
+    os.environ.get('VERCEL_BRANCH_URL', '').strip(),
+    os.environ.get('VERCEL_PROJECT_PRODUCTION_URL', '').strip(),
+):
+    if _vercel_host:
+        _vercel_origin = f'https://{_vercel_host}'
+        if _vercel_origin not in CSRF_TRUSTED_ORIGINS:
+            CSRF_TRUSTED_ORIGINS.append(_vercel_origin)
+if _IS_VERCEL and 'https://*.vercel.app' not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append('https://*.vercel.app')
 
 
 # Application definition
