@@ -27,3 +27,6 @@ Thumbs.db
 # Debug dumps
 /*.htm
 IntegrityError*.htm*
+
+.vercel
+.env*
