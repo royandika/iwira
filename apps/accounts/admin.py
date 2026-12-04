@@ -71,5 +71,6 @@ class UserAdmin(BaseUserAdmin):
 
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
-    list_display = ('user', 'affiliation', 'expertise', 'updated_at')
-    search_fields = ('user__email', 'affiliation', 'expertise')
+    list_display = ('user', 'front_title', 'back_title', 'last_education', 'affiliation', 'expertise', 'updated_at')
+    list_filter = ('last_education',)
+    search_fields = ('user__email', 'front_title', 'back_title', 'affiliation', 'expertise', 'orcid_id')

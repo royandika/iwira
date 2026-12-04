@@ -11,17 +11,17 @@
   <div class="mx-auto max-w-2xl lg:max-w-5xl">
     <div class="text-center">
       <h1 class="text-2xl font-bold tracking-tight text-balance text-neutral-800 md:text-4xl md:leading-tight dark:text-neutral-200">
-        {{ page.title }}
+        Kontak &amp; Konsultasi Redaksi
       </h1>
       <p class="mt-1 text-pretty text-neutral-600 dark:text-neutral-400">
-        {{ page.lead }}
+        Punya draf naskah yang siap diterbitkan atau ingin konsultasi seputar konversi karya ilmiah? Hubungi kami dan mari wujudkan karya terbaik Anda.
       </p>
     </div>
 
     <div class="mt-12 grid items-center gap-6 lg:grid-cols-2 lg:gap-16">
       <div class="flex flex-col rounded-xl p-4 sm:p-6 lg:p-8">
         <h2 class="mb-8 text-xl font-bold text-neutral-700 dark:text-neutral-300">
-          {{ page.form_heading }}
+          Isi Formulir Konsultasi
         </h2>
         <form id="form" method="post" action="{% url 'public:contact' %}" novalidate>
           {% csrf_token %}
@@ -83,7 +83,7 @@
           </div>
           <div class="mt-3 text-center">
             <p class="text-sm text-neutral-600 dark:text-neutral-400">
-              {{ page.response_note }}
+              Tim redaksi kami akan merespons dalam 1-2 hari kerja.
             </p>
           </div>
         </form>
@@ -115,9 +115,9 @@
         <div class="flex gap-x-7 py-6">
           <svg class="mt-1.5 h-6 w-6 shrink-0 text-neutral-600 dark:text-neutral-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"></path><path d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"></path></svg>
           <div class="grow">
-            <h3 class="font-bold text-neutral-700 dark:text-neutral-300">{{ page.office_name }}</h3>
-            <p class="mt-1 text-sm text-neutral-600 dark:text-neutral-400">{{ page.company_name }}</p>
-            <p class="mt-1 text-sm text-neutral-500 italic">{{ page.office_location }}</p>
+            <h3 class="font-bold text-neutral-700 dark:text-neutral-300">Kantor Redaksi Penerbit Iwira</h3>
+            <p class="mt-1 text-sm text-neutral-600 dark:text-neutral-400">PT Iwira Media Solusi</p>
+            <p class="mt-1 text-sm text-neutral-500 italic">Pontianak, Kalimantan Barat, Indonesia</p>
           </div>
         </div>
         <div class="flex gap-x-7 py-6">
@@ -125,9 +125,12 @@
           <div class="grow">
             <h3 class="font-bold text-neutral-700 dark:text-neutral-300">Hubungi via Email</h3>
             <p class="mt-1 text-sm text-neutral-600 dark:text-neutral-400">Kirimkan naskah atau pertanyaan konsultasi langsung melalui email resmi:</p>
-            <a class="group mt-2 inline-flex items-center gap-x-2 rounded-lg text-sm font-medium text-zinc-600 ring-zinc-500 outline-hidden transition duration-300 hover:text-zinc-800 focus-visible:ring-3 dark:text-zinc-400 dark:ring-zinc-200 dark:hover:text-zinc-200 dark:focus:ring-1 dark:focus:outline-hidden" href="mailto:{{ page.email }}">
-              {{ page.email }}
+            <a class="group mt-2 inline-flex items-center gap-x-2 rounded-lg text-sm font-medium text-zinc-600 ring-zinc-500 outline-hidden transition duration-300 hover:text-zinc-800 focus-visible:ring-3 dark:text-zinc-400 dark:ring-zinc-200 dark:hover:text-zinc-200 dark:focus:ring-1 dark:focus:outline-hidden" href="mailto:iwira@outlook.com">
+              iwira@outlook.com
             </a>
+            <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+              Telepon / WhatsApp: <span class="font-medium text-neutral-800 dark:text-neutral-200">+62 812-0000-0000</span>
+            </p>
           </div>
         </div>
       </div>

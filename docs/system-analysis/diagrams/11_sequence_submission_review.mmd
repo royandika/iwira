@@ -1,0 +1,40 @@
+sequenceDiagram
+    autonumber
+    actor Author as Author
+    participant UI as Dashboard Views & Forms
+    participant WF as submission.workflow
+    participant Val as validators & PrivateStorage
+    participant DB as PostgreSQL
+    participant Com as communication.services
+    actor Publisher as Publisher
+    actor Editor as Editor
+
+    Author->>UI: POST /dashboard/submit-manuscript/ (berkas + metadata)
+    UI->>Val: validate_manuscript_file(ext, size<=15MB, magic bytes, ZIP DOCX)
+    Val-->>UI: Valid + SHA256 checksum
+    UI->>WF: create_manuscript_submission(action='submit')
+    WF->>DB: INSERT ManuscriptSubmission (DRAFT -> SUBMITTED) + ManuscriptVersion v1
+    WF->>DB: INSERT SubmissionHistory & ActivityLog
+    WF->>Com: notify_submission_submitted() -> Notification + EmailNotificationLog
+    WF-->>Author: Redirect ke detail submission + SweetAlert sukses
+
+    Publisher->>UI: POST screening approve + pilih editor
+    UI->>WF: assign_editor_to_submission()
+    WF->>DB: INSERT EditorAssignment (PENDING) & UPDATE status -> EDITOR_ASSIGNED
+    WF->>Com: notify_editor_assigned()
+
+    Editor->>UI: POST /dashboard/editor/submissions/<pk>/ (accept assignment)
+    UI->>WF: respond_editor_assignment('accept')
+    WF->>DB: UPDATE EditorAssignment (ACCEPTED) & submission -> IN_REVIEW
+    Editor->>UI: GET /dashboard/submissions/versions/<id>/download/
+    UI-->>Editor: Stream FileResponse (validasi otorisasi & get_valid_filename)
+
+    Editor->>UI: POST EditorialReview (recommendation + catatan, submit=True)
+    UI->>WF: submit_editorial_review()
+    WF->>DB: UPSERT EditorialReview (is_submitted=True)
+    WF->>Com: notify_publisher_review_submitted()
+
+    Publisher->>UI: POST final decision (RECOMMENDED_ACCEPTED)
+    UI->>WF: apply_final_editorial_decision()
+    WF->>DB: UPDATE status -> RECOMMENDED_ACCEPTED + SubmissionHistory
+    WF->>Com: notify_author_final_decision()

@@ -1,0 +1,24 @@
+stateDiagram-v2
+    [*] --> NOT_STARTED : Master Book & Publication dibuat
+
+    NOT_STARTED --> IN_PRODUCTION : Mulai pracetak / layout / cover
+    NOT_STARTED --> READY_TO_PUBLISH : Langsung siap terbit (ISBN valid)
+
+    IN_PRODUCTION --> READY_TO_PUBLISH : Layout & validasi ISBN selesai
+    IN_PRODUCTION --> PUBLISHED : Terbitkan langsung
+    IN_PRODUCTION --> ARCHIVED : Arsipkan produksi
+
+    READY_TO_PUBLISH --> IN_PRODUCTION : Kembalikan ke produksi
+    READY_TO_PUBLISH --> PUBLISHED : Terbitkan publikasi
+    READY_TO_PUBLISH --> ARCHIVED : Arsipkan
+
+    PUBLISHED --> IN_PRODUCTION : Perbaiki metadata/edisi
+    PUBLISHED --> ARCHIVED : Tarik dari edar / arsipkan
+
+    ARCHIVED --> READY_TO_PUBLISH : Aktifkan kembali (siap terbit)
+    ARCHIVED --> PUBLISHED : Aktifkan kembali ke terbit
+
+    note right of PUBLISHED
+        Tampil di Website Publik hanya jika
+        CatalogListing ada dan is_visible = True
+    end note

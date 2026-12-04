@@ -20,19 +20,12 @@ from apps.catalog.models import Book, BookAuthor, BookCategory, CatalogListing, 
 from apps.communication.models import ContactMessage
 from apps.content.models import Article
 from apps.core.models import ActivityLog
-from apps.dashboard.page_editor import (
-    EDITABLE_PAGES,
-    extract_editable_collections,
-    extract_editable_fields,
-    extract_website_seo_fields,
-)
+from apps.dashboard.page_editor import extract_website_seo_fields
 from apps.public.page_content_store import (
     WEBSITE_SEO_FIELDS_META,
-    WEBSITE_SEO_KEY,
-    load_all_pages_content,
+    get_website_seo_settings,
     resolve_json_store_path,
 )
-from apps.publisher.models import PublisherProfile
 
 User = get_user_model()
 
@@ -96,8 +89,7 @@ class PublisherContentManagementTests(TestCase):
             reverse('dashboard:categories'),
             reverse('dashboard:articles'),
             reverse('dashboard:article_create'),
-            reverse('dashboard:page_contents'),
-            reverse('dashboard:publisher'),
+            reverse('dashboard:website_seo_settings'),
             reverse('dashboard:contact_messages'),
         ]
 
@@ -471,33 +463,33 @@ class PublisherContentManagementTests(TestCase):
             self.assertEqual(dt_res.status_code, 200)
             self.assertEqual(dt_res.json()['recordsFiltered'], 10)
 
-    def test_profile_and_contact_messages_reflect_on_public(self):
+    def test_static_public_pages_and_contact_messages_in_dashboard(self):
         self.client.force_login(self.publisher)
 
-        # 1. PublisherProfile update reflects on About & Contact public pages
-        self.client.post(reverse('dashboard:publisher'), {
-            'imprint_name': 'Penerbit Iwira Utama',
-            'legal_name': 'PT Iwira Media Solusi Nusantara',
-            'tagline': 'Mitra penerbitan buku ber-ISBN tepercaya se-Indonesia.',
-            'philosophy': 'Menulis untuk Peradaban',
-            'email': 'redaksi@iwira.web.id',
-            'phone': '+62 812-3456-7890',
-            'city': 'Pontianak & Jakarta, Indonesia',
-            'nib_status': 'NIB Terverifikasi OSS',
-            'perpusnas_status': 'Anggota IKAPI & Perpusnas RI',
-            'description': 'Profil penerbit terbaru dari dashboard.',
-            'vision': 'Visi baru penerbitan nasional.',
-            'missions_text': 'Misi Satu\nMisi Dua',
-        }, follow=True)
-        self.assertEqual(PublisherProfile.objects.filter(is_active=True).count(), 1)
+        # Static public pages render hard-coded company identity & content without DB queries
         about_res = self.client.get(reverse('public:about'))
-        self.assertContains(about_res, 'PT Iwira Media Solusi Nusantara')
-        self.assertContains(about_res, 'Visi baru penerbitan nasional.')
-        contact_res = self.client.get(reverse('public:contact'))
-        self.assertContains(contact_res, 'redaksi@iwira.web.id')
-        self.assertContains(contact_res, 'Pontianak &amp; Jakarta, Indonesia')
+        self.assertContains(about_res, 'PT Iwira Media Solusi')
+        self.assertContains(about_res, 'Menemani Setiap Gagasan, Menerbitkan Setiap Karya')
 
-        # 4. ContactMessage status update in Publisher dashboard
+        services_res = self.client.get(reverse('public:services'))
+        self.assertContains(services_res, 'Empat Pilar Layanan Utama')
+
+        guide_res = self.client.get(reverse('public:author_guide'))
+        self.assertContains(guide_res, 'Panduan Lengkap Calon Penulis Penerbit Iwira')
+
+        contact_res = self.client.get(reverse('public:contact'))
+        self.assertContains(contact_res, 'iwira@outlook.com')
+        self.assertContains(contact_res, 'Pontianak, Kalimantan Barat, Indonesia')
+
+        # Removed CMS routes return 404
+        for removed_path in (
+            '/dashboard/publisher/',
+            '/dashboard/page-contents/',
+            '/dashboard/page-contents/tentang-kami/edit/',
+        ):
+            self.assertEqual(self.client.get(removed_path).status_code, 404)
+
+        # ContactMessage status update in Publisher dashboard
         cm = ContactMessage.objects.create(
             first_name='Dewi',
             last_name='Lestari',
@@ -513,8 +505,8 @@ class PublisherContentManagementTests(TestCase):
         self.assertEqual(cm.status, ContactMessage.STATUS_REPLIED)
 
 
-class StaticPageContentEditorTests(TestCase):
-    """Pengujian editor konten teks statis HTML (tentang-kami, layanan, panduan-penulis) untuk role Penerbit."""
+class WebsiteSeoSettingsTests(TestCase):
+    """Pengujian pengaturan Metadata & SEO berbasis file JSON privat untuk role Penerbit."""
 
     def setUp(self):
         ensure_role_groups()
@@ -549,290 +541,64 @@ class StaticPageContentEditorTests(TestCase):
             email_verified=True,
         )
 
-    def test_permissions_and_sidebar_for_static_page_editor(self):
-        urls = [
-            reverse('dashboard:page_contents'),
-            reverse('dashboard:website_seo_settings'),
-            reverse('dashboard:page_content_edit', kwargs={'page_slug': 'tentang-kami'}),
-            reverse('dashboard:page_content_edit', kwargs={'page_slug': 'layanan'}),
-            reverse('dashboard:page_content_edit', kwargs={'page_slug': 'panduan-penulis'}),
-        ]
+    def test_permissions_for_website_seo_settings(self):
+        seo_url = reverse('dashboard:website_seo_settings')
 
-        for url in urls:
-            resp = self.client.get(url)
-            self.assertEqual(resp.status_code, 302)
-            self.assertIn(reverse('auth:login'), resp['Location'])
+        resp = self.client.get(seo_url)
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn(reverse('auth:login'), resp['Location'])
 
         for denied in (self.author, self.editor):
             self.client.force_login(denied)
-            for url in urls:
-                self.assertEqual(self.client.get(url).status_code, 403)
-                self.assertEqual(self.client.post(url, {}).status_code, 403)
+            self.assertEqual(self.client.get(seo_url).status_code, 403)
+            self.assertEqual(self.client.post(seo_url, {}).status_code, 403)
 
         self.client.force_login(self.publisher)
         Group.objects.get(name=User.Role.PUBLISHER).permissions.clear()
-        self.assertEqual(self.client.get(urls[0]).status_code, 403)
-        self.assertEqual(self.client.get(urls[1]).status_code, 403)
+        self.assertEqual(self.client.get(seo_url).status_code, 403)
 
         ensure_role_groups()
         self.client.force_login(self.publisher)
-        for url in urls:
-            resp = self.client.get(url)
-            self.assertEqual(resp.status_code, 200)
-        overview_resp = self.client.get(urls[0])
-        self.assertContains(overview_resp, 'Website Settings')
-        self.assertContains(overview_resp, 'Metadata &amp; SEO')
-        self.assertContains(overview_resp, 'About Us')
-        self.assertContains(overview_resp, 'Services')
-        self.assertContains(overview_resp, 'Author Guide')
-
-        seo_resp = self.client.get(urls[1])
+        seo_resp = self.client.get(seo_url)
+        self.assertEqual(seo_resp.status_code, 200)
         self.assertContains(seo_resp, 'data-swal-confirm="edit"')
         self.assertContains(seo_resp, 'menu-dropdown-item-active')
         self.assertContains(seo_resp, 'Website Metadata &amp; SEO Settings')
 
-        about_resp = self.client.get(urls[2])
-        self.assertContains(about_resp, 'data-swal-confirm="edit"')
-        self.assertContains(about_resp, 'menu-dropdown-item-active')
-        self.assertContains(self.client.get(urls[3]), 'Edit Page Content: Services')
-        self.assertContains(self.client.get(urls[4]), 'Edit Page Content: Author Guide')
-        self.assertEqual(
-            self.client.get(reverse('dashboard:page_content_edit', kwargs={'page_slug': 'halaman-tidak-ada'})).status_code,
-            404,
-        )
-
-    def test_private_json_store_and_public_templates_match_all_editable_fields(self):
+    def test_private_seo_json_not_publicly_exposed(self):
         store_path = resolve_json_store_path()
-        self.assertTrue(store_path.is_file(), f'Missing private JSON store at {store_path}')
-        # Verify JSON store is outside publicly served static/media roots and blocked on HTTP
+        self.assertTrue(store_path.is_file(), f'Missing private SEO JSON store at {store_path}')
         for public_root in (*settings.STATICFILES_DIRS, settings.MEDIA_ROOT, settings.STATIC_ROOT):
             self.assertNotIn(Path(public_root).resolve(), store_path.resolve().parents)
 
         for probe_url in (
+            '/private_data/website_seo.json',
             '/private_data/public_pages_content.json',
             '/private_data/.htaccess',
-            '/static/private_data/public_pages_content.json',
+            '/static/private_data/website_seo.json',
         ):
             self.assertEqual(self.client.get(probe_url).status_code, 404)
 
-        template_map = {
-            'tentang-kami': Path(settings.BASE_DIR) / 'templates/public/pages/about.html',
-            'layanan': Path(settings.BASE_DIR) / 'templates/public/pages/services.html',
-            'panduan-penulis': Path(settings.BASE_DIR) / 'templates/public/pages/author_guide.html',
-        }
-        stored_json = load_all_pages_content()
-        self.assertIn(WEBSITE_SEO_KEY, stored_json)
-        self.assertEqual(list(stored_json[WEBSITE_SEO_KEY].keys()), list(WEBSITE_SEO_FIELDS_META.keys()))
-        for slug, cfg in EDITABLE_PAGES.items():
-            self.assertIn(slug, stored_json)
-            expected_keys = list(cfg['fields_meta'].keys())
-            collection_keys = list(cfg.get('collections', {}).keys())
-            self.assertEqual(list(stored_json[slug].keys()), expected_keys + collection_keys)
-            extracted = extract_editable_fields(slug)
-            self.assertEqual([item['key'] for item in extracted], expected_keys)
-            for item in extracted:
-                self.assertTrue(item['value'], f'Empty initial value for {slug}.{item["key"]}')
-
-            raw_tpl = template_map[slug].read_text(encoding='utf-8')
-            self.assertNotIn('<!-- EDITABLE:', raw_tpl)
-            for key in expected_keys:
-                if slug == 'tentang-kami' and key == 'intro_paragraph':
-                    self.assertIn('about_intro_paragraphs', raw_tpl)
-                else:
-                    self.assertIn(f'page_content.{key}', raw_tpl)
-            for col_key in collection_keys:
-                self.assertIn(f'page_content.{col_key}', raw_tpl)
-
-    def test_publisher_updates_private_json_and_public_pages_retrieve_dynamically(self):
-        temp_root = Path(tempfile.mkdtemp())
-        self.addCleanup(lambda: shutil.rmtree(temp_root, ignore_errors=True))
-        shutil.copytree(Path(settings.BASE_DIR) / 'private_data', temp_root / 'private_data')
-        temp_json_path = temp_root / 'private_data' / 'public_pages_content.json'
-
-        template_files = {
-            'tentang-kami': Path(settings.BASE_DIR) / 'templates/public/pages/about.html',
-            'layanan': Path(settings.BASE_DIR) / 'templates/public/pages/services.html',
-            'panduan-penulis': Path(settings.BASE_DIR) / 'templates/public/pages/author_guide.html',
-        }
-        initial_templates = {
-            slug: path.read_text(encoding='utf-8')
-            for slug, path in template_files.items()
-        }
-
-        self.client.force_login(self.publisher)
-
-        with override_settings(
-            BASE_DIR=temp_root,
-            PRIVATE_DATA_ROOT=temp_root / 'private_data',
-            PUBLIC_PAGES_CONTENT_FILE=temp_json_path,
-        ):
-            for slug, public_url_name, updated_lead, expected_class_marker in (
-                (
-                    'tentang-kami',
-                    'public:about',
-                    'Lead Tentang Kami Baru <script>alert(1)</script> {{ secret }}',
-                    'border-yellow-500',
-                ),
-                (
-                    'layanan',
-                    'public:services',
-                    'Lead Layanan Baru & Terpercaya untuk Penulis Nasional.',
-                    'rounded-xl border border-neutral-200/90',
-                ),
-                (
-                    'panduan-penulis',
-                    'public:author_guide',
-                    'Lead Panduan Penulis Edisi 2026 yang Ringkas & Jelas.',
-                    'rounded-xl border border-yellow-500/20',
-                ),
-            ):
-                current_fields = extract_editable_fields(slug, base_dir=temp_root)
-                post_data = {item['key']: item['value'] for item in current_fields}
-                post_data['lead'] = updated_lead
-                post_data['unexpected_injected_key'] = 'should_be_ignored'
-                if slug == 'tentang-kami':
-                    collections = extract_editable_collections(slug, base_dir=temp_root)
-                    post_data['missions[]'] = collections['missions']
-                    post_data['legal_labels[]'] = [item['label'] for item in collections['legal_items']]
-                    post_data['legal_values[]'] = [item['value'] for item in collections['legal_items']]
-                    post_data['core_value_titles[]'] = [item['title'] for item in collections['core_values']]
-                    post_data['core_value_descs[]'] = [item['desc'] for item in collections['core_values']]
-
-                edit_url = reverse('dashboard:page_content_edit', kwargs={'page_slug': slug})
-                resp = self.client.post(edit_url, post_data, follow=True)
-                self.assertEqual(resp.status_code, 200)
-                self.assertContains(resp, 'berhasil diperbarui pada file JSON privat')
-
-                # Verify private JSON file persisted changes & rejected unknown keys
-                stored = json.loads(temp_json_path.read_text(encoding='utf-8'))
-                self.assertEqual(stored[slug]['lead'], updated_lead)
-                self.assertNotIn('unexpected_injected_key', stored[slug])
-
-                # Verify HTML templates were never mutated on disk
-                self.assertEqual(template_files[slug].read_text(encoding='utf-8'), initial_templates[slug])
-
-                # Verify public page retrieves updated plain text from private JSON & escapes safely
-                public_resp = self.client.get(reverse(public_url_name))
-                self.assertEqual(public_resp.status_code, 200)
-                public_html = public_resp.content.decode('utf-8')
-                self.assertIn(expected_class_marker, public_html)
-                self.assertNotIn('<script>alert(1)</script>', public_html)
-                if '<script>' in updated_lead:
-                    self.assertIn('&lt;script&gt;alert(1)&lt;/script&gt;', public_html)
-                    self.assertIn('{{ secret }}', public_html)
-                else:
-                    self.assertIn(updated_lead.replace('&', '&amp;'), public_html)
-
-                # Verify form re-reads plain text directly from private JSON store
-                reloaded_fields = {
-                    item['key']: item['value']
-                    for item in extract_editable_fields(slug, base_dir=temp_root)
-                }
-                self.assertEqual(reloaded_fields['lead'], updated_lead)
-
-            self.assertEqual(
-                ActivityLog.objects.filter(actor=self.publisher, action='UPDATE_STATIC_PAGE').count(),
-                3,
-            )
-
-    def test_about_page_editor_single_intro_inline_vision_and_dynamic_collections(self):
-        temp_root = Path(tempfile.mkdtemp())
-        self.addCleanup(lambda: shutil.rmtree(temp_root, ignore_errors=True))
-        shutil.copytree(Path(settings.BASE_DIR) / 'private_data', temp_root / 'private_data')
-        temp_json_path = temp_root / 'private_data' / 'public_pages_content.json'
-
-        self.client.force_login(self.publisher)
-        edit_url = reverse('dashboard:page_content_edit', kwargs={'page_slug': 'tentang-kami'})
-
-        with override_settings(
-            BASE_DIR=temp_root,
-            PRIVATE_DATA_ROOT=temp_root / 'private_data',
-            PUBLIC_PAGES_CONTENT_FILE=temp_json_path,
-        ):
-            form_resp = self.client.get(edit_url)
-            self.assertEqual(form_resp.status_code, 200)
-            form_html = form_resp.content.decode('utf-8')
-            self.assertIn('Intro Paragraph', form_html)
-            self.assertNotIn('Intro Paragraph 1', form_html)
-            self.assertNotIn('Intro Paragraph 2', form_html)
-            self.assertIn('md:grid-cols-2', form_html)
-            self.assertIn('+ Add Mission', form_html)
-            self.assertIn('+ Add Legality Item', form_html)
-            self.assertIn('+ Add Core Value', form_html)
-            self.assertIn('dashboard/js/about-collections.js', form_html)
-
-            base_post = {
-                item['key']: item['value']
-                for item in extract_editable_fields('tentang-kami', base_dir=temp_root)
-            }
-
-            # Validation: missions cannot be empty / omitted
-            empty_missions_resp = self.client.post(edit_url, {
-                **base_post,
-                'missions[]': [],
-                'legal_labels[]': [],
-                'legal_values[]': [],
-                'core_value_titles[]': [],
-                'core_value_descs[]': [],
-            })
-            self.assertEqual(empty_missions_resp.status_code, 200)
-            self.assertContains(empty_missions_resp, 'Daftar Misi wajib diisi minimal 1 poin')
-
-            blank_mission_resp = self.client.post(edit_url, {
-                **base_post,
-                'missions[]': ['Misi Pertama', '   '],
-            })
-            self.assertEqual(blank_mission_resp.status_code, 200)
-            self.assertContains(blank_mission_resp, 'Daftar Misi wajib diisi minimal 1 poin')
-
-            # Save merged multi-paragraph intro, 2 missions, 0 legal items, and 2 core values
-            valid_resp = self.client.post(
-                edit_url,
-                {
-                    **base_post,
-                    'intro_paragraph': 'Paragraf Intro Gabungan A.\n\nParagraf Intro Gabungan B.',
-                    'missions[]': ['Misi Dinamis Pertama', 'Misi Dinamis Kedua'],
-                    'legal_labels[]': [],
-                    'legal_values[]': [],
-                    'core_value_titles[]': ['Nilai Satu', 'Nilai Dua'],
-                    'core_value_descs[]': ['Deskripsi Nilai Satu', 'Deskripsi Nilai Dua'],
-                },
-                follow=True,
-            )
-            self.assertEqual(valid_resp.status_code, 200)
-            self.assertContains(valid_resp, 'berhasil diperbarui pada file JSON privat')
-
-            stored_about = json.loads(temp_json_path.read_text(encoding='utf-8'))['tentang-kami']
-            self.assertEqual(stored_about['missions'], ['Misi Dinamis Pertama', 'Misi Dinamis Kedua'])
-            self.assertEqual(stored_about['legal_items'], [])
-            self.assertEqual(len(stored_about['core_values']), 2)
-
-            public_resp = self.client.get(reverse('public:about'))
-            self.assertEqual(public_resp.status_code, 200)
-            public_html = public_resp.content.decode('utf-8')
-            self.assertIn('Paragraf Intro Gabungan A.', public_html)
-            self.assertIn('Paragraf Intro Gabungan B.', public_html)
-            self.assertIn('Misi Dinamis Pertama', public_html)
-            self.assertIn('Misi Dinamis Kedua', public_html)
-            self.assertNotIn('<dl class="divide-y', public_html)
-            self.assertIn('Nilai Satu', public_html)
-            self.assertIn('Deskripsi Nilai Dua', public_html)
+        stored_seo = get_website_seo_settings()
+        self.assertEqual(list(stored_seo.keys()), list(WEBSITE_SEO_FIELDS_META.keys()))
 
     def test_publisher_updates_website_metadata_and_seo_in_private_json(self):
         temp_root = Path(tempfile.mkdtemp())
         self.addCleanup(lambda: shutil.rmtree(temp_root, ignore_errors=True))
         shutil.copytree(Path(settings.BASE_DIR) / 'private_data', temp_root / 'private_data')
-        temp_json_path = temp_root / 'private_data' / 'public_pages_content.json'
+        temp_json_path = temp_root / 'private_data' / 'website_seo.json'
 
         self.client.force_login(self.publisher)
         seo_url = reverse('dashboard:website_seo_settings')
 
         with override_settings(
             PRIVATE_DATA_ROOT=temp_root / 'private_data',
-            PUBLIC_PAGES_CONTENT_FILE=temp_json_path,
+            WEBSITE_SEO_FILE=temp_json_path,
         ):
             fields = extract_website_seo_fields(base_dir=temp_root)
             post_data = {item['key']: item['value'] for item in fields}
+            self.assertNotIn('site_name', post_data)
+            self.assertNotIn('meta_author', post_data)
 
             # Validation rejects invalid canonical URL scheme
             invalid_data = {**post_data, 'site_base_url': 'iwiramediasolusi.web.id'}
@@ -841,9 +607,7 @@ class StaticPageContentEditorTests(TestCase):
             self.assertContains(invalid_resp, 'http:// atau https://')
 
             post_data.update({
-                'site_name': 'Iwira Press Custom',
                 'meta_keywords': 'penerbit akademik, buku ajar, isbn resmi',
-                'meta_author': 'Tim Iwira Media <script>alert(1)</script>',
                 'robots': 'index, follow',
                 'site_base_url': 'https://penerbitiwira.id/',
                 'google_site_verification': 'verify-token-2026',
@@ -861,13 +625,10 @@ class StaticPageContentEditorTests(TestCase):
             self.assertContains(resp, 'Pengaturan Metadata &amp; SEO website berhasil diperbarui pada file JSON privat.')
 
             stored = json.loads(temp_json_path.read_text(encoding='utf-8'))
-            self.assertEqual(stored[WEBSITE_SEO_KEY]['site_name'], 'Iwira Press Custom')
-            self.assertEqual(stored[WEBSITE_SEO_KEY]['site_base_url'], 'https://penerbitiwira.id')
-            self.assertNotIn('unexpected_seo_key', stored[WEBSITE_SEO_KEY])
-            # Existing static page contents stay intact in the same JSON file
-            self.assertIn('tentang-kami', stored)
-            self.assertIn('layanan', stored)
-            self.assertIn('panduan-penulis', stored)
+            self.assertEqual(stored['site_base_url'], 'https://penerbitiwira.id')
+            self.assertNotIn('unexpected_seo_key', stored)
+            self.assertNotIn('site_name', stored)
+            self.assertNotIn('meta_author', stored)
 
             home_html = self.client.get(reverse('public:home')).content.decode('utf-8')
             self.assertIn('<title>Beranda Iwira Press Custom | ISBN Resmi</title>', home_html)
@@ -875,9 +636,7 @@ class StaticPageContentEditorTests(TestCase):
             self.assertIn('<meta name="keywords" content="penerbit akademik, buku ajar, isbn resmi">', home_html)
             self.assertIn('<meta name="google-site-verification" content="verify-token-2026">', home_html)
             self.assertIn('<link rel="canonical" href="https://penerbitiwira.id/">', home_html)
-            self.assertIn('<meta property="og:site_name" content="Iwira Press Custom">', home_html)
-            self.assertNotIn('<script>alert(1)</script>', home_html)
-            self.assertIn('&lt;script&gt;alert(1)&lt;/script&gt;', home_html)
+            self.assertIn('<meta property="og:site_name" content="Penerbit Iwira">', home_html)
 
             about_html = self.client.get(reverse('public:about')).content.decode('utf-8')
             self.assertIn('<title>Tentang Iwira SEO Custom</title>', about_html)

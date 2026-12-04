@@ -1,0 +1,273 @@
+﻿app_label,model_name,db_table,field_name,field_type,db_column,nullable,blank,unique_or_pk,db_index,default,max_length,relation_target,on_delete,choices_or_help
+core,ActivityLog,core_activitylog,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+core,ActivityLog,core_activitylog,actor,ForeignKey,actor_id,True,True,No,True,-,-,User,SET_NULL,Label: Pengguna
+core,ActivityLog,core_activitylog,action,CharField,action,False,False,No,False,-,100,-,-,Label: Aksi
+core,ActivityLog,core_activitylog,target_type,CharField,target_type,False,True,No,False,-,50,-,-,Label: Tipe Objek
+core,ActivityLog,core_activitylog,target_label,CharField,target_label,False,True,No,False,-,200,-,-,Label: Target
+core,ActivityLog,core_activitylog,description,TextField,description,False,True,No,False,-,-,-,-,Label: Deskripsi
+core,ActivityLog,core_activitylog,created_at,DateTimeField,created_at,False,True,No,False,-,-,-,-,Label: Waktu
+core,SystemSettings,core_systemsettings,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+core,SystemSettings,core_systemsettings,site_title,CharField,site_title,False,False,No,False,'Penerbit Iwira — PT Iwira Media Solusi',200,-,-,Label: Application Name
+core,SystemSettings,core_systemsettings,notification_email,EmailField,notification_email,False,False,No,False,'iwira@outlook.com',254,-,-,Label: Manuscript Submission Email
+core,SystemSettings,core_systemsettings,updated_at,DateTimeField,updated_at,False,True,No,False,-,-,-,-,Label: Diperbarui Pada
+accounts,User,accounts_user,logentry_set,ManyToOneRel (Reverse),-,-,-,-,-,-,-,LogEntry,-,Reverse accessor from LogEntry.user
+accounts,User,accounts_user,activity_logs,ManyToOneRel (Reverse),-,-,-,-,-,-,-,ActivityLog,-,Reverse accessor from ActivityLog.actor
+accounts,User,accounts_user,profile,OneToOneRel (Reverse),-,-,-,-,-,-,-,UserProfile,-,Reverse accessor from UserProfile.user
+accounts,User,accounts_user,book_contributions,ManyToOneRel (Reverse),-,-,-,-,-,-,-,BookAuthor,-,Reverse accessor from BookAuthor.author
+accounts,User,accounts_user,articles,ManyToOneRel (Reverse),-,-,-,-,-,-,-,Article,-,Reverse accessor from Article.author
+accounts,User,accounts_user,authored_submissions,ManyToOneRel (Reverse),-,-,-,-,-,-,-,ManuscriptSubmission,-,Reverse accessor from ManuscriptSubmission.author
+accounts,User,accounts_user,assigned_submissions,ManyToOneRel (Reverse),-,-,-,-,-,-,-,ManuscriptSubmission,-,Reverse accessor from ManuscriptSubmission.assigned_editor
+accounts,User,accounts_user,uploaded_manuscript_versions,ManyToOneRel (Reverse),-,-,-,-,-,-,-,ManuscriptVersion,-,Reverse accessor from ManuscriptVersion.uploaded_by
+accounts,User,accounts_user,editor_assignments,ManyToOneRel (Reverse),-,-,-,-,-,-,-,EditorAssignment,-,Reverse accessor from EditorAssignment.editor
+accounts,User,accounts_user,assigned_editor_tasks,ManyToOneRel (Reverse),-,-,-,-,-,-,-,EditorAssignment,-,Reverse accessor from EditorAssignment.assigned_by
+accounts,User,accounts_user,editorial_reviews,ManyToOneRel (Reverse),-,-,-,-,-,-,-,EditorialReview,-,Reverse accessor from EditorialReview.reviewer
+accounts,User,accounts_user,submission_status_changes,ManyToOneRel (Reverse),-,-,-,-,-,-,-,SubmissionHistory,-,Reverse accessor from SubmissionHistory.changed_by
+accounts,User,accounts_user,sent_editorial_messages,ManyToOneRel (Reverse),-,-,-,-,-,-,-,EditorialMessage,-,Reverse accessor from EditorialMessage.sender
+accounts,User,accounts_user,received_editorial_messages,ManyToOneRel (Reverse),-,-,-,-,-,-,-,EditorialMessage,-,Reverse accessor from EditorialMessage.recipient
+accounts,User,accounts_user,created_conversations,ManyToOneRel (Reverse),-,-,-,-,-,-,-,Conversation,-,Reverse accessor from Conversation.created_by
+accounts,User,accounts_user,conversations,ManyToManyRel (Reverse),-,-,-,-,-,-,-,Conversation,-,Reverse accessor from Conversation.participants
+accounts,User,accounts_user,conversation_messages,ManyToOneRel (Reverse),-,-,-,-,-,-,-,Message,-,Reverse accessor from Message.sender
+accounts,User,accounts_user,notifications,ManyToOneRel (Reverse),-,-,-,-,-,-,-,Notification,-,Reverse accessor from Notification.recipient
+accounts,User,accounts_user,email_notification_logs,ManyToOneRel (Reverse),-,-,-,-,-,-,-,EmailNotificationLog,-,Reverse accessor from EmailNotificationLog.recipient
+accounts,User,accounts_user,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+accounts,User,accounts_user,password,CharField,password,False,False,No,False,-,128,-,-,Label: password
+accounts,User,accounts_user,last_login,DateTimeField,last_login,True,True,No,False,-,-,-,-,Label: last login
+accounts,User,accounts_user,is_superuser,BooleanField,is_superuser,False,False,No,False,False,-,-,-,Label: superuser status | Designates that this user has all permissions without explicitly assigning them.
+accounts,User,accounts_user,first_name,CharField,first_name,False,True,No,False,-,150,-,-,Label: first name
+accounts,User,accounts_user,last_name,CharField,last_name,False,True,No,False,-,150,-,-,Label: last name
+accounts,User,accounts_user,is_staff,BooleanField,is_staff,False,False,No,False,False,-,-,-,Label: staff status | Designates whether the user can log into this admin site.
+accounts,User,accounts_user,is_active,BooleanField,is_active,False,False,No,False,True,-,-,-,Label: active | Designates whether this user should be treated as active. Unselect this instead of deleting accounts.
+accounts,User,accounts_user,date_joined,DateTimeField,date_joined,False,False,No,False,now(),-,-,-,Label: date joined
+accounts,User,accounts_user,username,CharField,username,True,True,UNIQUE,False,-,150,-,-,Label: username | Opsional. Username unik jika diperlukan.
+accounts,User,accounts_user,email,EmailField,email,False,False,UNIQUE,False,-,254,-,-,Label: Alamat Email
+accounts,User,accounts_user,phone,CharField,phone,False,True,No,False,-,30,-,-,Label: Nomor Telepon/WhatsApp
+accounts,User,accounts_user,avatar,ImageField,avatar,True,True,No,False,-,100,-,-,Label: Foto Profil
+accounts,User,accounts_user,role,CharField,role,False,False,No,True,User.Role.AUTHOR,20,-,-,"Label: Peran | Choices: ADMIN=Admin, PUBLISHER=Penerbit, EDITOR=Editor, AUTHOR=Author"
+accounts,User,accounts_user,email_verified,BooleanField,email_verified,False,False,No,False,False,-,-,-,Label: Email Terverifikasi
+accounts,User,accounts_user,updated_at,DateTimeField,updated_at,False,True,No,False,-,-,-,-,Label: Diperbarui Pada
+accounts,User,accounts_user,groups,ManyToManyField,,False,True,No,False,-,-,Group,-,Label: groups | The groups this user belongs to. A user will get all permissions granted to each of their groups.
+accounts,User,accounts_user,user_permissions,ManyToManyField,,False,True,No,False,-,-,Permission,-,Label: user permissions | Specific permissions for this user.
+accounts,UserProfile,accounts_userprofile,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+accounts,UserProfile,accounts_userprofile,user,OneToOneField,user_id,False,False,UNIQUE,True,-,-,User,CASCADE,Label: user
+accounts,UserProfile,accounts_userprofile,affiliation,CharField,affiliation,False,True,No,False,-,255,-,-,Label: Afiliasi / Institusi
+accounts,UserProfile,accounts_userprofile,expertise,CharField,expertise,False,True,No,False,-,255,-,-,Label: Bidang Keahlian
+accounts,UserProfile,accounts_userprofile,bio,TextField,bio,False,True,No,False,-,-,-,-,Label: Biografi Singkat
+accounts,UserProfile,accounts_userprofile,orcid_id,CharField,orcid_id,False,True,No,False,-,50,-,-,Label: ORCID / ID Peneliti
+accounts,UserProfile,accounts_userprofile,address,TextField,address,False,True,No,False,-,-,-,-,Label: Alamat Lengkap
+accounts,UserProfile,accounts_userprofile,created_at,DateTimeField,created_at,False,True,No,False,-,-,-,-,Label: created at
+accounts,UserProfile,accounts_userprofile,updated_at,DateTimeField,updated_at,False,True,No,False,-,-,-,-,Label: updated at
+catalog,BookCategory,catalog_bookcategory,books,ManyToOneRel (Reverse),-,-,-,-,-,-,-,Book,-,Reverse accessor from Book.category
+catalog,BookCategory,catalog_bookcategory,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+catalog,BookCategory,catalog_bookcategory,name,CharField,name,False,False,UNIQUE,False,-,120,-,-,Label: Nama Kategori
+catalog,BookCategory,catalog_bookcategory,slug,SlugField,slug,False,True,UNIQUE,True,-,140,-,-,Label: Slug
+catalog,BookCategory,catalog_bookcategory,description,TextField,description,False,True,No,False,-,-,-,-,Label: Deskripsi
+catalog,BookCategory,catalog_bookcategory,is_active,BooleanField,is_active,False,False,No,True,True,-,-,-,Label: Aktif
+catalog,BookCategory,catalog_bookcategory,display_order,PositiveIntegerField,display_order,False,False,No,False,0,-,-,-,Label: Urutan Tampilan
+catalog,BookCategory,catalog_bookcategory,created_at,DateTimeField,created_at,False,True,No,False,-,-,-,-,Label: Dibuat Pada
+catalog,BookCategory,catalog_bookcategory,updated_at,DateTimeField,updated_at,False,True,No,False,-,-,-,-,Label: Diperbarui Pada
+catalog,Book,catalog_book,book_authors,ManyToOneRel (Reverse),-,-,-,-,-,-,-,BookAuthor,-,Reverse accessor from BookAuthor.book
+catalog,Book,catalog_book,publications,ManyToOneRel (Reverse),-,-,-,-,-,-,-,Publication,-,Reverse accessor from Publication.book
+catalog,Book,catalog_book,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+catalog,Book,catalog_book,title,CharField,title,False,False,No,False,-,255,-,-,Label: Judul Buku
+catalog,Book,catalog_book,subtitle,CharField,subtitle,False,True,No,False,-,255,-,-,Label: Subjudul
+catalog,Book,catalog_book,slug,SlugField,slug,False,True,UNIQUE,True,-,255,-,-,Label: Slug
+catalog,Book,catalog_book,category,ForeignKey,category_id,False,False,No,True,-,-,BookCategory,PROTECT,Label: Kategori
+catalog,Book,catalog_book,description,TextField,description,False,False,No,False,-,-,-,-,Label: Deskripsi / Sinopsis
+catalog,Book,catalog_book,cover,ImageField,cover,True,True,No,False,-,100,-,-,Label: Gambar Sampul
+catalog,Book,catalog_book,source_submission,OneToOneField,source_submission_id,True,True,UNIQUE,True,-,-,ManuscriptSubmission,SET_NULL,Label: Submission Sumber
+catalog,Book,catalog_book,created_at,DateTimeField,created_at,False,True,No,False,-,-,-,-,Label: Dibuat Pada
+catalog,Book,catalog_book,updated_at,DateTimeField,updated_at,False,True,No,False,-,-,-,-,Label: Diperbarui Pada
+catalog,BookAuthor,catalog_bookauthor,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+catalog,BookAuthor,catalog_bookauthor,book,ForeignKey,book_id,False,False,No,True,-,-,Book,CASCADE,Label: Buku
+catalog,BookAuthor,catalog_bookauthor,author,ForeignKey,author_id,True,True,No,True,-,-,User,SET_NULL,Label: Akun Penulis (Opsional)
+catalog,BookAuthor,catalog_bookauthor,author_name,CharField,author_name,False,True,No,False,-,200,-,-,"Label: Nama Penulis Tampil | Diisi otomatis dari akun jika ditautkan, atau isi manual untuk penulis non-portal."
+catalog,BookAuthor,catalog_bookauthor,role,CharField,role,False,False,No,False,'PRIMARY_AUTHOR',30,-,-,"Label: Peran Penulis | Choices: PRIMARY_AUTHOR=Penulis Utama, CO_AUTHOR=Penulis Pendamping, EDITOR=Penyunting / Editor, CONTRIBUTOR=Kontributor"
+catalog,BookAuthor,catalog_bookauthor,display_order,PositiveIntegerField,display_order,False,False,No,False,1,-,-,-,Label: Urutan Penulis
+catalog,BookAuthor,catalog_bookauthor,created_at,DateTimeField,created_at,False,True,No,False,-,-,-,-,Label: Ditambahkan Pada
+catalog,Publication,catalog_publication,catalog_listing,OneToOneRel (Reverse),-,-,-,-,-,-,-,CatalogListing,-,Reverse accessor from CatalogListing.publication
+catalog,Publication,catalog_publication,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+catalog,Publication,catalog_publication,book,ForeignKey,book_id,False,False,No,True,-,-,Book,CASCADE,Label: Buku (Identitas Bibliografi)
+catalog,Publication,catalog_publication,isbn,CharField,isbn,True,True,UNIQUE,False,-,32,-,-,Label: Nomor ISBN | Opsional saat NOT_STARTED/IN_PRODUCTION. Wajib valid ISBN-10/ISBN-13 saat READY_TO_PUBLISH/PUBLISHED.
+catalog,Publication,catalog_publication,isbn_normalized,CharField,isbn_normalized,True,True,UNIQUE,False,-,32,-,-,Label: ISBN Ter-normalisasi
+catalog,Publication,catalog_publication,e_isbn,CharField,e_isbn,False,True,No,False,-,32,-,-,Label: Nomor E-ISBN
+catalog,Publication,catalog_publication,e_isbn_normalized,CharField,e_isbn_normalized,True,True,UNIQUE,False,-,32,-,-,Label: E-ISBN Ter-normalisasi
+catalog,Publication,catalog_publication,edition,CharField,edition,False,True,No,False,'Cetakan Pertama',80,-,-,Label: Edisi / Cetakan
+catalog,Publication,catalog_publication,publication_year,PositiveIntegerField,publication_year,True,True,No,False,-,-,-,-,Label: Tahun Terbit
+catalog,Publication,catalog_publication,publication_date,DateField,publication_date,True,True,No,False,-,-,-,-,Label: Tanggal Terbit Resmi
+catalog,Publication,catalog_publication,pages,PositiveIntegerField,pages,True,True,No,False,100,-,-,-,Label: Jumlah Halaman
+catalog,Publication,catalog_publication,width,DecimalField,width,True,True,No,False,-,-,-,-,Label: Lebar Buku (cm)
+catalog,Publication,catalog_publication,height,DecimalField,height,True,True,No,False,-,-,-,-,Label: Tinggi Buku (cm)
+catalog,Publication,catalog_publication,format,CharField,format,False,True,No,False,'15.5 x 23 cm (UNESCO)',150,-,-,Label: Format Ukuran Buku
+catalog,Publication,catalog_publication,paper,CharField,paper,False,True,No,False,'Bookpaper 72 GSM / Art Carton 260 GSM',200,-,-,Label: Bahan Isi & Sampul
+catalog,Publication,catalog_publication,cover,ImageField,cover,True,True,No,False,-,100,-,-,Label: Sampul Final Publikasi (Opsional) | Kosongkan untuk memakai gambar sampul utama dari Book.cover.
+catalog,Publication,catalog_publication,production_status,CharField,production_status,False,False,No,True,'NOT_STARTED',30,-,-,"Label: Status Produksi & Publikasi | Choices: NOT_STARTED=Not Started, IN_PRODUCTION=In Production, READY_TO_PUBLISH=Ready to Publish, PUBLISHED=Published, ARCHIVED=Archived"
+catalog,Publication,catalog_publication,production_notes,TextField,production_notes,False,True,No,False,'',-,-,-,Label: Catatan Produksi & Pracetak
+catalog,Publication,catalog_publication,published_at,DateTimeField,published_at,True,True,No,False,-,-,-,-,Label: Waktu Resmi Terbit
+catalog,Publication,catalog_publication,created_at,DateTimeField,created_at,False,True,No,False,-,-,-,-,Label: Dibuat Pada
+catalog,Publication,catalog_publication,updated_at,DateTimeField,updated_at,False,True,No,False,-,-,-,-,Label: Diperbarui Pada
+catalog,SalesChannel,catalog_saleschannel,listing_links,ManyToOneRel (Reverse),-,-,-,-,-,-,-,CatalogListingChannel,-,Reverse accessor from CatalogListingChannel.channel
+catalog,SalesChannel,catalog_saleschannel,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+catalog,SalesChannel,catalog_saleschannel,code,SlugField,code,False,False,UNIQUE,True,-,60,-,-,Label: Kode Channel
+catalog,SalesChannel,catalog_saleschannel,name,CharField,name,False,False,No,False,-,120,-,-,Label: Nama Channel
+catalog,SalesChannel,catalog_saleschannel,icon,CharField,icon,False,True,No,False,'',60,-,-,Label: Ikon / Badge (Opsional)
+catalog,SalesChannel,catalog_saleschannel,is_active,BooleanField,is_active,False,False,No,True,True,-,-,-,Label: Aktif
+catalog,SalesChannel,catalog_saleschannel,display_order,PositiveIntegerField,display_order,False,False,No,False,0,-,-,-,Label: Urutan Tampilan
+catalog,SalesChannel,catalog_saleschannel,created_at,DateTimeField,created_at,False,True,No,False,-,-,-,-,Label: Dibuat Pada
+catalog,SalesChannel,catalog_saleschannel,updated_at,DateTimeField,updated_at,False,True,No,False,-,-,-,-,Label: Diperbarui Pada
+catalog,CatalogListing,catalog_cataloglisting,channel_links,ManyToOneRel (Reverse),-,-,-,-,-,-,-,CatalogListingChannel,-,Reverse accessor from CatalogListingChannel.catalog_listing
+catalog,CatalogListing,catalog_cataloglisting,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+catalog,CatalogListing,catalog_cataloglisting,publication,OneToOneField,publication_id,False,False,UNIQUE,True,-,-,Publication,CASCADE,Label: Publikasi (catalog_publication)
+catalog,CatalogListing,catalog_cataloglisting,is_visible,BooleanField,is_visible,False,False,No,True,False,-,-,-,Label: Tampilkan di Katalog Publik | Buku berstatus PUBLISHED tetap tersembunyi sampai opsi ini diaktifkan eksplisit.
+catalog,CatalogListing,catalog_cataloglisting,featured,BooleanField,featured,False,False,No,True,False,-,-,-,Label: Buku Unggulan (Featured)
+catalog,CatalogListing,catalog_cataloglisting,display_order,PositiveIntegerField,display_order,False,False,No,True,0,-,-,-,Label: Urutan Tampil
+catalog,CatalogListing,catalog_cataloglisting,price,DecimalField,price,True,True,No,False,-,-,-,-,Label: Harga Cetak (Opsional)
+catalog,CatalogListing,catalog_cataloglisting,ebook_price,DecimalField,ebook_price,True,True,No,False,-,-,-,-,Label: Harga E-Book (Opsional)
+catalog,CatalogListing,catalog_cataloglisting,catalog_description,TextField,catalog_description,False,True,No,False,'',-,-,-,Label: Deskripsi Katalog (Opsional) | Kosongkan untuk menggunakan sinopsis utama dari Book.description.
+catalog,CatalogListing,catalog_cataloglisting,pages_full,CharField,pages_full,False,True,No,False,-,120,-,-,Label: Keterangan Halaman Lengkap | Contoh: xii + 214 Halaman. Kosongkan untuk format otomatis dari jumlah halaman.
+catalog,CatalogListing,catalog_cataloglisting,paper,CharField,paper,False,True,No,False,'',200,-,-,Label: Bahan Isi & Sampul (Tampilan)
+catalog,CatalogListing,catalog_cataloglisting,format_note,CharField,format_note,False,True,No,False,-,255,-,-,Label: Catatan Format Tampilan | Ditampilkan di bawah gambar sampul pada halaman detail.
+catalog,CatalogListing,catalog_cataloglisting,meta_description,CharField,meta_description,False,True,No,False,-,255,-,-,Label: Meta Description (SEO)
+catalog,CatalogListing,catalog_cataloglisting,author_role,CharField,author_role,False,True,No,False,'Penulis Mitra Penerbit Iwira',160,-,-,Label: Peran / Jabatan Penulis
+catalog,CatalogListing,catalog_cataloglisting,author_bio,TextField,author_bio,False,True,No,False,-,-,-,-,Label: Biografi Singkat Penulis
+catalog,CatalogListing,catalog_cataloglisting,author_slug,SlugField,author_slug,False,True,No,True,-,140,-,-,Label: Slug Profil Penulis (Opsional)
+catalog,CatalogListing,catalog_cataloglisting,highlights,JSONField,highlights,False,True,No,False,list(),-,-,-,Label: Nilai Tambah & Keunggulan
+catalog,CatalogListing,catalog_cataloglisting,chapters,JSONField,chapters,False,True,No,False,list(),-,-,-,Label: Daftar Isi & Bab
+catalog,CatalogListing,catalog_cataloglisting,created_at,DateTimeField,created_at,False,True,No,False,-,-,-,-,Label: Ditambahkan ke Katalog Pada
+catalog,CatalogListing,catalog_cataloglisting,updated_at,DateTimeField,updated_at,False,True,No,False,-,-,-,-,Label: Diperbarui Pada
+catalog,CatalogListingChannel,catalog_cataloglistingchannel,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+catalog,CatalogListingChannel,catalog_cataloglistingchannel,catalog_listing,ForeignKey,catalog_listing_id,False,False,No,True,-,-,CatalogListing,CASCADE,Label: Listing Katalog
+catalog,CatalogListingChannel,catalog_cataloglistingchannel,channel,ForeignKey,channel_id,False,False,No,True,-,-,SalesChannel,PROTECT,Label: Saluran Penjualan
+catalog,CatalogListingChannel,catalog_cataloglistingchannel,url,URLField,url,False,False,No,False,-,500,-,-,Label: URL Pembelian / Marketplace
+catalog,CatalogListingChannel,catalog_cataloglistingchannel,label,CharField,label,False,True,No,False,'',120,-,-,Label: Label Tombol (Opsional)
+catalog,CatalogListingChannel,catalog_cataloglistingchannel,is_active,BooleanField,is_active,False,False,No,True,True,-,-,-,Label: Aktif
+catalog,CatalogListingChannel,catalog_cataloglistingchannel,display_order,PositiveIntegerField,display_order,False,False,No,False,0,-,-,-,Label: Urutan Tampil
+catalog,CatalogListingChannel,catalog_cataloglistingchannel,created_at,DateTimeField,created_at,False,True,No,False,-,-,-,-,Label: Dibuat Pada
+catalog,CatalogListingChannel,catalog_cataloglistingchannel,updated_at,DateTimeField,updated_at,False,True,No,False,-,-,-,-,Label: Diperbarui Pada
+content,Article,content_article,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+content,Article,content_article,title,CharField,title,False,False,No,False,-,255,-,-,Label: Judul Artikel
+content,Article,content_article,slug,SlugField,slug,False,True,UNIQUE,True,-,255,-,-,Label: Slug
+content,Article,content_article,category,CharField,category,False,False,No,False,Article.Category.PENGUMUMAN,80,-,-,"Label: Kategori | Choices: Berita=Berita, Pengumuman=Pengumuman, Literasi=Literasi"
+content,Article,content_article,excerpt,TextField,excerpt,False,True,No,False,-,-,-,-,Label: Ringkasan Singkat
+content,Article,content_article,content,TextField,content,False,False,No,False,-,-,-,-,Label: Isi Lengkap
+content,Article,content_article,cover_image,ImageField,cover_image,True,True,No,False,-,100,-,-,Label: Gambar Sampul
+content,Article,content_article,author,ForeignKey,author_id,True,True,No,True,-,-,User,SET_NULL,Label: Penulis Akun
+content,Article,content_article,author_name,CharField,author_name,False,True,No,False,'Tim Redaksi Iwira',120,-,-,Label: Nama Penulis Tampil
+content,Article,content_article,is_published,BooleanField,is_published,False,False,No,True,False,-,-,-,Label: Dipublikasikan
+content,Article,content_article,scheduled_for,DateTimeField,scheduled_for,True,True,No,True,-,-,-,-,"Label: Jadwal Publikasi (Opsional) | Kosongkan untuk langsung tayang saat dipublikasikan, atau atur tanggal/waktu mendatang."
+content,Article,content_article,published_at,DateTimeField,published_at,True,True,No,False,-,-,-,-,Label: Tanggal Tayang
+content,Article,content_article,created_at,DateTimeField,created_at,False,True,No,False,-,-,-,-,Label: Dibuat Pada
+content,Article,content_article,updated_at,DateTimeField,updated_at,False,True,No,False,-,-,-,-,Label: Diperbarui Pada
+submission,ManuscriptSubmission,submission_manuscriptsubmission,created_book,OneToOneRel (Reverse),-,-,-,-,-,-,-,Book,-,Reverse accessor from Book.source_submission
+submission,ManuscriptSubmission,submission_manuscriptsubmission,versions,ManyToOneRel (Reverse),-,-,-,-,-,-,-,ManuscriptVersion,-,Reverse accessor from ManuscriptVersion.submission
+submission,ManuscriptSubmission,submission_manuscriptsubmission,assignments,ManyToOneRel (Reverse),-,-,-,-,-,-,-,EditorAssignment,-,Reverse accessor from EditorAssignment.submission
+submission,ManuscriptSubmission,submission_manuscriptsubmission,reviews,ManyToOneRel (Reverse),-,-,-,-,-,-,-,EditorialReview,-,Reverse accessor from EditorialReview.submission
+submission,ManuscriptSubmission,submission_manuscriptsubmission,history,ManyToOneRel (Reverse),-,-,-,-,-,-,-,SubmissionHistory,-,Reverse accessor from SubmissionHistory.submission
+submission,ManuscriptSubmission,submission_manuscriptsubmission,messages,ManyToOneRel (Reverse),-,-,-,-,-,-,-,EditorialMessage,-,Reverse accessor from EditorialMessage.submission
+submission,ManuscriptSubmission,submission_manuscriptsubmission,conversations,ManyToOneRel (Reverse),-,-,-,-,-,-,-,Conversation,-,Reverse accessor from Conversation.submission
+submission,ManuscriptSubmission,submission_manuscriptsubmission,notifications,ManyToOneRel (Reverse),-,-,-,-,-,-,-,Notification,-,Reverse accessor from Notification.related_submission
+submission,ManuscriptSubmission,submission_manuscriptsubmission,email_logs,ManyToOneRel (Reverse),-,-,-,-,-,-,-,EmailNotificationLog,-,Reverse accessor from EmailNotificationLog.related_submission
+submission,ManuscriptSubmission,submission_manuscriptsubmission,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+submission,ManuscriptSubmission,submission_manuscriptsubmission,submission_code,CharField,submission_code,False,True,UNIQUE,True,-,32,-,-,Label: Kode Submission
+submission,ManuscriptSubmission,submission_manuscriptsubmission,author,ForeignKey,author_id,False,False,No,True,-,-,User,CASCADE,Label: Penulis
+submission,ManuscriptSubmission,submission_manuscriptsubmission,assigned_editor,ForeignKey,assigned_editor_id,True,True,No,True,-,-,User,SET_NULL,Label: Editor Aktif
+submission,ManuscriptSubmission,submission_manuscriptsubmission,title,CharField,title,False,False,No,False,-,255,-,-,Label: Judul Naskah
+submission,ManuscriptSubmission,submission_manuscriptsubmission,subtitle,CharField,subtitle,False,True,No,False,-,255,-,-,Label: Subjudul
+submission,ManuscriptSubmission,submission_manuscriptsubmission,synopsis,TextField,synopsis,False,False,No,False,-,-,-,-,Label: Abstrak / Sinopsis Naskah
+submission,ManuscriptSubmission,submission_manuscriptsubmission,category,CharField,category,False,False,No,False,'Sains & Teknologi',80,-,-,"Label: Kategori | Choices: Sains & Teknologi=Sains & Teknologi, Sosial & Humaniora=Sosial & Humaniora, Ekonomi & Bisnis=Ekonomi & Bisnis, Fiksi & Sastra=Fiksi & Sastra"
+submission,ManuscriptSubmission,submission_manuscriptsubmission,keywords,CharField,keywords,False,True,No,False,'',255,-,-,Label: Kata Kunci
+submission,ManuscriptSubmission,submission_manuscriptsubmission,service_package,CharField,service_package,False,False,No,False,'Akademik & Buku Ajar',100,-,-,"Label: Paket Layanan | Choices: Akademik & Buku Ajar=Akademik & Buku Ajar, Konversi Tesis / Disertasi=Konversi Tesis / Disertasi, Self-Publishing / Populer=Self-Publishing / Populer, Redaksional & Pra-Cetak=Redaksional & Pra-Cetak"
+submission,ManuscriptSubmission,submission_manuscriptsubmission,estimated_pages,PositiveIntegerField,estimated_pages,False,False,No,False,120,-,-,-,Label: Perkiraan Halaman
+submission,ManuscriptSubmission,submission_manuscriptsubmission,current_status,CharField,current_status,False,False,No,True,'DRAFT',30,-,-,"Label: Status Saat Ini | Choices: DRAFT=Draft, SUBMITTED=Submitted, ASSIGNED=Assigned, IN_REVIEW=In Review, REVISION_REQUIRED=Revision Required, RESUBMITTED=Resubmitted, RECOMMENDED_ACCEPTED=Recommended Accepted, REJECTED=Rejected, WITHDRAWN=Withdrawn"
+submission,ManuscriptSubmission,submission_manuscriptsubmission,rejection_reason,TextField,rejection_reason,False,True,No,False,'',-,-,-,Label: Alasan Penolakan
+submission,ManuscriptSubmission,submission_manuscriptsubmission,editorial_decision_note,TextField,editorial_decision_note,False,True,No,False,'',-,-,-,Label: Catatan Keputusan Editorial
+submission,ManuscriptSubmission,submission_manuscriptsubmission,submitted_at,DateTimeField,submitted_at,True,True,No,False,-,-,-,-,Label: Dikirim Pada
+submission,ManuscriptSubmission,submission_manuscriptsubmission,created_at,DateTimeField,created_at,False,True,No,False,-,-,-,-,Label: Dibuat Pada
+submission,ManuscriptSubmission,submission_manuscriptsubmission,updated_at,DateTimeField,updated_at,False,True,No,False,-,-,-,-,Label: Diperbarui Pada
+submission,ManuscriptVersion,submission_manuscriptversion,reviews,ManyToOneRel (Reverse),-,-,-,-,-,-,-,EditorialReview,-,Reverse accessor from EditorialReview.manuscript_version
+submission,ManuscriptVersion,submission_manuscriptversion,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+submission,ManuscriptVersion,submission_manuscriptversion,submission,ForeignKey,submission_id,False,False,No,True,-,-,ManuscriptSubmission,CASCADE,Label: Submission
+submission,ManuscriptVersion,submission_manuscriptversion,version_number,PositiveIntegerField,version_number,False,False,No,False,-,-,-,-,Label: Nomor Versi
+submission,ManuscriptVersion,submission_manuscriptversion,file,FileField,file,False,False,No,False,-,100,-,-,Label: Berkas Naskah
+submission,ManuscriptVersion,submission_manuscriptversion,original_filename,CharField,original_filename,False,True,No,False,-,255,-,-,Label: Nama Berkas Asli
+submission,ManuscriptVersion,submission_manuscriptversion,file_size,PositiveIntegerField,file_size,False,False,No,False,0,-,-,-,Label: Ukuran Berkas (bytes)
+submission,ManuscriptVersion,submission_manuscriptversion,author_note,TextField,author_note,False,True,No,False,'',-,-,-,Label: Catatan Penulis
+submission,ManuscriptVersion,submission_manuscriptversion,uploaded_by,ForeignKey,uploaded_by_id,True,False,No,True,-,-,User,SET_NULL,Label: Diunggah Oleh
+submission,ManuscriptVersion,submission_manuscriptversion,uploaded_at,DateTimeField,uploaded_at,False,True,No,False,-,-,-,-,Label: Diunggah Pada
+submission,EditorAssignment,submission_editorassignment,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+submission,EditorAssignment,submission_editorassignment,submission,ForeignKey,submission_id,False,False,No,True,-,-,ManuscriptSubmission,CASCADE,Label: Submission
+submission,EditorAssignment,submission_editorassignment,editor,ForeignKey,editor_id,False,False,No,True,-,-,User,CASCADE,Label: Editor
+submission,EditorAssignment,submission_editorassignment,assigned_by,ForeignKey,assigned_by_id,True,False,No,True,-,-,User,SET_NULL,Label: Ditugaskan Oleh
+submission,EditorAssignment,submission_editorassignment,assigned_at,DateTimeField,assigned_at,False,True,No,False,-,-,-,-,Label: Ditugaskan Pada
+submission,EditorAssignment,submission_editorassignment,accepted_at,DateTimeField,accepted_at,True,True,No,False,-,-,-,-,Label: Diterima Pada
+submission,EditorAssignment,submission_editorassignment,completed_at,DateTimeField,completed_at,True,True,No,False,-,-,-,-,Label: Selesai Pada
+submission,EditorAssignment,submission_editorassignment,status,CharField,status,False,False,No,False,'PENDING',20,-,-,"Label: Status Penugasan | Choices: PENDING=Menunggu Konfirmasi Editor, ACCEPTED=Diterima Editor, DECLINED=Ditolak Editor, COMPLETED=Selesai, REPLACED=Diganti"
+submission,EditorAssignment,submission_editorassignment,response_note,TextField,response_note,False,True,No,False,'',-,-,-,Label: Catatan Penugasan / Penolakan
+submission,EditorialReview,submission_editorialreview,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+submission,EditorialReview,submission_editorialreview,submission,ForeignKey,submission_id,False,False,No,True,-,-,ManuscriptSubmission,CASCADE,Label: Naskah
+submission,EditorialReview,submission_editorialreview,reviewer,ForeignKey,reviewer_id,False,False,No,True,-,-,User,CASCADE,Label: Editor Penelaah
+submission,EditorialReview,submission_editorialreview,manuscript_version,ForeignKey,manuscript_version_id,True,True,No,True,-,-,ManuscriptVersion,SET_NULL,Label: Versi Naskah Ditelaah
+submission,EditorialReview,submission_editorialreview,decision,CharField,decision,False,False,No,False,'MINOR_REVISION',30,-,-,"Label: Rekomendasi / Keputusan | Choices: ACCEPT=Rekomendasi Diterima, MINOR_REVISION=Minta Revisi Ringan, MAJOR_REVISION=Minta Revisi Mayor, REJECT=Rekomendasi Ditolak"
+submission,EditorialReview,submission_editorialreview,review_note,TextField,review_note,False,False,No,False,-,-,-,-,Label: Catatan Review untuk Penulis
+submission,EditorialReview,submission_editorialreview,internal_note,TextField,internal_note,False,True,No,False,'',-,-,-,Label: Catatan Internal Redaksi (Tidak Terlihat oleh Author)
+submission,EditorialReview,submission_editorialreview,created_at,DateTimeField,created_at,False,True,No,False,-,-,-,-,Label: Tanggal Telaah
+submission,SubmissionHistory,submission_submissionhistory,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+submission,SubmissionHistory,submission_submissionhistory,submission,ForeignKey,submission_id,False,False,No,True,-,-,ManuscriptSubmission,CASCADE,Label: Submission
+submission,SubmissionHistory,submission_submissionhistory,old_status,CharField,old_status,False,True,No,False,-,30,-,-,Label: Status Lama
+submission,SubmissionHistory,submission_submissionhistory,new_status,CharField,new_status,False,False,No,False,-,30,-,-,Label: Status Baru
+submission,SubmissionHistory,submission_submissionhistory,changed_by,ForeignKey,changed_by_id,True,True,No,True,-,-,User,SET_NULL,Label: Diubah Oleh
+submission,SubmissionHistory,submission_submissionhistory,notes,TextField,notes,False,True,No,False,'',-,-,-,Label: Catatan Perubahan
+submission,SubmissionHistory,submission_submissionhistory,created_at,DateTimeField,created_at,False,True,No,False,-,-,-,-,Label: Waktu Perubahan
+communication,ContactMessage,communication_contactmessage,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+communication,ContactMessage,communication_contactmessage,first_name,CharField,first_name,False,False,No,False,-,100,-,-,Label: Nama Depan
+communication,ContactMessage,communication_contactmessage,last_name,CharField,last_name,False,False,No,False,-,100,-,-,Label: Nama Belakang / Gelar
+communication,ContactMessage,communication_contactmessage,email,EmailField,email,False,False,No,False,-,254,-,-,Label: Email
+communication,ContactMessage,communication_contactmessage,phone,CharField,phone,False,False,No,False,-,30,-,-,Label: Nomor WhatsApp / Telepon
+communication,ContactMessage,communication_contactmessage,subject,CharField,subject,False,True,No,False,'',150,-,-,Label: Topik / Referensi Naskah
+communication,ContactMessage,communication_contactmessage,message,TextField,message,False,False,No,False,-,-,-,-,Label: Pesan / Detail Naskah
+communication,ContactMessage,communication_contactmessage,status,CharField,status,False,False,No,False,'new',20,-,-,"Label: Status | Choices: new=Baru, reviewed=Ditinjau, replied=Dibalas"
+communication,ContactMessage,communication_contactmessage,created_at,DateTimeField,created_at,False,True,No,False,-,-,-,-,Label: Dikirim Pada
+communication,ContactMessage,communication_contactmessage,updated_at,DateTimeField,updated_at,False,True,No,False,-,-,-,-,Label: Diperbarui Pada
+communication,EditorialMessage,communication_editorialmessage,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+communication,EditorialMessage,communication_editorialmessage,submission,ForeignKey,submission_id,True,True,No,True,-,-,ManuscriptSubmission,SET_NULL,Label: Naskah Terkait
+communication,EditorialMessage,communication_editorialmessage,sender,ForeignKey,sender_id,False,False,No,True,-,-,User,CASCADE,Label: Pengirim
+communication,EditorialMessage,communication_editorialmessage,recipient,ForeignKey,recipient_id,False,False,No,True,-,-,User,CASCADE,Label: Penerima
+communication,EditorialMessage,communication_editorialmessage,subject,CharField,subject,False,False,No,False,-,200,-,-,Label: Subjek Pesan
+communication,EditorialMessage,communication_editorialmessage,body,TextField,body,False,False,No,False,-,-,-,-,Label: Isi Pesan
+communication,EditorialMessage,communication_editorialmessage,is_read,BooleanField,is_read,False,False,No,False,False,-,-,-,Label: Sudah Dibaca
+communication,EditorialMessage,communication_editorialmessage,created_at,DateTimeField,created_at,False,True,No,False,-,-,-,-,Label: Dikirim Pada
+communication,Conversation,communication_conversation,messages,ManyToOneRel (Reverse),-,-,-,-,-,-,-,Message,-,Reverse accessor from Message.conversation
+communication,Conversation,communication_conversation,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+communication,Conversation,communication_conversation,submission,ForeignKey,submission_id,False,False,No,True,-,-,ManuscriptSubmission,CASCADE,Label: Submission
+communication,Conversation,communication_conversation,subject,CharField,subject,False,True,No,False,'',255,-,-,Label: Topik Percakapan
+communication,Conversation,communication_conversation,created_by,ForeignKey,created_by_id,True,True,No,True,-,-,User,SET_NULL,Label: Dibuat Oleh
+communication,Conversation,communication_conversation,created_at,DateTimeField,created_at,False,True,No,False,-,-,-,-,Label: Dibuat Pada
+communication,Conversation,communication_conversation,updated_at,DateTimeField,updated_at,False,True,No,False,-,-,-,-,Label: Diperbarui Pada
+communication,Conversation,communication_conversation,participants,ManyToManyField,,False,True,No,False,-,-,User,-,Label: Peserta
+communication,Message,communication_message,attachments,ManyToOneRel (Reverse),-,-,-,-,-,-,-,MessageAttachment,-,Reverse accessor from MessageAttachment.message
+communication,Message,communication_message,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+communication,Message,communication_message,conversation,ForeignKey,conversation_id,False,False,No,True,-,-,Conversation,CASCADE,Label: Percakapan
+communication,Message,communication_message,sender,ForeignKey,sender_id,False,False,No,True,-,-,User,CASCADE,Label: Pengirim
+communication,Message,communication_message,body,TextField,body,False,False,No,False,-,-,-,-,Label: Isi Pesan
+communication,Message,communication_message,created_at,DateTimeField,created_at,False,True,No,False,-,-,-,-,Label: Dikirim Pada
+communication,MessageAttachment,communication_messageattachment,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+communication,MessageAttachment,communication_messageattachment,message,ForeignKey,message_id,False,False,No,True,-,-,Message,CASCADE,Label: Pesan
+communication,MessageAttachment,communication_messageattachment,file,FileField,file,False,False,No,False,-,100,-,-,Label: Berkas Lampiran
+communication,MessageAttachment,communication_messageattachment,original_filename,CharField,original_filename,False,True,No,False,-,255,-,-,Label: Nama Berkas Asli
+communication,MessageAttachment,communication_messageattachment,file_size,PositiveIntegerField,file_size,False,False,No,False,0,-,-,-,Label: Ukuran Berkas (bytes)
+communication,MessageAttachment,communication_messageattachment,uploaded_at,DateTimeField,uploaded_at,False,True,No,False,-,-,-,-,Label: Diunggah Pada
+communication,Notification,communication_notification,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+communication,Notification,communication_notification,recipient,ForeignKey,recipient_id,False,False,No,True,-,-,User,CASCADE,Label: Penerima
+communication,Notification,communication_notification,title,CharField,title,False,False,No,False,-,200,-,-,Label: Judul Notifikasi
+communication,Notification,communication_notification,message,TextField,message,False,False,No,False,-,-,-,-,Label: Isi Notifikasi
+communication,Notification,communication_notification,notification_type,CharField,notification_type,False,False,No,True,-,50,-,-,"Label: Jenis Notifikasi | Choices: NEW_SUBMISSION=Submission Baru, EDITOR_ASSIGNED=Penugasan Editor, ASSIGNMENT_RESPONSE=Respon Penugasan Editor, REVIEW_SUBMITTED=Review Dikirim, REVISION_REQUIRED=Permintaan Revisi, REVISION_SUBMITTED=Revisi Dikirim, STATUS_CHANGED=Perubahan Status Submission, NEW_MESSAGE=Pesan Baru Diterima"
+communication,Notification,communication_notification,related_submission,ForeignKey,related_submission_id,True,True,No,True,-,-,ManuscriptSubmission,CASCADE,Label: Submission Terkait
+communication,Notification,communication_notification,is_read,BooleanField,is_read,False,False,No,True,False,-,-,-,Label: Sudah Dibaca
+communication,Notification,communication_notification,read_at,DateTimeField,read_at,True,True,No,False,-,-,-,-,Label: Dibaca Pada
+communication,Notification,communication_notification,created_at,DateTimeField,created_at,False,True,No,False,-,-,-,-,Label: Dibuat Pada
+communication,EmailNotificationLog,communication_emailnotificationlog,id,BigAutoField,id,False,True,PK,False,-,-,-,-,Label: ID
+communication,EmailNotificationLog,communication_emailnotificationlog,idempotency_key,CharField,idempotency_key,False,False,UNIQUE,False,-,190,-,-,Label: Kunci Idempotensi
+communication,EmailNotificationLog,communication_emailnotificationlog,recipient,ForeignKey,recipient_id,False,False,No,True,-,-,User,CASCADE,Label: Penerima
+communication,EmailNotificationLog,communication_emailnotificationlog,notification_type,CharField,notification_type,False,False,No,False,-,50,-,-,Label: Jenis Notifikasi
+communication,EmailNotificationLog,communication_emailnotificationlog,related_submission,ForeignKey,related_submission_id,True,True,No,True,-,-,ManuscriptSubmission,CASCADE,Label: Submission Terkait
+communication,EmailNotificationLog,communication_emailnotificationlog,subject,CharField,subject,False,False,No,False,-,255,-,-,Label: Subjek Email
+communication,EmailNotificationLog,communication_emailnotificationlog,sent_at,DateTimeField,sent_at,False,True,No,False,-,-,-,-,Label: Dikirim Pada

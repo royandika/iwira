@@ -112,12 +112,12 @@ class TailAdminRegisterForm(UserCreationForm):
         }),
     )
     last_name = forms.CharField(
-        label='Nama Belakang',
+        label='Nama Belakang (Opsional)',
         max_length=150,
-        required=True,
+        required=False,
         widget=forms.TextInput(attrs={
             'class': TAILADMIN_INPUT_CLASS,
-            'placeholder': 'Nama belakang',
+            'placeholder': 'Nama belakang (opsional)',
         }),
     )
     email = forms.EmailField(
@@ -272,34 +272,116 @@ class TailAdminPasswordChangeForm(PasswordChangeForm):
 
 
 class ProfileUpdateForm(forms.ModelForm):
-    """Form pembaruan data dasar user tanpa mengekspos role maupun status verifikasi."""
+    """Form pembaruan data akun dasar user tanpa mengekspos role maupun status verifikasi."""
 
     class Meta:
         model = User
-        fields = ('first_name', 'last_name', 'phone', 'avatar')
-        widgets = {
-            'first_name': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS}),
-            'last_name': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS}),
-            'phone': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS}),
+        fields = ('first_name', 'last_name', 'email', 'phone', 'avatar')
+        labels = {
+            'first_name': 'Nama Depan',
+            'last_name': 'Nama Belakang (Opsional)',
+            'email': 'Email',
+            'phone': 'HP / WA',
+            'avatar': 'Foto Profil',
         }
+        widgets = {
+            'first_name': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS, 'placeholder': 'Nama depan'}),
+            'last_name': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS, 'placeholder': 'Nama belakang (opsional)'}),
+            'email': forms.EmailInput(attrs={'class': TAILADMIN_INPUT_CLASS, 'readonly': 'readonly'}),
+            'phone': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS, 'placeholder': '08xxxxxxxxxx'}),
+            'avatar': forms.ClearableFileInput(attrs={
+                'accept': 'image/*',
+                'class': 'block w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 text-sm text-gray-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-brand-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300',
+            }),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['first_name'].required = True
+        self.fields['last_name'].required = False
+        self.fields['email'].disabled = True
+        self.fields['email'].required = False
+        self.fields['email'].help_text = 'Email digunakan sebagai identitas login akun dan tidak dapat diubah langsung.'
+        self.fields['avatar'].required = False
+        is_author = bool(self.instance and self.instance.pk and self.instance.role == User.Role.AUTHOR)
+        self.fields['phone'].required = is_author
 
 
 class UserProfileForm(forms.ModelForm):
-    """Form informasi tambahan Author/Editor."""
+    """Form kelengkapan data profil Author/Pengguna."""
 
     class Meta:
         model = UserProfile
-        fields = ('affiliation', 'expertise', 'orcid_id', 'bio', 'address')
+        fields = (
+            'front_title',
+            'back_title',
+            'last_education',
+            'affiliation',
+            'expertise',
+            'orcid_id',
+            'address',
+            'homepage_url',
+            'bio',
+        )
+        labels = {
+            'front_title': 'Gelar Depan (Opsional)',
+            'back_title': 'Gelar Belakang (Opsional)',
+            'last_education': 'Pendidikan Terakhir',
+            'affiliation': 'Afiliasi',
+            'expertise': 'Bidang Keahlian',
+            'orcid_id': 'ORCID / ID Peneliti (Opsional)',
+            'address': 'Alamat Lengkap',
+            'homepage_url': 'Homepage URL (Opsional)',
+            'bio': 'Biografi Singkat (Opsional)',
+        }
+        help_texts = {
+            'affiliation': 'Wajib diisi. Jika tidak memiliki afiliasi institusi, default adalah "mandiri".',
+        }
         widgets = {
-            'affiliation': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS}),
-            'expertise': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS}),
-            'orcid_id': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS}),
+            'front_title': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS, 'placeholder': 'Contoh: Dr., Prof., Ir.'}),
+            'back_title': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS, 'placeholder': 'Contoh: S.T., M.Kom., Ph.D.'}),
+            'last_education': forms.Select(attrs={'class': TAILADMIN_INPUT_CLASS}),
+            'affiliation': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS, 'placeholder': 'Nama institusi atau "mandiri"'}),
+            'expertise': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS, 'placeholder': 'Contoh: Sistem Informasi, Sastra Indonesia'}),
+            'orcid_id': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS, 'placeholder': 'Contoh: 0000-0002-1825-0097'}),
+            'homepage_url': forms.URLInput(attrs={'class': TAILADMIN_INPUT_CLASS, 'placeholder': 'https://contoh-situs.ac.id'}),
             'bio': forms.Textarea(attrs={
                 'rows': 3,
                 'class': 'w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90',
             }),
             'address': forms.Textarea(attrs={
                 'rows': 2,
+                'placeholder': 'Jalan, kelurahan/kecamatan, kota/kabupaten, provinsi, kode pos',
                 'class': 'w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90',
             }),
         }
+
+    def __init__(self, *args, require_author_fields=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['last_education'].choices = [('', '-- Pilih Pendidikan Terakhir --')] + list(
+            UserProfile.EducationLevel.choices
+        )
+        if not (self.instance and self.instance.pk and (self.instance.affiliation or '').strip()):
+            self.initial.setdefault('affiliation', 'mandiri')
+
+        if require_author_fields is None:
+            require_author_fields = bool(
+                self.instance
+                and self.instance.user_id
+                and self.instance.user.role == User.Role.AUTHOR
+            )
+
+        self.fields['front_title'].required = False
+        self.fields['back_title'].required = False
+        self.fields['orcid_id'].required = False
+        self.fields['homepage_url'].required = False
+        self.fields['bio'].required = False
+        # Default 'mandiri' ditangani pada clean_affiliation() bila dikosongkan
+        self.fields['affiliation'].required = False
+        self.fields['last_education'].required = require_author_fields
+        self.fields['expertise'].required = require_author_fields
+        self.fields['address'].required = require_author_fields
+
+    def clean_affiliation(self):
+        value = (self.cleaned_data.get('affiliation') or '').strip()
+        return value or 'mandiri'

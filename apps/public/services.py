@@ -13,9 +13,9 @@ from django.http import Http404
 from django.templatetags.static import static
 from django.utils.text import slugify
 
+from apps.accounts.models import User
 from apps.catalog.models import Book, BookCategory, CatalogListing, Publication, SalesChannel
 from apps.content.models import Article
-from apps.publisher.models import PublisherProfile
 
 from .data import (
     ABOUT_PAGE_DATA,
@@ -29,12 +29,12 @@ from .data import (
     HOME_PAGE_DATA,
     SERVICES_PAGE_DATA,
 )
-from .page_content_store import get_public_page_content, get_website_seo_settings
+from .page_content_store import get_website_seo_settings
 
 DEFAULT_BOOK_COVER = 'public/images/product-image-1.Dqz5fi0L_KRkj7.avif'
 DEFAULT_BOOK_COVER_MAIN = 'public/images/product-image-main-1.DocbQbk7_Zg1lkn.avif'
 DEFAULT_ANNOUNCEMENT_IMAGE = 'public/images/post-1.BI8NM3Uo_19CKy4.avif'
-DEFAULT_AUTHOR_AVATAR = 'public/images/jacob.BfQgWSmi_Z2br05N.avif'
+DEFAULT_AUTHOR_AVATAR = User.DEFAULT_AVATAR_STATIC_PATH
 
 
 def _format_idr(amount):
@@ -154,16 +154,9 @@ def _serialize_db_announcement(ann):
         'image_url': ann.cover_image.url if ann.cover_image else static(DEFAULT_ANNOUNCEMENT_IMAGE),
         'author_name': ann.author_name or 'Tim Redaksi Iwira',
         'author_role': 'Redaksi Penerbit Iwira',
-        'author_avatar_url': static(DEFAULT_AUTHOR_AVATAR),
+        'author_avatar_url': ann.author.avatar_url if ann.author_id else static(DEFAULT_AUTHOR_AVATAR),
         'paragraphs': paragraphs,
     }
-
-
-def _get_active_publisher_profile():
-    try:
-        return PublisherProfile.objects.filter(is_active=True).first()
-    except (OperationalError, ProgrammingError):
-        return None
 
 
 def get_missing_model_dependencies():
@@ -171,7 +164,6 @@ def get_missing_model_dependencies():
     required = (
         {'app_label': 'catalog', 'models': ['Book', 'BookAuthor', 'BookCategory', 'Publication', 'CatalogListing', 'SalesChannel', 'CatalogListingChannel']},
         {'app_label': 'content', 'models': ['Article']},
-        {'app_label': 'publisher', 'models': ['PublisherProfile']},
     )
     missing = []
     for dep in required:
@@ -195,6 +187,8 @@ def build_site_seo_context():
         og_image_url = og_image
     return {
         **seo,
+        'site_name': 'Penerbit Iwira',
+        'meta_author': 'PT Iwira Media Solusi',
         'site_base_url': base_url,
         'og_image_url': og_image_url,
     }
@@ -220,9 +214,6 @@ def _seo_context(page_data, *, seo_page_key=None, og_type='website'):
 
 def get_home_context():
     page = dict(HOME_PAGE_DATA)
-    profile = _get_active_publisher_profile()
-    if profile:
-        page['hero'] = {**HOME_PAGE_DATA['hero'], 'subtitle': profile.tagline}
     return {
         **_seo_context(page, seo_page_key='home'),
         'page': page,
@@ -233,35 +224,9 @@ def get_home_context():
 
 def get_about_context():
     page = dict(ABOUT_PAGE_DATA)
-    page_content = get_public_page_content('tentang-kami')
-    raw_intro = str(page_content.get('intro_paragraph', '') or '').strip()
-    about_intro_paragraphs = [
-        chunk.strip()
-        for chunk in raw_intro.split('\n\n')
-        if chunk.strip()
-    ]
-    if not about_intro_paragraphs and raw_intro:
-        about_intro_paragraphs = [raw_intro]
-    profile = _get_active_publisher_profile()
-    if profile:
-        page['title'] = f'Profil Penerbit {profile.legal_name}'
-        page['intro_paragraphs'] = [profile.description, *ABOUT_PAGE_DATA['intro_paragraphs'][1:]]
-        page['vision'] = f'"{profile.vision}"' if not profile.vision.startswith('"') else profile.vision
-        if profile.mission_list:
-            page['missions'] = profile.mission_list
-        page['legal_items'] = [
-            ('Nama Badan Usaha', profile.legal_name),
-            ('Brand Penerbit', profile.imprint_name),
-            ('Nomor Induk Berusaha (NIB)', profile.nib_status),
-            ('Status Keanggotaan', profile.perpusnas_status),
-            ABOUT_PAGE_DATA['legal_items'][4],
-        ]
     return {
         **_seo_context(page, seo_page_key='about'),
         'page': page,
-        'page_content': page_content,
-        'about_intro_paragraphs': about_intro_paragraphs,
-        'has_db_profile': profile is not None,
     }
 
 
@@ -270,7 +235,6 @@ def get_services_context():
     return {
         **_seo_context(page, seo_page_key='services'),
         'page': page,
-        'page_content': get_public_page_content('layanan'),
     }
 
 
@@ -279,7 +243,6 @@ def get_author_guide_context():
     return {
         **_seo_context(page, seo_page_key='author_guide'),
         'page': page,
-        'page_content': get_public_page_content('panduan-penulis'),
     }
 
 
@@ -448,7 +411,7 @@ def _using_db_announcements():
 
 def get_announcements_context(page_number=None, per_page=2):
     if _using_db_announcements():
-        live_qs = Article.objects.published()
+        live_qs = Article.objects.published().select_related('author')
         total_live = live_qs.count()
         if total_live > 0:
             featured_obj = live_qs.first()
@@ -481,7 +444,7 @@ def get_announcements_context(page_number=None, per_page=2):
 
 def get_announcement_detail_context(slug):
     if _using_db_announcements():
-        live_qs = Article.objects.published()
+        live_qs = Article.objects.published().select_related('author')
         db_ann = live_qs.filter(slug=slug).first()
         if not db_ann:
             raise Http404('Artikel tidak ditemukan.')
@@ -523,11 +486,6 @@ def get_announcement_detail_context(slug):
 
 def get_contact_context(form):
     page = dict(CONTACT_PAGE_DATA)
-    profile = _get_active_publisher_profile()
-    if profile:
-        page['company_name'] = profile.legal_name
-        page['office_location'] = profile.city
-        page['email'] = profile.email
     return {
         **_seo_context(page, seo_page_key='contact'),
         'page': page,

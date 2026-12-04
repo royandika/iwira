@@ -14,14 +14,8 @@
     </div>
     <form method="post" action="{% url 'dashboard:settings' %}" class="space-y-5 p-4 sm:p-6" data-swal-confirm="edit" data-swal-text="Are you sure you want to save these portal settings?">
       {% csrf_token %}
-      <div>
-        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Application Name</label>
-        <input type="text" name="site_title" value="Penerbit Iwira — PT Iwira Media Solusi" class="h-11 w-full rounded-[10px] border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" />
-      </div>
-      <div>
-        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Manuscript Submission Email</label>
-        <input type="email" name="notification_email" value="iwira@outlook.com" class="h-11 w-full rounded-[10px] border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs outline-hidden focus:border-brand-300 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90" />
-      </div>
+      {% include 'dashboard/components/form_field.html' with field=form.site_title %}
+      {% include 'dashboard/components/form_field.html' with field=form.notification_email %}
       <div class="flex justify-end">
         <button type="submit" class="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">
           Save Settings

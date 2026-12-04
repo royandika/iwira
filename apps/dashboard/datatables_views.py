@@ -17,11 +17,9 @@ from apps.catalog.models import Book, BookCategory, Publication
 from apps.communication.models import ContactMessage
 from apps.content.models import Article
 from apps.core.models import ActivityLog
-from apps.public.data import AUTHORS
 from apps.submission.models import ManuscriptSubmission
 
-from .datatables import queryset_datatable_response, sequence_datatable_response
-from .page_editor import list_editable_pages
+from .datatables import queryset_datatable_response
 
 User = get_user_model()
 
@@ -60,7 +58,7 @@ def _format_dt(dt):
 def dt_users(request):
     csrf_token = get_token(request)
     role_filter = (request.GET.get('role') or '').strip()
-    qs = User.objects.order_by('-date_joined')
+    qs = User.objects.select_related('profile').order_by('-date_joined')
     if role_filter in User.Role.values:
         qs = qs.filter(role=role_filter)
 
@@ -127,7 +125,13 @@ def dt_users(request):
 
         return [
             email_cell,
-            format_html('<span class="text-sm text-gray-600 dark:text-gray-300">{0}</span>', u.get_full_name() or '-'),
+            format_html(
+                '<div class="flex items-center gap-2.5">'
+                '<img src="{0}" alt="{1}" class="size-8 shrink-0 rounded-full object-cover">'
+                '<span class="text-sm text-gray-600 dark:text-gray-300">{1}</span></div>',
+                u.avatar_url,
+                u.display_name_with_titles,
+            ),
             format_html('<span class="text-sm text-gray-600 dark:text-gray-300">{0}</span>', u.phone or '-'),
             format_html('<span class="text-sm text-gray-600 dark:text-gray-300">{0}</span>', u.get_role_display()),
             verif_cell,
@@ -457,50 +461,6 @@ def dt_articles(request):
 
 
 @never_cache
-@require_GET
-@role_required(User.Role.PUBLISHER, User.Role.ADMIN)
-@permission_required('accounts.manage_publisher_data', raise_exception=True)
-def dt_page_contents(request):
-    pages = list_editable_pages()
-    return sequence_datatable_response(
-        request,
-        pages,
-        search_extractor=lambda item: f"{item['title']} {item['description']} {item['public_path_label']}",
-        sort_extractors=[
-            lambda item: item['title'].lower(),
-            lambda item: item['public_path_label'].lower(),
-            lambda item: item['storage_rel_path'].lower(),
-            lambda item: item['field_count'],
-            None,
-        ],
-        row_renderer=lambda item: [
-            format_html(
-                '<p class="text-sm font-medium text-gray-800 dark:text-white/90">{0}</p>'
-                '<p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{1}</p>',
-                item['title'],
-                item['description'],
-            ),
-            format_html(
-                '<code class="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600 '
-                'dark:bg-gray-800 dark:text-gray-300">{0}</code>',
-                item['public_path_label'],
-            ),
-            format_html('<span class="text-xs text-gray-500 dark:text-gray-400">{0}</span>', item['storage_rel_path']),
-            _badge(f"{item['field_count']} fields", 'brand'),
-            format_html(
-                '<div class="flex items-center justify-end gap-2">'
-                '<a href="{0}" target="_blank" class="rounded-lg border border-gray-200 px-3 py-1.5 text-xs '
-                'font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 '
-                'dark:hover:bg-gray-800">Preview</a>'
-                '<a href="{1}" class="rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-medium text-white '
-                'hover:bg-brand-600">Edit Content</a></div>',
-                reverse(item['public_url_name']),
-                reverse('dashboard:page_content_edit', kwargs={'page_slug': item['slug']}),
-            ),
-        ],
-    )
-
-
 @never_cache
 @require_GET
 @role_required(User.Role.PUBLISHER, User.Role.ADMIN)
@@ -580,36 +540,85 @@ def dt_contact_messages(request):
 @role_required(User.Role.PUBLISHER, User.Role.ADMIN)
 @permission_required('accounts.manage_publisher_data', raise_exception=True)
 def dt_authors(request):
-    return sequence_datatable_response(
+    qs = (
+        User.objects.filter(role=User.Role.AUTHOR)
+        .select_related('profile')
+        .annotate(submissions_count=Count('authored_submissions', distinct=True))
+        .order_by('first_name', 'email')
+    )
+
+    def _render_row(u):
+        profile = getattr(u, 'profile', None)
+        edu_label = profile.get_last_education_display() if profile and profile.last_education else '-'
+        affiliation = (profile.affiliation if profile else '') or 'mandiri'
+        expertise = (profile.expertise if profile else '') or '-'
+        orcid = profile.orcid_id if profile else ''
+        homepage = profile.homepage_url if profile else ''
+        is_complete = bool(profile and profile.is_complete)
+
+        author_cell = format_html(
+            '<div class="flex items-center gap-3">'
+            '<img src="{0}" alt="{1}" class="size-10 shrink-0 rounded-full object-cover">'
+            '<div><p class="text-sm font-medium text-gray-800 dark:text-white/90">{1}</p>'
+            '<p class="text-xs text-gray-500 dark:text-gray-400">{2}</p></div></div>',
+            u.avatar_url,
+            u.display_name_with_titles,
+            u.email,
+        )
+        edu_aff_cell = format_html(
+            '<div class="text-xs text-gray-600 dark:text-gray-300">'
+            '<p class="font-medium text-gray-800 dark:text-white/90">{0}</p>'
+            '<p class="text-gray-500 dark:text-gray-400">{1}</p></div>',
+            affiliation,
+            edu_label,
+        )
+        expertise_cell = _badge(expertise, 'brand') if expertise != '-' else _badge('Belum diisi', 'gray')
+        orcid_html = format_html('<p class="text-xs text-gray-500 dark:text-gray-400">ORCID: {0}</p>', orcid) if orcid else ''
+        homepage_html = (
+            format_html(
+                '<a href="{0}" target="_blank" rel="noopener" class="text-xs font-medium text-brand-600 hover:underline dark:text-brand-400">Homepage</a>',
+                homepage,
+            )
+            if homepage
+            else ''
+        )
+        contact_cell = format_html(
+            '<div class="text-xs text-gray-600 dark:text-gray-300"><p>{0}</p>{1}{2}</div>',
+            u.phone or '-',
+            orcid_html,
+            homepage_html,
+        )
+        status_badge = _badge('Profil Lengkap', 'green') if is_complete else _badge('Belum Lengkap', 'amber')
+        status_cell = format_html(
+            '<div class="flex flex-col items-end gap-1">{0}'
+            '<span class="text-xs text-gray-500 dark:text-gray-400">{1} Naskah</span></div>',
+            status_badge,
+            u.submissions_count,
+        )
+        return [author_cell, edu_aff_cell, expertise_cell, contact_cell, status_cell]
+
+    return queryset_datatable_response(
         request,
-        AUTHORS,
-        search_extractor=lambda a: f"{a['name']} {a['affiliation']} {a['specialty']}",
-        sort_extractors=[
-            lambda a: a['name'].lower(),
-            lambda a: a['affiliation'].lower(),
-            lambda a: a['specialty'].lower(),
-            lambda a: int(a.get('books_count') or 0),
-            None,
-        ],
-        row_renderer=lambda a: [
-            format_html(
-                '<div class="flex items-center gap-3">'
-                '<img src="{0}" alt="{1}" class="size-10 rounded-full object-cover">'
-                '<span class="text-sm font-medium text-gray-800 dark:text-white/90">{1}</span></div>',
-                static(a['avatar']),
-                a['name'],
-            ),
-            format_html('<span class="text-sm text-gray-600 dark:text-gray-300">{0}</span>', a['affiliation']),
-            _badge(a['specialty'], 'brand'),
-            format_html('<span class="text-sm text-gray-600 dark:text-gray-300">{0}</span>', a['books_count']),
-            format_html(
-                '<div class="text-end"><a href="{0}" target="_blank" class="inline-flex items-center '
-                'rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 '
-                'hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">'
-                'Public Profile</a></div>',
-                reverse('public:author_detail', kwargs={'slug': a['slug']}),
-            ),
-        ],
+        qs,
+        search_fields=(
+            'first_name',
+            'last_name',
+            'email',
+            'phone',
+            'profile__front_title',
+            'profile__back_title',
+            'profile__affiliation',
+            'profile__expertise',
+            'profile__orcid_id',
+        ),
+        order_fields=(
+            ('first_name', 'last_name'),
+            'profile__affiliation',
+            'profile__expertise',
+            'phone',
+            'submissions_count',
+        ),
+        row_renderer=_render_row,
     )
 
 

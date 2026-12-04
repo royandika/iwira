@@ -1,0 +1,26 @@
+flowchart TD
+    classDef start fill:#0F172A,color:#FFFFFF
+    classDef step fill:#EFF6FF,stroke:#2563EB,color:#1E3A8A
+    classDef check fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef deny fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef allow fill:#ECFDF5,stroke:#059669,color:#064E3B
+
+    START(["Pengguna Akses /auth/register/ atau /auth/login/"]):::start
+    START --> REG["Registrasi Akun Baru<br/>(is_active=True, email_verified=False, role=AUTHOR)"]:::step
+    REG --> TOKEN["Buat Token TimestampSigner<br/>(salt=accounts.email-verification, max_age=86400s)"]:::step
+    TOKEN --> VERIFY["Klik Link /auth/verify-email/<token>/<br/>-> Set email_verified=True"]:::step
+
+    LOGIN["POST /auth/login/<br/>(EmailAuthenticationForm: USERNAME_FIELD=email)"]:::step
+    LOGIN --> CHK_ACTIVE{"is_active == True?"}:::check
+    CHK_ACTIVE -->|"Tidak"| DENY_INACTIVE["Tolak Login: Akun nonaktif"]:::deny
+    CHK_ACTIVE -->|"Ya"| CHK_VER{"email_verified == True?"}:::check
+    CHK_VER -->|"Tidak"| DENY_VER["Tolak Login + Link Kirim Ulang Verifikasi"]:::deny
+    CHK_VER -->|"Ya"| SESS["Buat Session & Redirect ke /dashboard/"]:::step
+
+    SESS --> ROLE{"Cek Role Dashboard Router<br/>(/dashboard/ -> index)"}:::check
+    ROLE -->|"ADMIN / superuser"| D_ADM["Dashboard Admin (/dashboard/admin/)<br/>Akses Penuh Users, Settings, SEO, Logs + Semua Modul"]:::allow
+    ROLE -->|"PUBLISHER"| D_PUB["Dashboard Penerbit (/dashboard/penerbit/)<br/>Screening, Assign Editor, ISBN, Buku, Katalog, Artikel"]:::allow
+    ROLE -->|"EDITOR"| D_EDT["Dashboard Editor (/dashboard/editor/)<br/>Review & Unduh Naskah Ditugaskan (Filter assigned_editor)"]:::allow
+    ROLE -->|"AUTHOR"| D_AUT["Dashboard Penulis (/dashboard/author/)<br/>Submit, Revisi, Withdraw & Thread Naskah Milik Sendiri"]:::allow
+
+    D_ADM & D_PUB & D_EDT & D_AUT --> OBJ["Otorisasi Tingkat Objek (Object-Level)<br/>@role_required + @permission_required + Filter Ownership DB"]:::step

@@ -141,11 +141,7 @@
           class="dropdown-toggle flex items-center text-gray-700 dark:text-gray-400"
         >
           <span class="me-3 h-11 w-11 overflow-hidden rounded-lg">
-            {% if request.user.avatar %}
-              <img src="{{ request.user.avatar.url }}" alt="{{ request.user.display_name }}" class="size-11 object-cover" />
-            {% else %}
-              <img src="{% static 'dashboard/images/user/owner.png' %}" alt="{{ request.user.display_name }}" class="size-11 object-cover" />
-            {% endif %}
+            <img src="{{ request.user.avatar_url }}" alt="{{ request.user.display_name }}" class="size-11 object-cover" />
           </span>
           <span class="me-1 text-start">
             <span class="block text-sm font-medium text-gray-800 dark:text-white/90">{{ request.user.display_name }}</span>

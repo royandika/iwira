@@ -1,0 +1,32 @@
+flowchart TB
+    classDef active fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A
+    classDef shell fill:#F3F4F6,stroke:#9CA3AF,stroke-dasharray: 4 4,color:#4B5563
+    classDef core fill:#D1FAE5,stroke:#059669,color:#064E3B
+    classDef ui fill:#FEF3C7,stroke:#D97706,color:#78350F
+
+    CFG["config/ (settings.py, urls.py, wsgi.py, asgi.py)"]:::core
+
+    subgraph Shared["Modul Fondasi & Utilitas"]
+        CORE["apps.core<br/>(2 Model: ActivityLog, SystemSettings)<br/>Storage Supabase/Local & Media Signals"]:::core
+        ACC["apps.accounts<br/>(2 Model: User, UserProfile)<br/>RBAC 4 Role, Auth, Verifikasi Email"]:::core
+    end
+
+    subgraph Domain["Modul Domain Bisnis"]
+        SUB["apps.submission<br/>(5 Model: Submission, Version,<br/>Assignment, Review, History)"]:::active
+        CAT["apps.catalog<br/>(7 Model: Category, Book, BookAuthor,<br/>Publication, SalesChannel, Listing, ChannelLink)"]:::active
+        COM["apps.communication<br/>(7 Model: ContactMessage, EditorialMessage,<br/>Conversation, Message, Attachment, Notification, EmailLog)"]:::active
+        CNT["apps.content<br/>(1 Model: Article)"]:::active
+    end
+
+    subgraph Interface["Modul Antarmuka & Routing"]
+        PUB["apps.public (0 Model)<br/>Website Publik, Fallback Data,<br/>Store SEO JSON"]:::ui
+        DASH["apps.dashboard (0 Model)<br/>53 View + 12 DataTables JSON,<br/>Forms & Navigation"]:::ui
+    end
+
+    subgraph Legacy["Modul Kosong / Legacy"]
+        PUBAPP["apps.publisher (0 Model)<br/>Migrasi 0004 menghapus PublisherProfile"]:::shell
+        NOTIF["apps.notifications (0 Model)<br/>Placeholder tanpa kode aktif"]:::shell
+    end
+
+    CFG --> Shared & Domain & Interface & Legacy
+    Interface --> Domain --> Shared

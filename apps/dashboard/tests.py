@@ -10,7 +10,7 @@ from django.urls import reverse
 from apps.accounts.permissions import ensure_role_groups
 from apps.accounts.services import create_privileged_user
 from apps.communication.models import EditorialMessage
-from apps.core.models import ActivityLog
+from apps.core.models import ActivityLog, SystemSettings
 from apps.submission.models import EditorialReview, ManuscriptSubmission
 
 User = get_user_model()
@@ -125,15 +125,12 @@ class DashboardRoleAccessTests(TestCase):
                 reverse('dashboard:books'),
                 reverse('dashboard:categories'),
                 reverse('dashboard:articles'),
-                reverse('dashboard:page_contents'),
                 reverse('dashboard:website_seo_settings'),
-                reverse('dashboard:page_content_edit', kwargs={'page_slug': 'tentang-kami'}),
                 reverse('dashboard:submissions'),
                 reverse('dashboard:submission_detail', kwargs={'pk': self.sub_assigned_to_e1.pk}),
                 reverse('dashboard:editors'),
                 reverse('dashboard:authors'),
                 reverse('dashboard:isbn'),
-                reverse('dashboard:publisher'),
             ],
             'editor': [
                 reverse('dashboard:editor_home'),
@@ -234,24 +231,26 @@ class DashboardRoleAccessTests(TestCase):
         # PUBLISHER sidebar items
         self.client.force_login(self.publisher)
         pub_sidebar = self.client.get(reverse('dashboard:publisher_home')).content.decode('utf-8').split('</aside>')[0]
-        for label in ('Dashboard', 'Books', 'Categories', 'Articles', 'Submissions', 'Editors', 'Authors', 'Website Settings', 'Metadata &amp; SEO', 'About Us', 'Services', 'Author Guide'):
+        for label in ('Dashboard', 'Books', 'Categories', 'Articles', 'Submissions', 'Editors', 'Authors', 'Website Settings', 'Metadata &amp; SEO'):
             self.assertIn(label, pub_sidebar)
         self.assertIn(f'href="{reverse("dashboard:articles")}"', pub_sidebar)
         self.assertNotIn('/dashboard/announcements/', pub_sidebar)
         self.assertNotIn('>Announcements<', pub_sidebar)
         others_section = pub_sidebar.split('OTHERS', 1)[1]
-        for label in ('Website Settings', 'Metadata &amp; SEO', 'About Us', 'Services', 'Author Guide'):
+        for label in ('Website Settings', 'Metadata &amp; SEO'):
             self.assertIn(label, others_section)
-        self.assertLess(
-            others_section.index('Metadata &amp; SEO'),
-            others_section.index('About Us'),
-            'Metadata & SEO must be placed at the top of Website Settings submenu.',
-        )
         self.assertIn(reverse('dashboard:website_seo_settings'), pub_sidebar)
-        self.assertIn(reverse('dashboard:page_content_edit', kwargs={'page_slug': 'tentang-kami'}), pub_sidebar)
-        self.assertIn(reverse('dashboard:page_content_edit', kwargs={'page_slug': 'layanan'}), pub_sidebar)
-        self.assertIn(reverse('dashboard:page_content_edit', kwargs={'page_slug': 'panduan-penulis'}), pub_sidebar)
-        for hidden in ('System Settings', 'Activity Logs', 'Submit Manuscript', 'Assigned Submissions', 'Page Contents', 'Guidelines'):
+        for hidden in (
+            'System Settings',
+            'Activity Logs',
+            'Submit Manuscript',
+            'Assigned Submissions',
+            'Publisher Profile',
+            'Page Contents',
+            'Guidelines',
+            '/dashboard/publisher/',
+            '/dashboard/page-contents/',
+        ):
             self.assertNotIn(hidden, pub_sidebar)
 
         # EDITOR sidebar items
@@ -296,6 +295,9 @@ class DashboardRoleAccessTests(TestCase):
         self.assertIn('aria-label="Toggle notifications"', html)
         self.assertIn('<main id="main-content"', html)
         self.assertIn('<footer', html)
+        self.assertIn(f'href="{reverse("public:home")}"', html)
+        self.assertIn('View Public Website', html)
+        self.assertNotIn('View Public Catalog', html)
 
         for rel_path in (
             'dashboard/css/style.css',
@@ -692,6 +694,56 @@ class AdminUserManagementTests(TestCase):
         edit_html = self.client.get(reverse('dashboard:user_edit', kwargs={'pk': self.author.pk})).content.decode('utf-8')
         self.assertIn('data-swal-confirm="edit"', edit_html)
 
+    def test_admin_system_settings_persists_application_name_and_email(self):
+        self.client.force_login(self.admin)
+        settings_url = reverse('dashboard:settings')
+
+        resp = self.client.post(
+            settings_url,
+            {
+                'site_title': 'Penerbit Iwira Digital',
+                'notification_email': 'penerbitiwira@gmail.com',
+            },
+        )
+        self.assertRedirects(resp, settings_url)
+
+        saved = SystemSettings.get_solo()
+        self.assertEqual(saved.site_title, 'Penerbit Iwira Digital')
+        self.assertEqual(saved.notification_email, 'penerbitiwira@gmail.com')
+        self.assertEqual(SystemSettings.objects.count(), 1)
+        self.assertTrue(
+            ActivityLog.objects.filter(
+                action='UPDATE_SETTINGS',
+                target_type='SystemSettings',
+                target_label='Penerbit Iwira Digital',
+            ).exists()
+        )
+
+        get_resp = self.client.get(settings_url)
+        self.assertEqual(get_resp.status_code, 200)
+        self.assertContains(get_resp, 'value="Penerbit Iwira Digital"')
+        self.assertContains(get_resp, 'value="penerbitiwira@gmail.com"')
+
+    def test_admin_system_settings_rejects_invalid_input(self):
+        self.client.force_login(self.admin)
+        settings_url = reverse('dashboard:settings')
+        SystemSettings.objects.create(
+            site_title='Portal Awal',
+            notification_email='awal@iwira.test',
+        )
+
+        resp = self.client.post(
+            settings_url,
+            {
+                'site_title': '   ',
+                'notification_email': 'bukan-email-valid',
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        saved = SystemSettings.get_solo()
+        self.assertEqual(saved.site_title, 'Portal Awal')
+        self.assertEqual(saved.notification_email, 'awal@iwira.test')
+
 
 class ServerSideDataTablesTests(TestCase):
     """Comprehensive tests for server-side DataTables endpoints across all dashboard roles."""
@@ -809,7 +861,6 @@ class ServerSideDataTablesTests(TestCase):
             reverse('dashboard:dt_isbn'),
             reverse('dashboard:dt_categories'),
             reverse('dashboard:dt_articles'),
-            reverse('dashboard:dt_page_contents'),
             reverse('dashboard:dt_contact_messages'),
             reverse('dashboard:dt_authors'),
             reverse('dashboard:dt_editors'),

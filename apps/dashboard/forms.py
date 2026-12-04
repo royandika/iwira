@@ -22,7 +22,7 @@ from apps.communication.models import ContactMessage, EditorialMessage
 from apps.communication.services import accessible_submissions_for_user
 from apps.communication.validators import validate_message_attachment
 from apps.content.models import Article
-from apps.publisher.models import PublisherProfile
+from apps.core.models import SystemSettings
 from apps.submission.models import EditorialReview, ManuscriptSubmission
 from apps.submission.validators import validate_manuscript_file
 
@@ -263,42 +263,8 @@ class EditorialMessageForm(forms.ModelForm):
 
 
 # ---------------------------------------------------------------------------
-# Publisher Content Management Forms
+# Book & Editorial Forms
 # ---------------------------------------------------------------------------
-
-class PublisherProfileForm(forms.ModelForm):
-    """Formulir pembaruan profil kelembagaan Penerbit Iwira."""
-
-    class Meta:
-        model = PublisherProfile
-        fields = [
-            'imprint_name',
-            'legal_name',
-            'tagline',
-            'philosophy',
-            'email',
-            'phone',
-            'city',
-            'nib_status',
-            'perpusnas_status',
-            'description',
-            'vision',
-            'missions_text',
-        ]
-        widgets = {
-            'imprint_name': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS}),
-            'legal_name': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS}),
-            'tagline': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS}),
-            'philosophy': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS}),
-            'email': forms.EmailInput(attrs={'class': TAILADMIN_INPUT_CLASS}),
-            'phone': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS}),
-            'city': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS}),
-            'nib_status': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS}),
-            'perpusnas_status': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS}),
-            'description': forms.Textarea(attrs={'class': TAILADMIN_TEXTAREA_CLASS, 'rows': 3}),
-            'vision': forms.Textarea(attrs={'class': TAILADMIN_TEXTAREA_CLASS, 'rows': 3}),
-            'missions_text': forms.Textarea(attrs={'class': TAILADMIN_TEXTAREA_CLASS, 'rows': 4}),
-        }
 
 
 class BookCategoryForm(forms.ModelForm):
@@ -1002,17 +968,12 @@ class AdminUserUpdateForm(forms.ModelForm):
         return user
 
 
-# ---------------------------------------------------------------------------
-# Publisher Static HTML Page Content Form
-# ---------------------------------------------------------------------------
-
-class StaticPageContentForm(forms.Form):
-    """Form dinamis untuk mengedit konten teks halaman publik atau pengaturan SEO berbasis JSON."""
+class WebsiteSeoSettingsForm(forms.Form):
+    """Form untuk mengelola metadata global dan SEO tiap halaman pada penyimpanan JSON privat."""
 
     def __init__(self, *args, editable_fields=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.grouped_fields = []
-        self._field_row_groups = {}
         groups_map = {}
 
         for item in editable_fields or []:
@@ -1044,9 +1005,6 @@ class StaticPageContentForm(forms.Form):
                     widget=widget,
                 )
 
-            if item.get('row_group'):
-                self._field_row_groups[key] = item['row_group']
-
             group_name = item['group']
             if group_name not in groups_map:
                 groups_map[group_name] = []
@@ -1058,31 +1016,6 @@ class StaticPageContentForm(forms.Form):
             (group_name, [self[key] for key in keys])
             for group_name, keys in self.grouped_fields
         ]
-
-    def get_grouped_render_blocks(self):
-        """Return fields grouped into single-field and multi-column row blocks per section."""
-        sections = []
-        for group_name, keys in self.grouped_fields:
-            blocks = []
-            idx = 0
-            while idx < len(keys):
-                row_group = self._field_row_groups.get(keys[idx])
-                if row_group:
-                    row_fields = [self[keys[idx]]]
-                    idx += 1
-                    while idx < len(keys) and self._field_row_groups.get(keys[idx]) == row_group:
-                        row_fields.append(self[keys[idx]])
-                        idx += 1
-                    blocks.append({'type': 'row', 'fields': row_fields})
-                else:
-                    blocks.append({'type': 'single', 'field': self[keys[idx]]})
-                    idx += 1
-            sections.append((group_name, blocks))
-        return sections
-
-
-class WebsiteSeoSettingsForm(StaticPageContentForm):
-    """Form untuk mengelola metadata global dan SEO tiap halaman pada penyimpanan JSON privat."""
 
     def clean_site_base_url(self):
         value = (self.cleaned_data.get('site_base_url') or '').strip().rstrip('/')
@@ -1099,3 +1032,24 @@ class WebsiteSeoSettingsForm(StaticPageContentForm):
         ):
             raise ValidationError('Social Image harus berupa path /... atau URL http(s)://.')
         return value
+
+
+class SystemSettingsForm(forms.ModelForm):
+    """Formulir pengelolaan pengaturan dasar portal dashboard."""
+
+    class Meta:
+        model = SystemSettings
+        fields = ['site_title', 'notification_email']
+        widgets = {
+            'site_title': forms.TextInput(attrs={'class': TAILADMIN_INPUT_CLASS}),
+            'notification_email': forms.EmailInput(attrs={'class': TAILADMIN_INPUT_CLASS}),
+        }
+
+    def clean_site_title(self):
+        value = (self.cleaned_data.get('site_title') or '').strip()
+        if not value:
+            raise ValidationError('Application Name wajib diisi.')
+        return value
+
+    def clean_notification_email(self):
+        return (self.cleaned_data.get('notification_email') or '').strip()

@@ -5,142 +5,123 @@
 <section class="mx-auto max-w-3xl px-4 pt-6 pb-12 sm:px-6 lg:px-8 lg:pt-10">
   <div class="max-w-2xl lg:max-w-3xl">
     <h1 class="mb-3 text-2xl font-bold tracking-tight text-neutral-800 md:text-3xl lg:text-4xl dark:text-neutral-100" style="overflow-wrap: anywhere;">
-      {% if has_db_profile %}{{ page.title }}{% else %}{{ page_content.title }}{% endif %}
+      Profil Penerbit PT Iwira Media Solusi
     </h1>
-    {% if page_content.lead %}
-      <p class="mb-8 text-lg leading-relaxed text-pretty whitespace-pre-line text-neutral-600 sm:text-xl dark:text-neutral-300" style="overflow-wrap: anywhere;">
-        {{ page_content.lead }}
-      </p>
-    {% endif %}
+    <p class="mb-8 text-lg leading-relaxed text-pretty text-neutral-600 sm:text-xl dark:text-neutral-300" style="overflow-wrap: anywhere;">
+      Menjembatani ilmu pengetahuan dari ruang akademis dan kreativitas penulis agar berdaya guna bagi peradaban masyarakat Indonesia.
+    </p>
 
     <div class="mb-8 space-y-6 md:space-y-8">
-      {% if has_db_profile or about_intro_paragraphs %}
-        <div class="space-y-4">
-          {% if has_db_profile %}
-            <p class="text-base leading-relaxed text-pretty whitespace-pre-line text-neutral-700 sm:text-lg dark:text-neutral-300" style="overflow-wrap: anywhere;">
-              {{ page.intro_paragraphs.0 }}
-            </p>
-          {% endif %}
-          {% for para in about_intro_paragraphs %}
-            {% if not has_db_profile or not forloop.first %}
-              <p class="text-base leading-relaxed text-pretty whitespace-pre-line text-neutral-700 sm:text-lg dark:text-neutral-300" style="overflow-wrap: anywhere;">
-                {{ para }}
-              </p>
-            {% endif %}
-          {% endfor %}
-        </div>
-      {% endif %}
+      <div class="space-y-4">
+        <p class="text-base leading-relaxed text-pretty text-neutral-700 sm:text-lg dark:text-neutral-300" style="overflow-wrap: anywhere;">
+          Didirikan dengan semangat memajukan iklim literasi dan publikasi ilmiah di tanah air, PT Iwira Media Solusi bertransformasi menjadi perusahaan media, penerbitan, dan penyedia solusi percetakan terpadu. Melalui lini brand Penerbit Iwira, kami mendedikasikan diri untuk memberikan kemudahan bagi akademisi, peneliti, guru, sastrawan, dan institusi untuk menerbitkan buku dengan standar kualitas percetakan tinggi dan kepatuhan hukum yang solid.
+        </p>
+        <p class="rounded-lg border-l-4 border-neutral-400 bg-neutral-100/70 px-4 py-3 text-sm font-medium text-neutral-700 italic sm:text-base dark:border-neutral-600 dark:bg-neutral-800/50 dark:text-neutral-200" style="overflow-wrap: anywhere;">
+          Filosofi: &ldquo;Menemani Setiap Gagasan, Menerbitkan Setiap Karya&rdquo;
+        </p>
+        <p class="text-base leading-relaxed text-pretty text-neutral-700 sm:text-lg dark:text-neutral-300" style="overflow-wrap: anywhere;">
+          Kami memahami bahwa setiap manuskrip adalah buah pemikiran berharga yang memerlukan penanganan profesional, mulai dari proses penyuntingan teks, penataan tata letak standar internasional (UNESCO), perancangan sampul artistik, hingga legalitas resmi pendaftaran ISBN di Perpustakaan Nasional RI dan perlindungan Hak Kekayaan Intelektual (HKI).
+        </p>
+      </div>
 
       <div class="space-y-4 pt-2">
-        {% if page_content.vision_mission_heading %}
-          <h2 class="text-xl font-bold tracking-tight text-neutral-800 sm:text-2xl dark:text-neutral-100" style="overflow-wrap: anywhere;">
-            {{ page_content.vision_mission_heading }}
-          </h2>
-        {% endif %}
+        <h2 class="text-xl font-bold tracking-tight text-neutral-800 sm:text-2xl dark:text-neutral-100" style="overflow-wrap: anywhere;">
+          Visi &amp; Misi Perusahaan
+        </h2>
         <div class="rounded-xl border-l-4 border-yellow-500 bg-neutral-100/70 p-5 dark:bg-neutral-800/60">
-          {% if page_content.vision_label %}
-            <p class="text-xs font-bold tracking-wider text-yellow-700 uppercase dark:text-yellow-400" style="overflow-wrap: anywhere;">{{ page_content.vision_label }}</p>
-          {% endif %}
-          <p class="mt-1.5 text-base leading-relaxed whitespace-pre-line text-neutral-800 italic sm:text-lg dark:text-neutral-200" style="overflow-wrap: anywhere;">
-            {% if has_db_profile %}{{ page.vision }}{% else %}{{ page_content.vision }}{% endif %}
+          <p class="text-xs font-bold tracking-wider text-yellow-700 uppercase dark:text-yellow-400" style="overflow-wrap: anywhere;">Visi Kami</p>
+          <p class="mt-1.5 text-base leading-relaxed text-neutral-800 italic sm:text-lg dark:text-neutral-200" style="overflow-wrap: anywhere;">
+            &ldquo;Menjadi perusahaan penerbitan terdepan di Indonesia yang andal, inovatif, dan berintegritas tinggi dalam mendiseminasikan ilmu pengetahuan dan karya sastra yang mencerahkan bangsa.&rdquo;
           </p>
         </div>
         <div class="space-y-2.5 pt-2">
-          {% if page_content.missions_label %}
-            <p class="text-xs font-bold tracking-wider text-neutral-500 uppercase dark:text-neutral-400" style="overflow-wrap: anywhere;">{{ page_content.missions_label }}</p>
-          {% endif %}
-          {% if has_db_profile %}
-            <ul class="space-y-2.5 text-sm text-neutral-700 sm:text-base dark:text-neutral-300">
-              {% for mission in page.missions %}
-              <li class="flex items-start gap-x-3">
-                <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-yellow-400/20 text-xs font-bold text-yellow-800 dark:bg-yellow-400/10 dark:text-yellow-400">{{ forloop.counter }}</span>
-                <span class="min-w-0 flex-1 whitespace-pre-line" style="overflow-wrap: anywhere;">{{ mission }}</span>
-              </li>
-              {% endfor %}
-            </ul>
-          {% elif page_content.missions %}
-            <ul class="space-y-2.5 text-sm text-neutral-700 sm:text-base dark:text-neutral-300">
-              {% for mission in page_content.missions %}
-              <li class="flex items-start gap-x-3">
-                <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-yellow-400/20 text-xs font-bold text-yellow-800 dark:bg-yellow-400/10 dark:text-yellow-400">{{ forloop.counter }}</span>
-                <span class="min-w-0 flex-1 whitespace-pre-line" style="overflow-wrap: anywhere;">{{ mission }}</span>
-              </li>
-              {% endfor %}
-            </ul>
-          {% endif %}
+          <p class="text-xs font-bold tracking-wider text-neutral-500 uppercase dark:text-neutral-400" style="overflow-wrap: anywhere;">Misi Strategis:</p>
+          <ul class="space-y-2.5 text-sm text-neutral-700 sm:text-base dark:text-neutral-300">
+            <li class="flex items-start gap-x-3">
+              <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-yellow-400/20 text-xs font-bold text-yellow-800 dark:bg-yellow-400/10 dark:text-yellow-400">1</span>
+              <span class="min-w-0 flex-1" style="overflow-wrap: anywhere;">Menyediakan layanan penerbitan buku akademik dan umum yang mudah, transparan, dan berstandar internasional.</span>
+            </li>
+            <li class="flex items-start gap-x-3">
+              <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-yellow-400/20 text-xs font-bold text-yellow-800 dark:bg-yellow-400/10 dark:text-yellow-400">2</span>
+              <span class="min-w-0 flex-1" style="overflow-wrap: anywhere;">Mendampingi para dosen dan peneliti dalam menyebarluaskan hasil riset menjadi buku yang bernilai tambah bagi pembelajaran dan jenjang karier.</span>
+            </li>
+            <li class="flex items-start gap-x-3">
+              <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-yellow-400/20 text-xs font-bold text-yellow-800 dark:bg-yellow-400/10 dark:text-yellow-400">3</span>
+              <span class="min-w-0 flex-1" style="overflow-wrap: anywhere;">Memanfaatkan teknologi percetakan mutakhir guna menghasilkan produk buku berkualitas tinggi dengan harga yang terjangkau.</span>
+            </li>
+            <li class="flex items-start gap-x-3">
+              <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-yellow-400/20 text-xs font-bold text-yellow-800 dark:bg-yellow-400/10 dark:text-yellow-400">4</span>
+              <span class="min-w-0 flex-1" style="overflow-wrap: anywhere;">Menjunjung tinggi etika hak kekayaan intelektual (HKI) serta kepuasan para penulis dan pembaca.</span>
+            </li>
+          </ul>
         </div>
       </div>
 
-      {% if page_content.legal_heading or page_content.legal_intro or has_db_profile or page_content.legal_items %}
-        <div class="space-y-4 pt-2">
-          {% if page_content.legal_heading %}
-            <h2 class="text-xl font-bold tracking-tight text-neutral-800 sm:text-2xl dark:text-neutral-100" style="overflow-wrap: anywhere;">
-              {{ page_content.legal_heading }}
-            </h2>
-          {% endif %}
-          {% if page_content.legal_intro %}
-            <p class="text-sm leading-relaxed whitespace-pre-line text-neutral-600 sm:text-base dark:text-neutral-300" style="overflow-wrap: anywhere;">
-              {{ page_content.legal_intro }}
-            </p>
-          {% endif %}
-          {% if has_db_profile %}
-            <div class="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs dark:border-neutral-800 dark:bg-neutral-800/80">
-              <dl class="divide-y divide-neutral-200 dark:divide-neutral-700/60">
-                {% for label, value in page.legal_items %}
-                <div class="grid grid-cols-1 px-4 py-3 sm:grid-cols-3 sm:gap-4 {% cycle 'bg-neutral-50/50 dark:bg-neutral-900/30' 'bg-white dark:bg-neutral-800/50' %}">
-                  <dt class="min-w-0 text-xs font-semibold tracking-wide text-neutral-500 uppercase dark:text-neutral-400" style="overflow-wrap: anywhere;">{{ label }}</dt>
-                  <dd class="mt-1 min-w-0 text-sm font-medium text-neutral-800 sm:col-span-2 sm:mt-0 dark:text-neutral-200" style="overflow-wrap: anywhere;">{{ value }}</dd>
-                </div>
-                {% endfor %}
-              </dl>
+      <div class="space-y-4 pt-2">
+        <h2 class="text-xl font-bold tracking-tight text-neutral-800 sm:text-2xl dark:text-neutral-100" style="overflow-wrap: anywhere;">
+          Legalitas &amp; Kepatuhan Hukum Korporasi
+        </h2>
+        <p class="text-sm leading-relaxed text-neutral-600 sm:text-base dark:text-neutral-300" style="overflow-wrap: anywhere;">
+          Sebagai bukti kesungguhan dan profesionalitas kami dalam melayani dunia pendidikan dan kepenulisan nasional, seluruh kegiatan usaha beroperasi di bawah payung hukum yang sah dan terverifikasi secara resmi:
+        </p>
+        <div class="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs dark:border-neutral-800 dark:bg-neutral-800/80">
+          <dl class="divide-y divide-neutral-200 dark:divide-neutral-700/60">
+            <div class="grid grid-cols-1 bg-neutral-50/50 px-4 py-3 sm:grid-cols-3 sm:gap-4 dark:bg-neutral-900/30">
+              <dt class="min-w-0 text-xs font-semibold tracking-wide text-neutral-500 uppercase dark:text-neutral-400" style="overflow-wrap: anywhere;">Nama Badan Usaha</dt>
+              <dd class="mt-1 min-w-0 text-sm font-medium text-neutral-800 sm:col-span-2 sm:mt-0 dark:text-neutral-200" style="overflow-wrap: anywhere;">PT Iwira Media Solusi</dd>
             </div>
-          {% elif page_content.legal_items %}
-            <div class="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs dark:border-neutral-800 dark:bg-neutral-800/80">
-              <dl class="divide-y divide-neutral-200 dark:divide-neutral-700/60">
-                {% for item in page_content.legal_items %}
-                <div class="grid grid-cols-1 px-4 py-3 sm:grid-cols-3 sm:gap-4 {% cycle 'bg-neutral-50/50 dark:bg-neutral-900/30' 'bg-white dark:bg-neutral-800/50' %}">
-                  <dt class="min-w-0 text-xs font-semibold tracking-wide text-neutral-500 uppercase dark:text-neutral-400" style="overflow-wrap: anywhere;">{{ item.label }}</dt>
-                  <dd class="mt-1 min-w-0 text-sm font-medium text-neutral-800 sm:col-span-2 sm:mt-0 dark:text-neutral-200" style="overflow-wrap: anywhere;">{{ item.value }}</dd>
-                </div>
-                {% endfor %}
-              </dl>
+            <div class="grid grid-cols-1 bg-white px-4 py-3 sm:grid-cols-3 sm:gap-4 dark:bg-neutral-800/50">
+              <dt class="min-w-0 text-xs font-semibold tracking-wide text-neutral-500 uppercase dark:text-neutral-400" style="overflow-wrap: anywhere;">Brand Penerbit</dt>
+              <dd class="mt-1 min-w-0 text-sm font-medium text-neutral-800 sm:col-span-2 sm:mt-0 dark:text-neutral-200" style="overflow-wrap: anywhere;">Penerbit Iwira</dd>
             </div>
-          {% endif %}
+            <div class="grid grid-cols-1 bg-neutral-50/50 px-4 py-3 sm:grid-cols-3 sm:gap-4 dark:bg-neutral-900/30">
+              <dt class="min-w-0 text-xs font-semibold tracking-wide text-neutral-500 uppercase dark:text-neutral-400" style="overflow-wrap: anywhere;">Nomor Induk Berusaha (NIB)</dt>
+              <dd class="mt-1 min-w-0 text-sm font-medium text-neutral-800 sm:col-span-2 sm:mt-0 dark:text-neutral-200" style="overflow-wrap: anywhere;">Terdaftar Resmi di OSS Republik Indonesia</dd>
+            </div>
+            <div class="grid grid-cols-1 bg-white px-4 py-3 sm:grid-cols-3 sm:gap-4 dark:bg-neutral-800/50">
+              <dt class="min-w-0 text-xs font-semibold tracking-wide text-neutral-500 uppercase dark:text-neutral-400" style="overflow-wrap: anywhere;">Status Keanggotaan</dt>
+              <dd class="mt-1 min-w-0 text-sm font-medium text-neutral-800 sm:col-span-2 sm:mt-0 dark:text-neutral-200" style="overflow-wrap: anywhere;">Penerbit Terdaftar di Sistem Perpustakaan Nasional RI (KDT &amp; ISBN)</dd>
+            </div>
+            <div class="grid grid-cols-1 bg-neutral-50/50 px-4 py-3 sm:grid-cols-3 sm:gap-4 dark:bg-neutral-900/30">
+              <dt class="min-w-0 text-xs font-semibold tracking-wide text-neutral-500 uppercase dark:text-neutral-400" style="overflow-wrap: anywhere;">Klasifikasi Usaha (KBLI)</dt>
+              <dd class="mt-1 min-w-0 text-sm font-medium text-neutral-800 sm:col-span-2 sm:mt-0 dark:text-neutral-200" style="overflow-wrap: anywhere;">Aktivitas Penerbitan Buku, Percetakan Umum, Desain Komunikasi Visual, &amp; Portal Informasi</dd>
+            </div>
+          </dl>
         </div>
-      {% endif %}
+      </div>
 
-      {% if page_content.core_values_heading or page_content.core_values_intro or page_content.core_values %}
-        <div class="space-y-4 pt-2">
-          {% if page_content.core_values_heading %}
-            <h2 class="text-xl font-bold tracking-tight text-neutral-800 sm:text-2xl dark:text-neutral-100" style="overflow-wrap: anywhere;">
-              {{ page_content.core_values_heading }}
-            </h2>
-          {% endif %}
-          {% if page_content.core_values_intro %}
-            <p class="text-sm leading-relaxed whitespace-pre-line text-neutral-600 sm:text-base dark:text-neutral-300" style="overflow-wrap: anywhere;">
-              {{ page_content.core_values_intro }}
-            </p>
-          {% endif %}
-          {% if page_content.core_values %}
-            <div class="grid gap-4 sm:grid-cols-2">
-              {% for item in page_content.core_values %}
-              <div class="min-w-0 rounded-xl border border-neutral-200/90 bg-white p-5 shadow-xs dark:border-neutral-700/70 dark:bg-neutral-800/60">
-                <h3 class="text-base font-bold text-neutral-800 dark:text-neutral-100" style="overflow-wrap: anywhere;">{{ item.title }}</h3>
-                <p class="mt-2 text-xs leading-relaxed whitespace-pre-line text-neutral-600 sm:text-sm dark:text-neutral-300" style="overflow-wrap: anywhere;">{{ item.desc }}</p>
-              </div>
-              {% endfor %}
-            </div>
-          {% endif %}
+      <div class="space-y-4 pt-2">
+        <h2 class="text-xl font-bold tracking-tight text-neutral-800 sm:text-2xl dark:text-neutral-100" style="overflow-wrap: anywhere;">
+          Nilai-Nilai Fundamental (Core Values)
+        </h2>
+        <p class="text-sm leading-relaxed text-neutral-600 sm:text-base dark:text-neutral-300" style="overflow-wrap: anywhere;">
+          Empat pilar utama yang menjadi pedoman tim redaksi, editor, dan manajemen kami dalam setiap kerja sama penerbitan:
+        </p>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="min-w-0 rounded-xl border border-neutral-200/90 bg-white p-5 shadow-xs dark:border-neutral-700/70 dark:bg-neutral-800/60">
+            <h3 class="text-base font-bold text-neutral-800 dark:text-neutral-100" style="overflow-wrap: anywhere;">Integritas</h3>
+            <p class="mt-2 text-xs leading-relaxed text-neutral-600 sm:text-sm dark:text-neutral-300" style="overflow-wrap: anywhere;">Kejujuran penuh dalam proses royalti, transparansi biaya cetak, serta kepatuhan mutlak terhadap undang-undang hak cipta dan kekayaan intelektual.</p>
+          </div>
+          <div class="min-w-0 rounded-xl border border-neutral-200/90 bg-white p-5 shadow-xs dark:border-neutral-700/70 dark:bg-neutral-800/60">
+            <h3 class="text-base font-bold text-neutral-800 dark:text-neutral-100" style="overflow-wrap: anywhere;">Akurasi &amp; Kualitas</h3>
+            <p class="mt-2 text-xs leading-relaxed text-neutral-600 sm:text-sm dark:text-neutral-300" style="overflow-wrap: anywhere;">Ketelitian proses redaksional, standardisasi tata letak UNESCO, dan estetika visual prima pada setiap eksemplar buku yang diterbitkan.</p>
+          </div>
+          <div class="min-w-0 rounded-xl border border-neutral-200/90 bg-white p-5 shadow-xs dark:border-neutral-700/70 dark:bg-neutral-800/60">
+            <h3 class="text-base font-bold text-neutral-800 dark:text-neutral-100" style="overflow-wrap: anywhere;">Kolaboratif</h3>
+            <p class="mt-2 text-xs leading-relaxed text-neutral-600 sm:text-sm dark:text-neutral-300" style="overflow-wrap: anywhere;">Memposisikan setiap akademisi dan penulis sebagai mitra sejajar yang didampingi intensif dari draf mentah hingga buku fisik beredar luas.</p>
+          </div>
+          <div class="min-w-0 rounded-xl border border-neutral-200/90 bg-white p-5 shadow-xs dark:border-neutral-700/70 dark:bg-neutral-800/60">
+            <h3 class="text-base font-bold text-neutral-800 dark:text-neutral-100" style="overflow-wrap: anywhere;">Aksesibilitas</h3>
+            <p class="mt-2 text-xs leading-relaxed text-neutral-600 sm:text-sm dark:text-neutral-300" style="overflow-wrap: anywhere;">Menghadirkan kemudahan jalur distribusi multi-kanal melalui toko online, jaringan toko buku rekanan, hingga katalog edisi digital (e-book).</p>
+          </div>
         </div>
-      {% endif %}
+      </div>
 
-      {% if page_content.partnership_title or page_content.partnership_text %}
-        <div class="rounded-xl border border-yellow-500/20 bg-yellow-500/5 p-5 text-neutral-700 dark:bg-yellow-400/5 dark:text-neutral-300">
-          <p class="text-sm leading-relaxed whitespace-pre-line sm:text-base" style="overflow-wrap: anywhere;">
-            {% if page_content.partnership_title %}<strong class="font-semibold text-neutral-900 dark:text-neutral-100">{{ page_content.partnership_title }}</strong> {% endif %}{{ page_content.partnership_text }}
-          </p>
-        </div>
-      {% endif %}
+      <div class="rounded-xl border border-yellow-500/20 bg-yellow-500/5 p-5 text-neutral-700 dark:bg-yellow-400/5 dark:text-neutral-300">
+        <p class="text-sm leading-relaxed sm:text-base" style="overflow-wrap: anywhere;">
+          <strong class="font-semibold text-neutral-900 dark:text-neutral-100">Kemitraan Jangka Panjang:</strong> Kami membuka ruang seluas-luasnya untuk berkolaborasi dengan institusi perguruan tinggi, lembaga penelitian, kementerian, asosiasi profesi, serta komunitas literasi independen dalam mewujudkan karya buku berkualitas tinggi bagi generasi bangsa.
+        </p>
+      </div>
     </div>
   </div>
 </section>

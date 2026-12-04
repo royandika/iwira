@@ -1,0 +1,45 @@
+flowchart TB
+    classDef ext fill:#EFF6FF,stroke:#1D4ED8,color:#1E3A8A
+    classDef proc fill:#FFFFFF,stroke:#0284C7,color:#0C4A6E
+    classDef store fill:#ECFDF5,stroke:#059669,color:#064E3B
+
+    subgraph Actors["Entitas Eksternal"]
+        direction LR
+        E_AUT["Author"]:::ext
+        E_PUB["Publisher & Editor"]:::ext
+        E_ADM["Admin"]:::ext
+        E_VIS["Pengunjung Publik"]:::ext
+    end
+
+    subgraph Procs["Proses Inti Sistem"]
+        direction LR
+        P1(("1.0 Autentikasi<br/>& Akun")):::proc
+        P2(("2.0 Pengajuan &<br/>Telaah Naskah")):::proc
+        P3(("3.0 Produksi Buku,<br/>ISBN & Katalog")):::proc
+        P4(("4.0 Komunikasi &<br/>Notifikasi")):::proc
+        P5(("5.0 Portal Publik<br/>& Literasi")):::proc
+    end
+
+    subgraph Stores["Data Store"]
+        direction LR
+        D1[("D1: User & Profile")]:::store
+        D2[("D2: Submission & Review")]:::store
+        D3[("D3: Private Storage")]:::store
+        D4[("D4: Book, Listing & Article")]:::store
+        D5[("D5: Public Media & SEO JSON")]:::store
+    end
+
+    E_AUT & E_PUB & E_ADM -->|"Kredensial"| P1 <--> D1
+    E_AUT -->|"Draf & Revisi"| P2
+    E_PUB -->|"Screening & Review"| P2
+    P2 <--> D2
+    P2 <-->|"Berkas PDF/DOCX"| D3
+    P2 -->|"Event"| P4
+    P2 -->|"Accepted"| P3
+    E_PUB -->|"ISBN, Harga & Link"| P3 <--> D4
+    P3 <-->|"Cover"| D5
+    E_AUT & E_PUB -->|"Pesan"| P4
+    E_VIS -->|"Pesan Kontak"| P4
+    P4 --> D3
+    P4 -->|"Email/In-App"| E_AUT & E_PUB
+    D4 & D5 --> P5 -->|"Halaman Web"| E_VIS

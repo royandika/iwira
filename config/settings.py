@@ -287,8 +287,8 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = Path(_env_str('MEDIA_ROOT', str(BASE_DIR / 'media')))
 PRIVATE_MEDIA_ROOT = Path(_env_str('PRIVATE_MEDIA_ROOT', str(BASE_DIR / 'private_media')))
 PRIVATE_DATA_ROOT = Path(_env_str('PRIVATE_DATA_ROOT', str(BASE_DIR / 'private_data')))
-PUBLIC_PAGES_CONTENT_FILE = Path(
-    _env_str('PUBLIC_PAGES_CONTENT_FILE', str(PRIVATE_DATA_ROOT / 'public_pages_content.json'))
+WEBSITE_SEO_FILE = Path(
+    _env_str('WEBSITE_SEO_FILE', str(PRIVATE_DATA_ROOT / 'website_seo.json'))
 )
 
 # Supabase Storage (digunakan otomatis di Vercel / produksi jika SUPABASE_URL & SUPABASE_SECRET_KEY / SUPABASE_SERVICE_ROLE_KEY diisi)

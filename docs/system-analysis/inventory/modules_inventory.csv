@@ -1,0 +1,11 @@
+﻿app_name,label,status,models_count,models_list,migrations_count,py_files_count,py_loc,has_urls,has_admin,has_tests,purpose
+apps.core,core,Aktif,2,"ActivityLog, SystemSettings",4,17,1025,True,True,True,"Utilitas inti, ActivityLog audit trail, SystemSettings singleton, penyimpanan Supabase/lokal, dan media cleanup signals"
+apps.accounts,accounts,Aktif,2,"User, UserProfile",1,17,1531,True,True,True,"Manajemen akun, autentikasi, registrasi, verifikasi email, RBAC (4 role), dan profil pengguna"
+apps.publisher,publisher,Legacy / Kosong (0 model),0,-,4,12,191,True,False,False,Bekas modul profil penerbit dan layanan/panduan; seluruh model telah dihapus pada migrasi 0002 & 0004
+apps.catalog,catalog,Aktif,7,"BookCategory, Book, BookAuthor, Publication, SalesChannel, CatalogListing, CatalogListingChannel",5,14,2205,True,True,True,"Manajemen kategori buku, master Book, kontributor BookAuthor, alur produksi Publication/ISBN, SalesChannel, dan CatalogListing"
+apps.content,content,Aktif,1,Article,3,14,506,True,True,False,Manajemen artikel & pengumuman Ruang Literasi dengan dukungan penjadwalan terbit
+apps.submission,submission,Aktif,5,"ManuscriptSubmission, ManuscriptVersion, EditorAssignment, EditorialReview, SubmissionHistory",3,14,2181,True,True,True,"Alur pengajuan naskah, versi berkas privat, penugasan editor, peer-review, dan histori status (state machine)"
+apps.communication,communication,Aktif (ganda legacy+modern),7,"ContactMessage, EditorialMessage, Conversation, Message, MessageAttachment, Notification, EmailNotificationLog",3,13,1469,True,True,True,"Pesan kontak publik, thread percakapan terstruktur & lampiran privat, pesan editorial legacy, notifikasi in-app, dan log email idempoten"
+apps.notifications,notifications,Kosong / Tidak Terpakai,0,-,0,8,16,True,False,False,Placeholder app notifikasi tanpa model/view/URL (fungsionalitas berada di apps.communication)
+apps.public,public,Aktif,0,-,0,9,2219,True,False,True,"Halaman website publik (home, profil statis, katalog, penulis statis, artikel/blog, kontak) dan metadata SEO JSON"
+apps.dashboard,dashboard,Aktif,0,-,0,14,6742,True,False,True,"Portal dashboard terpadu berbasis role (Admin, Publisher, Editor, Author) + 12 endpoint DataTables JSON"

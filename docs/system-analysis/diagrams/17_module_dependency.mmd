@@ -1,0 +1,30 @@
+flowchart LR
+    classDef cfg fill:#0F172A,color:#F8FAFC
+    classDef ui fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef dom fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A
+    classDef base fill:#D1FAE5,stroke:#059669,color:#064E3B
+    classDef empty fill:#F3F4F6,stroke:#9CA3AF,stroke-dasharray: 4 4,color:#4B5563
+
+    CFG["config<br/>(settings, urls, wsgi)"]:::cfg
+    DASH["apps.dashboard"]:::ui
+    PUB["apps.public"]:::ui
+
+    SUB["apps.submission"]:::dom
+    CAT["apps.catalog"]:::dom
+    COM["apps.communication"]:::dom
+    CNT["apps.content"]:::dom
+
+    ACC["apps.accounts"]:::base
+    CORE["apps.core"]:::base
+
+    PUBL["apps.publisher<br/>(0 Model / Legacy)"]:::empty
+    NOTIF["apps.notifications<br/>(0 Model / Kosong)"]:::empty
+
+    CFG --> ACC & CORE & SUB & CAT & COM & CNT & PUB & DASH & PUBL & NOTIF
+    DASH --> ACC & CORE & SUB & CAT & COM & CNT & PUB
+    PUB --> CAT & CNT & COM & CORE
+    SUB --> ACC & CORE & COM
+    CAT --> ACC & CORE & SUB
+    COM --> ACC & SUB
+    CNT --> ACC & CORE
+    ACC --> CORE

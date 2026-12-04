@@ -54,7 +54,15 @@
         <dl class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <dt class="text-xs text-gray-500 dark:text-gray-400">Author</dt>
-            <dd class="font-medium text-gray-800 dark:text-white/90">{{ submission.author.display_name }}</dd>
+            <dd class="font-medium text-gray-800 dark:text-white/90">{{ submission.author.display_name_with_titles }}</dd>
+            {% if submission.author.profile %}
+              <dd class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                {{ submission.author.profile.affiliation|default:"mandiri" }}{% if submission.author.profile.last_education %} • {{ submission.author.profile.get_last_education_display }}{% endif %}
+              </dd>
+              {% if submission.author.profile.expertise %}
+                <dd class="text-xs text-gray-500 dark:text-gray-400">Keahlian: {{ submission.author.profile.expertise }}</dd>
+              {% endif %}
+            {% endif %}
           </div>
           <div>
             <dt class="text-xs text-gray-500 dark:text-gray-400">Category</dt>

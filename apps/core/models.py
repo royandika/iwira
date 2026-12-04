@@ -29,17 +29,31 @@ class ActivityLog(models.Model):
         return f'{actor_name} - {self.action}'
 
 
-class PublicPageContentStore(models.Model):
-    """Penyimpanan konten halaman publik & SEO berbasis database (kompatibel Vercel/serverless)."""
+class SystemSettings(models.Model):
+    """Konfigurasi global portal dashboard (singleton)."""
 
-    key = models.CharField('Kunci Konten', max_length=80, unique=True)
-    data = models.JSONField('Data Konten', default=dict, blank=True)
+    site_title = models.CharField(
+        'Application Name',
+        max_length=200,
+        default='Penerbit Iwira — PT Iwira Media Solusi',
+    )
+    notification_email = models.EmailField(
+        'Manuscript Submission Email',
+        default='iwira@outlook.com',
+    )
     updated_at = models.DateTimeField('Diperbarui Pada', auto_now=True)
 
     class Meta:
-        ordering = ['key']
-        verbose_name = 'Konten Halaman Publik'
-        verbose_name_plural = 'Konten Halaman Publik'
+        verbose_name = 'Pengaturan Sistem'
+        verbose_name_plural = 'Pengaturan Sistem'
 
     def __str__(self):
-        return self.key
+        return self.site_title
+
+    @classmethod
+    def get_solo(cls):
+        """Ambil baris konfigurasi tunggal atau buat nilai default bila belum ada."""
+        obj = cls.objects.order_by('id').first()
+        if obj is None:
+            obj = cls.objects.create()
+        return obj

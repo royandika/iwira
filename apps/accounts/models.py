@@ -2,6 +2,7 @@ from django.conf import settings
 from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.templatetags.static import static
 
 
 class UserManager(BaseUserManager):
@@ -54,6 +55,8 @@ class User(AbstractUser):
         EDITOR = 'EDITOR', 'Editor'
         AUTHOR = 'AUTHOR', 'Author'
 
+    DEFAULT_AVATAR_STATIC_PATH = 'dashboard/images/user/default-avatar.svg'
+
     username = models.CharField(
         max_length=150,
         unique=True,
@@ -103,29 +106,93 @@ class User(AbstractUser):
         full_name = self.get_full_name().strip()
         return full_name or self.username or self.email
 
+    @property
+    def display_name_with_titles(self):
+        base_name = self.display_name
+        try:
+            profile = self.profile
+        except UserProfile.DoesNotExist:
+            return base_name
+        parts = []
+        if profile.front_title:
+            parts.append(profile.front_title.strip())
+        parts.append(base_name)
+        name = ' '.join(p for p in parts if p)
+        if profile.back_title:
+            name = f'{name}, {profile.back_title.strip()}'
+        return name
+
+    @property
+    def avatar_url(self):
+        if self.avatar:
+            return self.avatar.url
+        return static(self.DEFAULT_AVATAR_STATIC_PATH)
+
     def __str__(self):
         return f'{self.email} ({self.get_role_display()})'
 
 
 class UserProfile(models.Model):
-    """Informasi tambahan khusus profil Author/Editor tanpa menduplikasi kolom User."""
+    """Informasi tambahan lengkap profil Author/Pengguna tanpa menduplikasi kolom User."""
+
+    class EducationLevel(models.TextChoices):
+        TIDAK_SEKOLAH = 'TIDAK_SEKOLAH', 'Tidak Sekolah'
+        SD = 'SD', 'SD'
+        SMP = 'SMP', 'SMP'
+        SMA = 'SMA', 'SMA'
+        D1 = 'D1', 'D1'
+        D3 = 'D3', 'D3'
+        D4 = 'D4', 'D4'
+        S1 = 'S1', 'S1'
+        S2 = 'S2', 'S2'
+        S3 = 'S3', 'S3'
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name='profile',
     )
-    affiliation = models.CharField('Afiliasi / Institusi', max_length=255, blank=True)
+    front_title = models.CharField('Gelar Depan', max_length=50, blank=True)
+    back_title = models.CharField('Gelar Belakang', max_length=100, blank=True)
+    last_education = models.CharField(
+        'Pendidikan Terakhir',
+        max_length=20,
+        choices=EducationLevel.choices,
+        blank=True,
+    )
+    affiliation = models.CharField('Afiliasi / Institusi', max_length=255, default='mandiri', blank=True)
     expertise = models.CharField('Bidang Keahlian', max_length=255, blank=True)
     bio = models.TextField('Biografi Singkat', blank=True)
     orcid_id = models.CharField('ORCID / ID Peneliti', max_length=50, blank=True)
     address = models.TextField('Alamat Lengkap', blank=True)
+    homepage_url = models.URLField('Homepage URL', max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         verbose_name = 'Profil Pengguna'
         verbose_name_plural = 'Profil Pengguna'
+
+    def save(self, *args, **kwargs):
+        self.front_title = (self.front_title or '').strip()
+        self.back_title = (self.back_title or '').strip()
+        self.affiliation = (self.affiliation or '').strip() or 'mandiri'
+        self.expertise = (self.expertise or '').strip()
+        self.orcid_id = (self.orcid_id or '').strip()
+        self.homepage_url = (self.homepage_url or '').strip()
+        super().save(*args, **kwargs)
+
+    @property
+    def is_complete(self):
+        return bool(
+            (self.user.first_name or '').strip()
+            and self.last_education
+            and (self.affiliation or '').strip()
+            and (self.expertise or '').strip()
+            and (self.user.email or '').strip()
+            and (self.user.phone or '').strip()
+            and (self.address or '').strip()
+        )
 
     def __str__(self):
         return f'Profil: {self.user.email}'

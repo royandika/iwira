@@ -1,0 +1,19 @@
+flowchart TD
+    classDef req fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+    classDef mw fill:#EEF2FF,stroke:#4338CA,color:#312E81
+    classDef view fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef res fill:#ECFDF5,stroke:#059669,color:#064E3B
+
+    REQ["1. HTTP Request dari Browser<br/>(GET/POST/Multipart File)"]:::req --> WSGI["2. WSGI Handler (config/wsgi.py)"]:::mw
+    WSGI --> MW_IN["3. Request Middleware Chain<br/>SecurityMiddleware -> SessionMiddleware -> CommonMiddleware<br/>-> CsrfViewMiddleware -> AuthenticationMiddleware<br/>-> MessageMiddleware -> XFrameOptionsMiddleware"]:::mw
+    MW_IN --> URL["4. URL Resolver (config/urls.py)<br/>/admin/, /auth/, /dashboard/, atau /"]:::mw
+    URL --> DEC["5. View Decorators<br/>(@never_cache, @require_POST, @login_required,<br/>@role_required, @permission_required)"]:::view
+    DEC -->|"Ditolak"| ERR["403 Forbidden / 302 Redirect Login / 404"]:::res
+    DEC -->|"Diizinkan"| LOGIC["6. View + Form Validation + Service/Workflow<br/>(Cek Ownership Author/Editor + Transaksi DB)"]:::view
+    LOGIC -->|"Query/Write ORM"| DB[("PostgreSQL / Storage / JSON SEO")]:::res
+    LOGIC -->|"Pilih Tipe Respons"| OUT{"Jenis Output"}:::view
+    OUT -->|"HTML Page"| TPL["7a. Context Processors (navigation, notifications, settings)<br/>+ Django Template Engine -> HttpResponse"]:::res
+    OUT -->|"AJAX DataTable"| JSON["7b. queryset_datatable_response()<br/>-> JsonResponse ({draw, recordsTotal, data})"]:::res
+    OUT -->|"Unduh Berkas Privat"| FILE["7c. PrivateManuscriptStorage.open()<br/>-> FileResponse (attachment + sanitized filename)"]:::res
+    OUT -->|"Mutasi Sukses (PRG)"| REDIR["7d. Redirect + Django Messages -> SweetAlert2"]:::res
+    TPL & JSON & FILE & REDIR --> MW_OUT["8. Response Middleware Chain<br/>(Set Cookie, CSRF, Security Headers, HSTS)"]:::mw

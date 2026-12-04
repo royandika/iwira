@@ -1,0 +1,27 @@
+sequenceDiagram
+    autonumber
+    actor Pub as Publisher
+    participant DV as dashboard.views
+    participant CS as catalog.services
+    participant Sig as core.signals
+    participant DB as PostgreSQL
+    participant PS as public.services
+    actor Vis as Pengunjung
+
+    Pub->>DV: Klik "Create Book from Accepted Submission"
+    DV->>CS: create_book_from_submission(sub, actor)
+    CS->>DB: INSERT Book, BookAuthor(PRIMARY), Publication(NOT_STARTED), ActivityLog
+    DV-->>Pub: Redirect /dashboard/books/<pk>/edit/
+
+    Pub->>DV: Update Book, ISBN/e-ISBN & status=PUBLISHED
+    DV->>CS: validate_and_normalize_isbn() & transition_publication_status()
+    DV->>Sig: on_commit -> hapus cover lama jika diganti
+    DV->>DB: UPDATE Book, BookAuthor, Publication(PUBLISHED)
+
+    Pub->>DV: POST /dashboard/catalog/publication/<pk>/add/
+    DV->>DB: INSERT CatalogListing(is_visible=True, harga) + ChannelLinks
+
+    Vis->>PS: GET /katalog/ & /katalog/<slug>/
+    PS->>DB: Query CatalogListing(is_visible=True, PUBLISHED)
+    DB-->>PS: Data buku + link SalesChannel
+    PS-->>Vis: Render halaman katalog publik

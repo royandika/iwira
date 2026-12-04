@@ -12,23 +12,22 @@
   <div class="flex flex-col gap-3 border-b border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:border-gray-800">
     <div>
       <h3 class="text-base font-medium text-gray-800 dark:text-white/90">Partner Authors Directory</h3>
-      <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Directory of lecturers, researchers, and creative authors registered at Penerbit Iwira.</p>
+      <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Daftar akun Author beserta kelengkapan gelar, pendidikan terakhir, afiliasi, bidang keahlian, dan kontak.</p>
     </div>
   </div>
   <div class="max-w-full overflow-x-auto px-4 sm:px-6">
     <table
       class="min-w-full"
       data-datatable-url="{% url 'dashboard:dt_authors' %}"
-      data-dt-non-orderable="4"
-      data-dt-empty-text="No authors available."
+      data-dt-empty-text="Belum ada akun Author terdaftar."
     >
       <thead class="border-b border-gray-100 dark:border-gray-800">
         <tr>
           <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Author</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Affiliation / Role</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Specialty</th>
-          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Books</th>
-          <th class="py-3.5 text-end text-xs font-medium text-gray-500 dark:text-gray-400">Actions</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Afiliasi &amp; Pendidikan</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Bidang Keahlian</th>
+          <th class="py-3.5 text-start text-xs font-medium text-gray-500 dark:text-gray-400">Kontak &amp; Tautan</th>
+          <th class="py-3.5 text-end text-xs font-medium text-gray-500 dark:text-gray-400">Status &amp; Naskah</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>

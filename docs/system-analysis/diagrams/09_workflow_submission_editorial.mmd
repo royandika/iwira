@@ -1,0 +1,28 @@
+stateDiagram-v2
+    [*] --> DRAFT : Author simpan draft
+    DRAFT --> SUBMITTED : Author submit naskah
+    DRAFT --> WITHDRAWN : Author tarik naskah
+
+    SUBMITTED --> SCREENING_REVISION : Publisher minta perbaikan
+    SUBMITTED --> EDITOR_ASSIGNED : Publisher tugaskan editor
+    SUBMITTED --> REJECTED : Publisher tolak
+    SUBMITTED --> WITHDRAWN : Author tarik naskah
+
+    SCREENING_REVISION --> SUBMITTED : Author unggah revisi
+    SCREENING_REVISION --> WITHDRAWN : Author tarik naskah
+
+    EDITOR_ASSIGNED --> IN_REVIEW : Editor terima penugasan
+    EDITOR_ASSIGNED --> SUBMITTED : Editor tolak penugasan
+    EDITOR_ASSIGNED --> REJECTED : Publisher tolak
+    EDITOR_ASSIGNED --> WITHDRAWN : Author tarik naskah
+
+    IN_REVIEW --> REVISION_REQUIRED : Publisher putuskan revisi
+    IN_REVIEW --> RECOMMENDED_ACCEPTED : Publisher terima (rekomendasi)
+    IN_REVIEW --> REJECTED : Publisher tolak
+
+    REVISION_REQUIRED --> SUBMITTED : Author unggah versi revisi
+    REVISION_REQUIRED --> WITHDRAWN : Author tarik naskah
+
+    RECOMMENDED_ACCEPTED --> [*]
+    REJECTED --> [*]
+    WITHDRAWN --> [*]

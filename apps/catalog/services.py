@@ -111,7 +111,7 @@ def create_book_from_submission(
     BookAuthor.objects.create(
         book=book,
         author=submission.author,
-        author_name=submission.author.display_name,
+        author_name=submission.author.display_name_with_titles,
         role=BookAuthor.ROLE_PRIMARY,
         display_order=1,
     )

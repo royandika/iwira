@@ -1,12 +1,17 @@
 import re
+import tempfile
 import time
+from io import BytesIO
+from pathlib import Path
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core import mail, signing
 from django.core.exceptions import PermissionDenied
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from PIL import Image
 
 from apps.accounts.emails import EMAIL_VERIFICATION_SALT, generate_email_verification_token
 from apps.accounts.models import UserProfile
@@ -105,17 +110,17 @@ class CustomUserAndPermissionTests(TestCase):
 
         self.client.force_login(self.author)
         self.assertEqual(self.client.get(reverse('dashboard:users')).status_code, 403)
-        self.assertEqual(self.client.get(reverse('dashboard:publisher')).status_code, 403)
+        self.assertEqual(self.client.get(reverse('dashboard:books')).status_code, 403)
         self.assertEqual(self.client.get(reverse('dashboard:settings')).status_code, 403)
 
         self.client.force_login(publisher)
-        self.assertEqual(self.client.get(reverse('dashboard:publisher')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('dashboard:books')).status_code, 200)
         self.assertEqual(self.client.get(reverse('dashboard:users')).status_code, 403)
         self.assertEqual(self.client.get(reverse('dashboard:settings')).status_code, 403)
 
         self.client.force_login(self.admin)
         self.assertEqual(self.client.get(reverse('dashboard:users')).status_code, 200)
-        self.assertEqual(self.client.get(reverse('dashboard:publisher')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('dashboard:books')).status_code, 200)
         self.assertEqual(self.client.get(reverse('dashboard:settings')).status_code, 200)
 
     def test_regular_user_cannot_change_own_role_or_verification(self):
@@ -125,10 +130,15 @@ class CustomUserAndPermissionTests(TestCase):
             {
                 'first_name': 'Budi Updated',
                 'last_name': 'Penulis',
+                'email': 'hijack@iwira.test',
                 'phone': '0899999999',
+                'front_title': '',
+                'back_title': '',
+                'last_education': UserProfile.EducationLevel.S1,
                 'affiliation': 'Universitas Iwira',
                 'expertise': 'Informatika',
                 'orcid_id': '',
+                'homepage_url': '',
                 'bio': 'Bio baru',
                 'address': 'Pontianak',
                 'role': User.Role.ADMIN,
@@ -140,6 +150,7 @@ class CustomUserAndPermissionTests(TestCase):
         self.assertRedirects(resp, reverse('dashboard:profile'), fetch_redirect_response=False)
         self.author.refresh_from_db()
         self.assertEqual(self.author.first_name, 'Budi Updated')
+        self.assertNotEqual(self.author.email, 'hijack@iwira.test')
         self.assertEqual(self.author.role, User.Role.AUTHOR)
         self.assertTrue(self.author.email_verified)
         self.assertFalse(self.author.is_staff)
@@ -459,3 +470,201 @@ class AuthenticationFlowTests(TestCase):
         created.refresh_from_db()
         self.assertEqual(created.last_name, 'Updated')
         self.assertEqual(created.profile.affiliation, 'Penerbit Iwira')
+
+
+class AvatarDefaultAndUploadTests(TestCase):
+    """Ensure every account without a custom photo renders the general default avatar."""
+
+    def setUp(self):
+        self._tmp_dir = tempfile.TemporaryDirectory()
+        self._override = override_settings(MEDIA_ROOT=Path(self._tmp_dir.name))
+        self._override.enable()
+        self.addCleanup(self._override.disable)
+        self.addCleanup(self._tmp_dir.cleanup)
+
+        ensure_role_groups()
+        self.author = User.objects.create_user(
+            email='avatar-author@iwira.test',
+            password='Password123!',
+            first_name='Sari',
+            last_name='Author',
+            is_active=True,
+            email_verified=True,
+        )
+        self.editor = User.objects.create_user(
+            email='avatar-editor@iwira.test',
+            password='Password123!',
+            role=User.Role.EDITOR,
+            first_name='Dian',
+            last_name='Editor',
+            is_active=True,
+            email_verified=True,
+        )
+
+    @staticmethod
+    def _dummy_png(name='custom_avatar.png'):
+        buf = BytesIO()
+        Image.new('RGB', (16, 16), color=(37, 99, 235)).save(buf, format='PNG')
+        return SimpleUploadedFile(name, buf.getvalue(), content_type='image/png')
+
+    def test_default_avatar_shown_in_header_and_profile_when_unset(self):
+        expected_suffix = '/static/dashboard/images/user/default-avatar.svg'
+        self.assertTrue(self.author.avatar_url.endswith(expected_suffix))
+        self.assertTrue(self.editor.avatar_url.endswith(expected_suffix))
+
+        for user in (self.author, self.editor):
+            self.client.force_login(user)
+            resp = self.client.get(reverse('dashboard:profile'))
+            self.assertEqual(resp.status_code, 200)
+            html = resp.content.decode('utf-8')
+            self.assertEqual(html.count(expected_suffix), 2)
+            self.assertNotIn('owner.png', html)
+
+    def test_uploading_and_clearing_custom_avatar_switches_avatar_url(self):
+        self.client.force_login(self.author)
+        base_payload = {
+            'first_name': 'Sari',
+            'last_name': 'Author',
+            'phone': '081234567890',
+            'front_title': '',
+            'back_title': '',
+            'last_education': UserProfile.EducationLevel.S1,
+            'affiliation': '',
+            'expertise': 'Sastra Indonesia',
+            'orcid_id': '',
+            'homepage_url': '',
+            'bio': '',
+            'address': 'Jl. Pendidikan No. 1, Pontianak',
+        }
+        upload_resp = self.client.post(
+            reverse('dashboard:profile'),
+            {
+                **base_payload,
+                'avatar': self._dummy_png(),
+            },
+            follow=True,
+        )
+        self.assertEqual(upload_resp.status_code, 200)
+        self.author.refresh_from_db()
+        self.assertTrue(bool(self.author.avatar))
+        self.assertIn('/avatars/', self.author.avatar_url)
+        html = upload_resp.content.decode('utf-8')
+        self.assertIn(self.author.avatar_url, html)
+        self.assertNotIn('default-avatar.svg', html)
+
+        clear_resp = self.client.post(
+            reverse('dashboard:profile'),
+            {
+                **base_payload,
+                'avatar-clear': 'on',
+            },
+            follow=True,
+        )
+        self.assertEqual(clear_resp.status_code, 200)
+        self.author.refresh_from_db()
+        self.assertFalse(bool(self.author.avatar))
+        self.assertTrue(self.author.avatar_url.endswith('default-avatar.svg'))
+
+
+class AuthorProfileCompletenessTests(TestCase):
+    """Verify full Author profile schema, education choices, default affiliation, and dashboard UI."""
+
+    def setUp(self):
+        ensure_role_groups()
+        self.publisher = create_privileged_user(
+            User.objects.create_superuser('admin-prof@iwira.test', 'StrongAdmin123!', first_name='Adm', last_name='Min'),
+            email='pub-prof@iwira.test',
+            password='Password123!',
+            role=User.Role.PUBLISHER,
+            first_name='Tim',
+            last_name='Penerbit',
+        )
+        self.author = User.objects.create_user(
+            email='author-prof@iwira.test',
+            password='Password123!',
+            first_name='Rina',
+            last_name='',
+            phone='',
+            is_active=True,
+            email_verified=True,
+        )
+
+    def test_education_choices_and_default_affiliation_mandiri(self):
+        expected_labels = [
+            'Tidak Sekolah', 'SD', 'SMP', 'SMA', 'D1', 'D3', 'D4', 'S1', 'S2', 'S3'
+        ]
+        self.assertEqual([lbl for _, lbl in UserProfile.EducationLevel.choices], expected_labels)
+        profile = self.author.profile
+        self.assertEqual(profile.affiliation, 'mandiri')
+        self.assertFalse(profile.is_complete)
+
+    def test_author_profile_requires_mandatory_fields_and_defaults_empty_affiliation(self):
+        self.client.force_login(self.author)
+
+        # Missing required fields (last_education, expertise, phone, address) should fail validation
+        bad_resp = self.client.post(
+            reverse('dashboard:profile'),
+            {
+                'first_name': 'Rina',
+                'last_name': '',
+                'front_title': '',
+                'back_title': '',
+                'last_education': '',
+                'affiliation': '',
+                'expertise': '',
+                'orcid_id': '',
+                'phone': '',
+                'homepage_url': '',
+                'address': '',
+                'bio': '',
+            },
+        )
+        self.assertEqual(bad_resp.status_code, 200)
+        self.assertTrue(bad_resp.context['user_form'].errors)
+        self.assertTrue(bad_resp.context['profile_form'].errors)
+        self.assertFalse(self.author.profile.is_complete)
+
+        # Valid complete submission with optional fields omitted and empty affiliation -> 'mandiri'
+        ok_resp = self.client.post(
+            reverse('dashboard:profile'),
+            {
+                'first_name': 'Rina',
+                'last_name': '',
+                'front_title': 'Dr.',
+                'back_title': 'M.Pd.',
+                'last_education': UserProfile.EducationLevel.S3,
+                'affiliation': '',
+                'expertise': 'Kurikulum & Literasi',
+                'orcid_id': '0000-0001-2345-6789',
+                'phone': '081298765432',
+                'homepage_url': 'https://rina.example.id',
+                'address': 'Jl. Ahmad Yani No. 10, Pontianak',
+                'bio': '',
+            },
+            follow=True,
+        )
+        self.assertEqual(ok_resp.status_code, 200)
+        self.author.refresh_from_db()
+        profile = self.author.profile
+        profile.refresh_from_db()
+        self.assertEqual(profile.affiliation, 'mandiri')
+        self.assertEqual(profile.last_education, UserProfile.EducationLevel.S3)
+        self.assertEqual(profile.front_title, 'Dr.')
+        self.assertEqual(profile.back_title, 'M.Pd.')
+        self.assertEqual(profile.homepage_url, 'https://rina.example.id')
+        self.assertEqual(self.author.display_name_with_titles, 'Dr. Rina, M.Pd.')
+        self.assertTrue(profile.is_complete)
+
+        # Author home reflects complete profile badge & dt_authors shows live author data
+        home_html = self.client.get(reverse('dashboard:author_home')).content.decode('utf-8')
+        self.assertIn('Profile Complete', home_html)
+        self.assertNotIn('Data Profil Author Belum Lengkap', home_html)
+
+        self.client.force_login(self.publisher)
+        dt_payload = self.client.get(reverse('dashboard:dt_authors'), {'draw': 1, 'start': 0, 'length': 10}).json()
+        self.assertEqual(dt_payload['recordsTotal'], 1)
+        row_joined = ' '.join(dt_payload['data'][0])
+        self.assertIn('Dr. Rina, M.Pd.', row_joined)
+        self.assertIn('mandiri', row_joined)
+        self.assertIn('S3', row_joined)
+        self.assertIn('Kurikulum &amp; Literasi', row_joined)

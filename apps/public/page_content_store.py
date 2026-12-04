@@ -1,19 +1,16 @@
-"""Secure private JSON content store for editable public pages."""
+"""Secure private JSON store for website Metadata & SEO settings."""
 
 import json
 import os
-import re
 import tempfile
 from pathlib import Path
 
 from django.conf import settings
-from django.db import OperationalError, ProgrammingError, transaction
-from django.http import Http404
 
 from .data import (
-    ABOUT_PAGE_DATA,
     ANNOUNCEMENTS_PAGE_DATA,
     AUTHOR_GUIDE_DATA,
+    ABOUT_PAGE_DATA,
     CATALOG_PAGE_DATA,
     CONTACT_PAGE_DATA,
     HOME_PAGE_DATA,
@@ -21,10 +18,9 @@ from .data import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-REPO_DEFAULT_JSON_PATH = REPO_ROOT / 'private_data' / 'public_pages_content.json'
-_DEFAULT_SETTINGS_JSON_PATH = REPO_DEFAULT_JSON_PATH.resolve()
+REPO_DEFAULT_SEO_PATH = REPO_ROOT / 'private_data' / 'website_seo.json'
+_DEFAULT_SETTINGS_SEO_PATH = REPO_DEFAULT_SEO_PATH.resolve()
 
-PUBLIC_PAGE_SLUGS = ('tentang-kami', 'layanan', 'panduan-penulis')
 WEBSITE_SEO_KEY = 'website_seo'
 
 ROBOTS_CHOICES = (
@@ -40,13 +36,6 @@ TWITTER_CARD_CHOICES = (
 )
 
 WEBSITE_SEO_FIELDS_META = {
-    'site_name': {
-        'label': 'Site Name (og:site_name)',
-        'group': 'Global SEO & Site Identity',
-        'multiline': False,
-        'required': True,
-        'default': 'Penerbit Iwira',
-    },
     'default_meta_title': {
         'label': 'Default Meta Title',
         'group': 'Global SEO & Site Identity',
@@ -74,13 +63,6 @@ WEBSITE_SEO_FIELDS_META = {
             'penerbit iwira, penerbit buku isbn, pt iwira media solusi, '
             'penerbit buku ajar, konversi tesis disertasi, layanan isbn resmi'
         ),
-    },
-    'meta_author': {
-        'label': 'Meta Author / Publisher',
-        'group': 'Global SEO & Site Identity',
-        'multiline': False,
-        'required': False,
-        'default': 'PT Iwira Media Solusi',
     },
     'robots': {
         'label': 'Search Engine Robots Directive',
@@ -250,21 +232,21 @@ DEFAULT_WEBSITE_SEO = {
 
 
 def resolve_json_store_path(base_dir=None):
-    """Resolve the private JSON file path while keeping test overrides isolated."""
+    """Resolve the private JSON file path for Website SEO settings."""
     if base_dir is not None:
-        return Path(base_dir) / 'private_data' / 'public_pages_content.json'
+        return Path(base_dir) / 'private_data' / 'website_seo.json'
 
-    configured = getattr(settings, 'PUBLIC_PAGES_CONTENT_FILE', None)
+    configured = getattr(settings, 'WEBSITE_SEO_FILE', None)
     if configured:
         configured_path = Path(configured)
-        if configured_path.resolve() != _DEFAULT_SETTINGS_JSON_PATH:
+        if configured_path.resolve() != _DEFAULT_SETTINGS_SEO_PATH:
             return configured_path
 
     private_root = getattr(settings, 'PRIVATE_DATA_ROOT', None)
     if private_root and Path(private_root).resolve() != (REPO_ROOT / 'private_data').resolve():
-        return Path(private_root) / 'public_pages_content.json'
+        return Path(private_root) / 'website_seo.json'
 
-    return Path(settings.BASE_DIR) / 'private_data' / 'public_pages_content.json'
+    return Path(settings.BASE_DIR) / 'private_data' / 'website_seo.json'
 
 
 def _apply_private_permissions(path, is_dir=False):
@@ -285,127 +267,6 @@ def _read_json_dict(path):
     if not isinstance(parsed, dict):
         raise ValueError(f'Invalid JSON structure in {path}: expected top-level object.')
     return parsed
-
-
-def _is_custom_file_override(base_dir=None):
-    """Return True when tests/callers explicitly point page_content_store to a custom JSON path."""
-    if base_dir is not None:
-        return True
-    configured = getattr(settings, 'PUBLIC_PAGES_CONTENT_FILE', None)
-    if configured and Path(configured).resolve() != _DEFAULT_SETTINGS_JSON_PATH:
-        return True
-    private_root = getattr(settings, 'PRIVATE_DATA_ROOT', None)
-    if private_root and Path(private_root).resolve() != (REPO_ROOT / 'private_data').resolve():
-        return True
-    return False
-
-
-def _seed_db_from_json_if_empty():
-    """Populate PublicPageContentStore from repo JSON seed on first read if DB table is empty."""
-    from apps.core.models import PublicPageContentStore
-
-    if PublicPageContentStore.objects.exists():
-        return
-    if not REPO_DEFAULT_JSON_PATH.is_file():
-        return
-    seed_data = _read_json_dict(REPO_DEFAULT_JSON_PATH)
-    if not seed_data:
-        return
-    with transaction.atomic():
-        for key, value in seed_data.items():
-            PublicPageContentStore.objects.get_or_create(
-                key=str(key)[:80],
-                defaults={'data': value if isinstance(value, dict) else {}},
-            )
-
-
-def load_all_pages_content(base_dir=None):
-    """Load all pages' editable content from DB store (or custom JSON override in tests)."""
-    if not _is_custom_file_override(base_dir=base_dir):
-        try:
-            from apps.core.models import PublicPageContentStore
-
-            _seed_db_from_json_if_empty()
-            rows = list(PublicPageContentStore.objects.all())
-            if rows:
-                return {row.key: row.data for row in rows}
-        except (OperationalError, ProgrammingError):
-            pass
-
-    store_path = resolve_json_store_path(base_dir=base_dir)
-    if store_path.is_file():
-        return _read_json_dict(store_path)
-
-    if store_path.resolve() != REPO_DEFAULT_JSON_PATH.resolve() and REPO_DEFAULT_JSON_PATH.is_file():
-        return _read_json_dict(REPO_DEFAULT_JSON_PATH)
-
-    return {}
-
-
-def _extract_numbered_sequence(raw_dict, prefix, suffix=''):
-    """Collect legacy numbered keys like mission_1..N in numeric order."""
-    pattern = re.compile(rf'^{re.escape(prefix)}(\d+){re.escape(suffix)}$')
-    matches = []
-    for key, val in raw_dict.items():
-        m = pattern.match(key)
-        if m:
-            matches.append((int(m.group(1)), val))
-    matches.sort(key=lambda pair: pair[0])
-    return [str(val) for _idx, val in matches if str(val or '').strip()]
-
-
-def _normalize_about_page_content(raw_data):
-    """Normalize 'tentang-kami' JSON data with backward compatibility for legacy numbered keys."""
-    if not isinstance(raw_data, dict):
-        raw_data = {}
-
-    data = dict(raw_data)
-
-    if not data.get('intro_paragraph'):
-        p1 = str(data.get('intro_paragraph_1', '') or '').strip()
-        p2 = str(data.get('intro_paragraph_2', '') or '').strip()
-        combined = '\n\n'.join(part for part in (p1, p2) if part)
-        if combined:
-            data['intro_paragraph'] = combined
-
-    if not isinstance(data.get('missions'), list):
-        data['missions'] = _extract_numbered_sequence(data, 'mission_')
-
-    if not isinstance(data.get('legal_items'), list):
-        legacy_legal = []
-        idx = 1
-        while f'legal_{idx}_label' in data or f'legal_{idx}_value' in data:
-            lbl = str(data.get(f'legal_{idx}_label', '') or '').strip()
-            val = str(data.get(f'legal_{idx}_value', '') or '').strip()
-            if lbl or val:
-                legacy_legal.append({'label': lbl, 'value': val})
-            idx += 1
-        data['legal_items'] = legacy_legal
-
-    if not isinstance(data.get('core_values'), list):
-        legacy_values = []
-        idx = 1
-        while f'core_value_{idx}_title' in data or f'core_value_{idx}_desc' in data:
-            title = str(data.get(f'core_value_{idx}_title', '') or '').strip()
-            desc = str(data.get(f'core_value_{idx}_desc', '') or '').strip()
-            if title or desc:
-                legacy_values.append({'title': title, 'desc': desc})
-            idx += 1
-        data['core_values'] = legacy_values
-
-    return data
-
-
-def get_public_page_content(page_slug, base_dir=None):
-    """Return content dictionary for an allowed public page slug."""
-    if page_slug not in PUBLIC_PAGE_SLUGS:
-        raise Http404('Halaman publik tidak ditemukan.')
-
-    all_content = load_all_pages_content(base_dir=base_dir)
-    page_data = all_content.get(page_slug, {})
-    if page_slug == 'tentang-kami':
-        return _normalize_about_page_content(page_data)
-    return dict(page_data) if isinstance(page_data, dict) else {}
 
 
 def _write_json_store(store_path, payload_dict):
@@ -433,73 +294,17 @@ def _write_json_store(store_path, payload_dict):
         raise
 
 
-def _persist_store_entry(entry_key, entry_data, all_content, *, base_dir=None):
-    """Persist updated content atomically to DB (and mirror to local JSON when not on Vercel)."""
-    if not _is_custom_file_override(base_dir=base_dir):
-        from apps.core.models import PublicPageContentStore
-
-        with transaction.atomic():
-            _seed_db_from_json_if_empty()
-            existing_row = PublicPageContentStore.objects.select_for_update().filter(key=entry_key).first()
-            if existing_row is not None:
-                existing_row.data = entry_data
-                existing_row.save(update_fields=['data', 'updated_at'])
-            else:
-                PublicPageContentStore.objects.create(key=entry_key, data=entry_data)
-        if os.environ.get('VERCEL'):
-            return
-        try:
-            _write_json_store(resolve_json_store_path(base_dir=base_dir), all_content)
-        except OSError:
-            pass
-        return
-
-    _write_json_store(resolve_json_store_path(base_dir=base_dir), all_content)
-
-
-def save_public_page_content(page_slug, allowed_keys, updated_values, extra_collections=None, base_dir=None):
-    """Validate and atomically persist updated plain-text and list fields to DB/private JSON store."""
-    if page_slug not in PUBLIC_PAGE_SLUGS:
-        raise Http404('Halaman publik tidak ditemukan.')
-
-    all_content = load_all_pages_content(base_dir=base_dir)
-    existing_raw = all_content.get(page_slug, {})
-    if page_slug == 'tentang-kami':
-        existing_page_data = _normalize_about_page_content(existing_raw)
-        clean_page_data = {
-            key: existing_page_data.get(key, '')
-            for key in allowed_keys
-        }
-        for col_key in ('missions', 'legal_items', 'core_values'):
-            if col_key in existing_page_data:
-                clean_page_data[col_key] = existing_page_data[col_key]
-    else:
-        clean_page_data = dict(existing_raw) if isinstance(existing_raw, dict) else {}
-
-    updated_count = 0
-    allowed_set = set(allowed_keys)
-    for key in allowed_keys:
-        if key in updated_values and key in allowed_set:
-            normalized = (updated_values[key] or '').replace('\r\n', '\n').strip()
-            clean_page_data[key] = normalized
-            updated_count += 1
-
-    if extra_collections:
-        for col_key, col_value in extra_collections.items():
-            if col_key not in ('missions', 'legal_items', 'core_values'):
-                continue
-            clean_page_data[col_key] = col_value
-            updated_count += len(col_value)
-
-    all_content[page_slug] = clean_page_data
-    _persist_store_entry(page_slug, clean_page_data, all_content, base_dir=base_dir)
-    return updated_count
-
-
 def get_website_seo_settings(base_dir=None):
     """Return merged global and per-page SEO metadata from the private JSON store."""
-    all_content = load_all_pages_content(base_dir=base_dir)
-    stored = all_content.get(WEBSITE_SEO_KEY, {})
+    store_path = resolve_json_store_path(base_dir=base_dir)
+    if store_path.is_file():
+        raw_data = _read_json_dict(store_path)
+    elif store_path.resolve() != REPO_DEFAULT_SEO_PATH.resolve() and REPO_DEFAULT_SEO_PATH.is_file():
+        raw_data = _read_json_dict(REPO_DEFAULT_SEO_PATH)
+    else:
+        raw_data = {}
+
+    stored = raw_data.get(WEBSITE_SEO_KEY, raw_data) if isinstance(raw_data, dict) else {}
     merged = dict(DEFAULT_WEBSITE_SEO)
     if isinstance(stored, dict):
         for key in WEBSITE_SEO_FIELDS_META:
@@ -509,8 +314,7 @@ def get_website_seo_settings(base_dir=None):
 
 
 def save_website_seo_settings(updated_values, base_dir=None):
-    """Validate and atomically persist SEO metadata settings to DB/private JSON store."""
-    all_content = load_all_pages_content(base_dir=base_dir)
+    """Validate and atomically persist SEO metadata settings to the private JSON store."""
     existing = get_website_seo_settings(base_dir=base_dir)
 
     updated_count = 0
@@ -522,6 +326,6 @@ def save_website_seo_settings(updated_values, base_dir=None):
             existing[key] = normalized
             updated_count += 1
 
-    all_content[WEBSITE_SEO_KEY] = existing
-    _persist_store_entry(WEBSITE_SEO_KEY, existing, all_content, base_dir=base_dir)
+    store_path = resolve_json_store_path(base_dir=base_dir)
+    _write_json_store(store_path, existing)
     return updated_count

@@ -1,0 +1,44 @@
+flowchart TB
+    classDef client fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef wsgi fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E
+    classDef app fill:#EEF2FF,stroke:#4338CA,color:#312E81
+    classDef infra fill:#ECFDF5,stroke:#059669,color:#064E3B
+
+    subgraph Client["Lapisan Presentasi (Browser Klien)"]
+        PUB_UI["Website Publik<br/>Tailwind CSS v4 + Static Media"]:::client
+        DASH_UI["Portal Dashboard<br/>TailAdmin, Alpine, DataTables, SweetAlert2, Quill"]:::client
+    end
+
+    subgraph WebServer["Lapisan Gateway & Middleware Django"]
+        WSGI["WSGI / ASGI (config/wsgi.py)"]:::wsgi
+        MW["Middleware (7): Security, Session, Common, CSRF, Auth, Messages, XFrame"]:::wsgi
+        URL["URL Dispatcher: /admin/, /auth/, /dashboard/, /"]:::wsgi
+    end
+
+    subgraph AppLayer["Lapisan Aplikasi & Domain Services"]
+        AUTH_L["Auth & RBAC (accounts)"]:::app
+        SUB_L["Workflow Naskah (submission)"]:::app
+        CAT_L["Produksi & Katalog (catalog)"]:::app
+        COM_L["Pesan & Notifikasi (communication)"]:::app
+        CNT_L["Artikel (content)"]:::app
+        PUB_L["Public Portal (public)"]:::app
+        DASH_L["Unified Dashboard (dashboard)"]:::app
+        CORE_L["Storage, AuditLog & Signals (core)"]:::app
+    end
+
+    subgraph DataLayer["Lapisan Persistensi & Integrasi"]
+        DB[("PostgreSQL Supabase<br/>/ SQLite Lokal")]:::infra
+        OBJ["DynamicPublicMediaStorage<br/>& PrivateManuscriptStorage"]:::infra
+        MAIL["Django Mailer (SMTP)"]:::infra
+        SEOFILE["private_data/website_seo.json"]:::infra
+    end
+
+    PUB_UI & DASH_UI -->|"HTTPS + Session/CSRF"| WSGI --> MW --> URL
+    URL --> AUTH_L & PUB_L & DASH_L
+    DASH_L --> SUB_L & CAT_L & COM_L & CNT_L & CORE_L
+    SUB_L --> COM_L & CORE_L
+    CAT_L --> SUB_L & CORE_L
+    AUTH_L & SUB_L & CAT_L & COM_L & CNT_L & CORE_L --> DB
+    AUTH_L & CAT_L & CNT_L & SUB_L & COM_L --> OBJ
+    AUTH_L & COM_L --> MAIL
+    PUB_L & DASH_L --> SEOFILE

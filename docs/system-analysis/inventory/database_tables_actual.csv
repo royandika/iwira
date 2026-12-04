@@ -1,0 +1,37 @@
+﻿table_name,django_model,sync_status,pg_columns,pg_fks,pg_indexes,pg_row_count,sqlite_columns,sqlite_row_count
+accounts_user,accounts.User,Ada di PG & SQLite,16,0,7,4,16,4
+accounts_user_groups,Django Built-in / M2M Join Table,Ada di PG & SQLite,3,2,4,4,3,4
+accounts_user_user_permissions,Django Built-in / M2M Join Table,Ada di PG & SQLite,3,2,4,0,3,0
+accounts_userprofile,accounts.UserProfile,Ada di PG & SQLite,9,1,2,4,9,4
+auth_group,auth.Group,Ada di PG & SQLite,2,0,3,4,2,4
+auth_group_permissions,Django Built-in / M2M Join Table,Ada di PG & SQLite,3,2,4,21,3,21
+auth_permission,auth.Permission,Ada di PG & SQLite,4,1,3,129,4,137
+catalog_book,catalog.Book,Ada di PG & SQLite,10,2,5,1,10,0
+catalog_bookauthor,catalog.BookAuthor,Ada di PG & SQLite,7,2,3,2,7,0
+catalog_bookcategory,catalog.BookCategory,Ada di PG & SQLite,8,0,6,1,8,0
+catalog_cataloglisting,catalog.CatalogListing,Ada di PG & SQLite,19,1,7,0,19,0
+catalog_cataloglistingchannel,catalog.CatalogListingChannel,Ada di PG & SQLite,9,2,5,0,9,0
+catalog_publication,catalog.Publication,Ada di PG & SQLite,20,1,10,1,20,0
+catalog_saleschannel,catalog.SalesChannel,Ada di PG & SQLite,8,0,4,4,8,4
+communication_contactmessage,communication.ContactMessage,Ada di PG & SQLite,10,0,1,0,10,0
+communication_conversation,communication.Conversation,Ada di PG & SQLite,6,2,3,0,6,0
+communication_conversation_participants,Django Built-in / M2M Join Table,Ada di PG & SQLite,3,2,4,0,3,0
+communication_editorialmessage,communication.EditorialMessage,Ada di PG & SQLite,8,3,4,0,8,0
+communication_emailnotificationlog,communication.EmailNotificationLog,Ada di PG & SQLite,7,2,5,6,7,6
+communication_message,communication.Message,Ada di PG & SQLite,5,2,3,0,5,0
+communication_messageattachment,communication.MessageAttachment,Ada di PG & SQLite,6,1,2,0,6,0
+communication_notification,communication.Notification,Ada di PG & SQLite,9,2,6,7,9,7
+content_article,content.Article,Ada di PG & SQLite,14,1,6,10,14,10
+core_activitylog,core.ActivityLog,Ada di PG & SQLite,7,1,2,33,7,22
+core_publicpagecontentstore,Django Built-in / M2M Join Table,Hanya di db.sqlite3 (Stale / Dihapus di Migrasi Terbaru),0,0,0,-,4,4
+core_systemsettings,core.SystemSettings,Hanya di PostgreSQL (Tabel Baru),4,0,1,1,0,-
+django_admin_log,admin.LogEntry,Ada di PG & SQLite,8,2,3,0,8,0
+django_content_type,contenttypes.ContentType,Ada di PG & SQLite,3,0,2,31,3,33
+django_migrations,Django Built-in / M2M Join Table,Ada di PG & SQLite,4,0,1,41,4,37
+django_session,sessions.Session,Ada di PG & SQLite,3,0,3,15,3,12
+publisher_publisherprofile,Django Built-in / M2M Join Table,Hanya di db.sqlite3 (Stale / Dihapus di Migrasi Terbaru),0,0,0,-,15,0
+submission_editorassignment,submission.EditorAssignment,Ada di PG & SQLite,9,3,4,1,9,1
+submission_editorialreview,submission.EditorialReview,Ada di PG & SQLite,8,3,4,1,8,1
+submission_manuscriptsubmission,submission.ManuscriptSubmission,Ada di PG & SQLite,17,2,7,1,17,1
+submission_manuscriptversion,submission.ManuscriptVersion,Ada di PG & SQLite,9,2,4,1,9,1
+submission_submissionhistory,submission.SubmissionHistory,Ada di PG & SQLite,7,2,3,6,7,6

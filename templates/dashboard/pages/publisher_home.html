@@ -21,11 +21,8 @@
     </p>
   </div>
   <div class="flex flex-wrap gap-2">
-    <a href="{% url 'dashboard:page_contents' %}" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
-      Website Settings
-    </a>
-    <a href="{% url 'dashboard:publisher' %}" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
-      Publisher Profile
+    <a href="{% url 'dashboard:website_seo_settings' %}" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
+      Metadata &amp; SEO
     </a>
     <a href="{% url 'dashboard:contact_messages' %}" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
       Contact Messages ({{ contacts_count }})

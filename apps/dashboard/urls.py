@@ -38,11 +38,8 @@ urlpatterns = [
     path('articles/<int:pk>/edit/', views.article_edit, name='article_edit'),
     path('articles/<int:pk>/toggle-publish/', views.article_toggle_publish, name='article_toggle_publish'),
     path('articles/<int:pk>/delete/', views.article_delete, name='article_delete'),
-    # Publisher CMS: Website Settings (SEO & Private JSON Page Contents), Publisher Profile & Contact Messages
+    # Publisher CMS: Website Settings (SEO) & Contact Messages
     path('website-settings/seo/', views.website_seo_settings_view, name='website_seo_settings'),
-    path('page-contents/', views.page_contents_view, name='page_contents'),
-    path('page-contents/<slug:page_slug>/edit/', views.page_content_edit, name='page_content_edit'),
-    path('publisher/', views.publisher, name='publisher'),
     path('contact-messages/', views.contact_messages_view, name='contact_messages'),
     path('contact-messages/<int:pk>/status/', views.contact_message_status, name='contact_message_status'),
     # Publisher Roster & Submissions
@@ -77,7 +74,6 @@ urlpatterns = [
     path('datatables/isbn/', datatables_views.dt_isbn, name='dt_isbn'),
     path('datatables/categories/', datatables_views.dt_categories, name='dt_categories'),
     path('datatables/articles/', datatables_views.dt_articles, name='dt_articles'),
-    path('datatables/page-contents/', datatables_views.dt_page_contents, name='dt_page_contents'),
     path('datatables/contact-messages/', datatables_views.dt_contact_messages, name='dt_contact_messages'),
     path('datatables/authors/', datatables_views.dt_authors, name='dt_authors'),
     path('datatables/editors/', datatables_views.dt_editors, name='dt_editors'),

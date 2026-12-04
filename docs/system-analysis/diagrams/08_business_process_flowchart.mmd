@@ -1,0 +1,24 @@
+flowchart TD
+    classDef startend fill:#0F172A,color:#FFFFFF,stroke:#0F172A
+    classDef author fill:#EFF6FF,stroke:#2563EB,color:#1E3A8A
+    classDef pub fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef editor fill:#ECFDF5,stroke:#059669,color:#064E3B
+    classDef cat fill:#F3E8FF,stroke:#7C3AED,color:#4C1D95
+
+    S(["Author Registrasi & Verifikasi Email"]):::startend --> A["Author Buat Draft / Submit Naskah<br/>(Unggah PDF/DOCX maks 15 MB)"]:::author
+    A --> B{"Publisher Screening Kelengkapan"}:::pub
+    B -->|"Perbaiki Kelengkapan"| A1["Status: SCREENING_REVISION<br/>Author Unggah Revisi"]:::author --> B
+    B -->|"Tolak"| Z1(["Submission Ditolak (REJECTED)"]):::startend
+    B -->|"Lolos Screening & Pilih Editor"| C["Publisher Tugaskan Editor<br/>(EDITOR_ASSIGNED)"]:::pub
+    C --> D{"Editor Respon Penugasan"}:::editor
+    D -->|"Tolak Penugasan"| C1["Kembali ke SUBMITTED<br/>Publisher Pilih Editor Lain"]:::pub --> C
+    D -->|"Terima Penugasan"| E["Status: IN_REVIEW<br/>Editor Telaah Naskah & Beri Review"]:::editor
+    E --> F{"Keputusan Final Publisher"}:::pub
+    F -->|"Perlu Revisi Substansi"| F1["Status: REVISION_REQUIRED<br/>Author Unggah Revisi Baru"]:::author --> B
+    F -->|"Ditolak"| Z1
+    F -->|"Direkomendasikan Diterima"| G["Status: RECOMMENDED_ACCEPTED"]:::pub
+    G --> H["Publisher Buat Master Book & BookAuthor<br/>(create_book_from_submission)"]:::cat
+    H --> I["Proses Pracetak & Pengajuan ISBN/e-ISBN<br/>(Publication: IN_PRODUCTION -> READY_TO_PUBLISH)"]:::cat
+    I --> J["Terbitkan Publikasi (PUBLISHED)"]:::cat
+    J --> K["Kurasi CatalogListing: Harga, Sinopsis,<br/>Highlight, Bab & Link SalesChannel"]:::cat
+    K --> L(["Buku Tampil di Katalog Publik (/katalog/)"]):::startend

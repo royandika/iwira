@@ -1,0 +1,38 @@
+flowchart LR
+    classDef actor fill:#EFF6FF,stroke:#1D4ED8,color:#1E3A8A
+    classDef uc fill:#FFFFFF,stroke:#475569,color:#0F172A
+
+    subgraph Actors["Aktor Sistem"]
+        VIS(("Pengunjung Publik")):::actor
+        AUT(("Author (Penulis)")):::actor
+        EDT(("Editor")):::actor
+        PUB(("Publisher")):::actor
+        ADM(("Admin")):::actor
+    end
+
+    subgraph PublicUC["Website Publik & Auth"]
+        UC1(["Jelajah Profil, Layanan & Panduan"]):::uc
+        UC2(["Cari & Filter Katalog / Detail ISBN"]):::uc
+        UC3(["Baca Artikel & Kirim Pesan Kontak"]):::uc
+        UC4(["Registrasi, Verifikasi Email & Login"]):::uc
+    end
+
+    subgraph SubUC["Manajemen Naskah & Editorial"]
+        UC5(["Submit Naskah, Revisi & Withdraw"]):::uc
+        UC6(["Screening & Penugasan Editor"]):::uc
+        UC7(["Respon Tugas & Rekomendasi Review"]):::uc
+        UC8(["Keputusan Final Editorial"]):::uc
+    end
+
+    subgraph ProdUC["Produksi, Katalog & Admin"]
+        UC9(["Kelola Book, Penulis & ISBN"]):::uc
+        UC10(["Kurasi CatalogListing & SalesChannel"]):::uc
+        UC11(["Kelola Artikel, Thread & Notifikasi"]):::uc
+        UC12(["Kelola Users, Settings, SEO & Logs"]):::uc
+    end
+
+    VIS --> UC1 & UC2 & UC3
+    AUT --> UC4 & UC5 & UC11
+    EDT --> UC4 & UC7 & UC11
+    PUB --> UC4 & UC6 & UC8 & UC9 & UC10 & UC11
+    ADM --> UC4 & UC6 & UC7 & UC8 & UC9 & UC10 & UC11 & UC12

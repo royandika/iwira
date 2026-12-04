@@ -41,10 +41,9 @@ from apps.communication.services import (
     user_can_download_attachment,
 )
 from apps.content.models import Article
-from apps.core.models import ActivityLog
+from apps.core.models import ActivityLog, SystemSettings
 from apps.core.services import record_activity
 from apps.public.data import AUTHORS, BOOKS as FALLBACK_BOOKS
-from apps.publisher.models import PublisherProfile
 from apps.submission.models import EditorialReview, ManuscriptSubmission, ManuscriptVersion
 from apps.submission.workflow import (
     InvalidStatusTransition,
@@ -77,19 +76,13 @@ from .forms import (
     ManuscriptRevisionForm,
     ManuscriptSubmissionForm,
     PublicationForm,
-    PublisherProfileForm,
     PublisherScreeningForm,
     SalesChannelForm,
-    StaticPageContentForm,
+    SystemSettingsForm,
     WebsiteSeoSettingsForm,
 )
 from .page_editor import (
-    extract_editable_collections,
-    extract_editable_fields,
     extract_website_seo_fields,
-    get_editable_page_config,
-    list_editable_pages,
-    update_editable_fields,
     update_website_seo_fields,
 )
 
@@ -294,7 +287,8 @@ def author_home(request):
             is_visible=True,
         ).count(),
         'unread_messages_count': unread_messages_count,
-        'profile_completed': bool(user_profile.affiliation and user_profile.expertise),
+        'profile_completed': user_profile.is_complete,
+        'user_profile': user_profile,
     }
     return render(request, 'dashboard/pages/author_home.html', context)
 
@@ -377,10 +371,34 @@ def user_edit(request, pk):
     if target_user.is_superuser and not request.user.is_superuser:
         raise PermissionDenied('Hanya Superuser yang dapat mengubah akun Superuser.')
 
+    user_profile, _ = UserProfile.objects.get_or_create(user=target_user)
+    profile_fields_submitted = request.method == 'POST' and any(
+        field_key in request.POST
+        for field_key in (
+            'front_title',
+            'back_title',
+            'last_education',
+            'affiliation',
+            'expertise',
+            'orcid_id',
+            'address',
+            'homepage_url',
+            'bio',
+        )
+    )
+
     if request.method == 'POST':
         form = AdminUserUpdateForm(request.POST, instance=target_user, actor=request.user)
-        if form.is_valid():
+        profile_form = (
+            UserProfileForm(request.POST, instance=user_profile, require_author_fields=False)
+            if profile_fields_submitted
+            else UserProfileForm(instance=user_profile, require_author_fields=False)
+        )
+        profile_valid = (not profile_fields_submitted) or profile_form.is_valid()
+        if form.is_valid() and profile_valid:
             updated_user = form.save()
+            if profile_fields_submitted:
+                profile_form.save()
             if updated_user.pk == request.user.pk and form.cleaned_data.get('new_password1'):
                 update_session_auth_hash(request, updated_user)
             record_activity(
@@ -395,6 +413,7 @@ def user_edit(request, pk):
         messages.error(request, 'Gagal memperbarui pengguna. Periksa kembali isian formulir.')
     else:
         form = AdminUserUpdateForm(instance=target_user, actor=request.user)
+        profile_form = UserProfileForm(instance=user_profile, require_author_fields=False)
 
     return render(request, 'dashboard/pages/user_form.html', {
         **_base_context(
@@ -407,6 +426,7 @@ def user_edit(request, pk):
             ],
         ),
         'form': form,
+        'profile_form': profile_form,
         'target_user': target_user,
         'is_edit': True,
     })
@@ -445,17 +465,24 @@ def user_delete(request, pk):
 @role_required(User.Role.ADMIN)
 @permission_required('accounts.manage_users', raise_exception=True)
 def settings_view(request):
+    settings_obj = SystemSettings.get_solo()
     if request.method == 'POST':
-        site_title = request.POST.get('site_title', '').strip() or 'Penerbit Iwira'
-        record_activity(
-            request.user,
-            'UPDATE_SETTINGS',
-            target_type='SystemSettings',
-            target_label=site_title,
-            description='Memperbarui konfigurasi portal penerbitan.',
-        )
-        messages.success(request, 'Pengaturan sistem berhasil disimpan.')
-        return redirect('dashboard:settings')
+        form = SystemSettingsForm(request.POST, instance=settings_obj)
+        if form.is_valid():
+            saved = form.save()
+            record_activity(
+                request.user,
+                'UPDATE_SETTINGS',
+                target_type='SystemSettings',
+                target_label=saved.site_title,
+                description=f'Memperbarui konfigurasi portal penerbitan ({saved.notification_email}).',
+            )
+            messages.success(request, 'Pengaturan sistem berhasil disimpan.')
+            return redirect('dashboard:settings')
+        messages.error(request, 'Gagal menyimpan pengaturan sistem. Mohon periksa kembali isian formulir.')
+    else:
+        form = SystemSettingsForm(instance=settings_obj)
+
     return render(request, 'dashboard/pages/settings.html', {
         **_base_context(
             active_page='settings',
@@ -465,6 +492,8 @@ def settings_view(request):
                 {'label': 'System Settings', 'url_name': None},
             ],
         ),
+        'form': form,
+        'system_settings': settings_obj,
     })
 
 
@@ -486,42 +515,6 @@ def activity_logs(request):
 # ---------------------------------------------------------------------------
 # Publisher Content Management Views (CRUD)
 # ---------------------------------------------------------------------------
-
-@_require_publisher_access()
-def publisher(request):
-    profile_obj = PublisherProfile.objects.filter(is_active=True).first()
-    if request.method == 'POST':
-        form = PublisherProfileForm(request.POST, instance=profile_obj)
-        if form.is_valid():
-            saved = form.save(commit=False)
-            saved.is_active = True
-            saved.save()
-            record_activity(
-                request.user,
-                'UPDATE_PUBLISHER_PROFILE',
-                target_type='PublisherProfile',
-                target_label=saved.imprint_name,
-                description='Memperbarui profil kelembagaan penerbit.',
-            )
-            messages.success(request, 'Data profil penerbit berhasil disimpan.')
-            return redirect('dashboard:publisher')
-        messages.error(request, 'Gagal menyimpan profil penerbit. Periksa kembali isian formulir.')
-    else:
-        form = PublisherProfileForm(instance=profile_obj)
-
-    return render(request, 'dashboard/pages/publisher.html', {
-        **_base_context(
-            active_page='publisher',
-            page_title='Publisher Profile',
-            breadcrumbs=[
-                {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
-                {'label': 'Publisher Profile', 'url_name': None},
-            ],
-        ),
-        'form': form,
-        'profile_obj': profile_obj,
-    })
-
 
 @_require_publisher_access()
 def categories(request):
@@ -1175,57 +1168,6 @@ def article_delete(request, pk):
     return redirect('dashboard:articles')
 
 
-def _get_static_page_db_override_notice(page_slug):
-    if page_slug == 'tentang-kami' and PublisherProfile.objects.filter(is_active=True).exists():
-        return (
-            'Catatan: Data "Profil Penerbit" di database sedang aktif dan menimpa bagian Judul, '
-            'Intro Paragraph, Visi, Misi, dan Tabel Legalitas pada halaman publik.'
-        )
-    return None
-
-
-def _parse_about_collections_post(post_data):
-    """Parse and validate dynamic list sections for the About Us ('tentang-kami') editor."""
-    raw_missions = [
-        (item or '').replace('\r\n', '\n').strip()
-        for item in post_data.getlist('missions[]')
-    ]
-    raw_legal_labels = post_data.getlist('legal_labels[]')
-    raw_legal_values = post_data.getlist('legal_values[]')
-    legal_items = [
-        {
-            'label': (lbl or '').strip(),
-            'value': (val or '').strip(),
-        }
-        for lbl, val in zip(raw_legal_labels, raw_legal_values)
-    ]
-
-    raw_cv_titles = post_data.getlist('core_value_titles[]')
-    raw_cv_descs = post_data.getlist('core_value_descs[]')
-    core_values = [
-        {
-            'title': (title or '').strip(),
-            'desc': (desc or '').replace('\r\n', '\n').strip(),
-        }
-        for title, desc in zip(raw_cv_titles, raw_cv_descs)
-    ]
-
-    errors = {}
-    if not raw_missions or any(not item for item in raw_missions):
-        errors['missions'] = 'Daftar Misi wajib diisi minimal 1 poin dan tidak boleh ada item yang kosong.'
-    if any(not item['label'] or not item['value'] for item in legal_items):
-        errors['legal_items'] = 'Setiap baris Legality harus memiliki Label dan Value yang terisi (hapus baris jika tidak diperlukan).'
-    if any(not item['title'] or not item['desc'] for item in core_values):
-        errors['core_values'] = 'Setiap item Core Value harus memiliki Title dan Description yang terisi (hapus item jika tidak diperlukan).'
-
-    collections_data = {
-        'missions': raw_missions,
-        'legal_items': legal_items,
-        'core_values': core_values,
-    }
-    return collections_data, errors
-
-
 @_require_publisher_access()
 def website_seo_settings_view(request):
     seo_fields = extract_website_seo_fields()
@@ -1256,80 +1198,13 @@ def website_seo_settings_view(request):
             page_title='Metadata & SEO',
             breadcrumbs=[
                 {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
-                {'label': 'Website Settings', 'url_name': 'dashboard:page_contents'},
+                {'label': 'Website Settings', 'url_name': None},
                 {'label': 'Metadata & SEO', 'url_name': None},
             ],
         ),
         'active_subpage': 'seo',
-        'storage_rel_path': 'private_data/public_pages_content.json',
+        'storage_rel_path': 'private_data/website_seo.json',
         'form': form,
-    })
-
-
-@_require_publisher_access()
-def page_contents_view(request):
-    return render(request, 'dashboard/pages/page_contents.html', {
-        **_base_context(
-            active_page='page_contents',
-            page_title='Website Settings',
-            breadcrumbs=[
-                {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
-                {'label': 'Website Settings', 'url_name': None},
-            ],
-        ),
-    })
-
-
-@_require_publisher_access()
-def page_content_edit(request, page_slug):
-    page_cfg = get_editable_page_config(page_slug)
-    editable_fields = extract_editable_fields(page_slug)
-    collections_data = extract_editable_collections(page_slug)
-    collections_errors = {}
-
-    if request.method == 'POST':
-        form = StaticPageContentForm(request.POST, editable_fields=editable_fields)
-        if page_slug == 'tentang-kami':
-            collections_data, collections_errors = _parse_about_collections_post(request.POST)
-
-        if form.is_valid() and not collections_errors:
-            updated_count = update_editable_fields(
-                page_slug,
-                form.cleaned_data,
-                extra_collections=collections_data or None,
-            )
-            record_activity(
-                request.user,
-                'UPDATE_STATIC_PAGE',
-                target_type='PrivatePageJSON',
-                target_label=page_cfg['title'],
-                description=f'Memperbarui {updated_count} blok konten pada penyimpanan JSON privat untuk halaman "{page_cfg["public_path_label"]}".',
-            )
-            messages.success(
-                request,
-                f'Konten teks halaman "{page_cfg["title"]}" berhasil diperbarui pada file JSON privat.',
-            )
-            return redirect('dashboard:page_content_edit', page_slug=page_slug)
-        messages.error(request, 'Gagal memperbarui konten halaman. Pastikan semua kolom wajib terisi.')
-    else:
-        form = StaticPageContentForm(editable_fields=editable_fields)
-
-    return render(request, 'dashboard/pages/page_content_edit.html', {
-        **_base_context(
-            active_page='page_content_edit',
-            page_title=f'Edit Content: {page_cfg["title"]}',
-            breadcrumbs=[
-                {'label': 'Publisher', 'url_name': 'dashboard:publisher_home'},
-                {'label': 'Website Settings', 'url_name': 'dashboard:page_contents'},
-                {'label': page_cfg['title'], 'url_name': None},
-            ],
-        ),
-        'active_subpage': page_slug,
-        'page_cfg': page_cfg,
-        'form': form,
-        'collections_data': collections_data,
-        'collections_errors': collections_errors,
-        'override_notice': _get_static_page_db_override_notice(page_slug),
     })
 
 
@@ -1413,7 +1288,7 @@ def _submission_timeline_context(submission, conversation_form=None):
 @_require_publisher_access()
 def submission_detail(request, pk):
     submission = get_object_or_404(
-        ManuscriptSubmission.objects.select_related('author', 'assigned_editor'),
+        ManuscriptSubmission.objects.select_related('author__profile', 'assigned_editor'),
         pk=pk,
     )
     screening_form = PublisherScreeningForm()
@@ -1562,7 +1437,7 @@ def editor_submissions(request):
 @permission_required('accounts.review_submissions', raise_exception=True)
 def editor_submission_detail(request, pk):
     submission = get_object_or_404(
-        ManuscriptSubmission.objects.select_related('author', 'assigned_editor'),
+        ManuscriptSubmission.objects.select_related('author__profile', 'assigned_editor'),
         pk=pk,
     )
     if not _is_admin_user(request.user) and submission.assigned_editor_id != request.user.id:
@@ -1710,7 +1585,7 @@ def my_submissions(request):
 @permission_required('accounts.submit_manuscript', raise_exception=True)
 def my_submission_detail(request, pk):
     submission = get_object_or_404(
-        ManuscriptSubmission.objects.select_related('author', 'assigned_editor'),
+        ManuscriptSubmission.objects.select_related('author__profile', 'assigned_editor'),
         pk=pk,
     )
     if not _is_admin_user(request.user) and submission.author_id != request.user.id:
@@ -1803,6 +1678,12 @@ def submit_manuscript(request):
     else:
         form = ManuscriptSubmissionForm()
 
+    if request.user.role == User.Role.AUTHOR:
+        author_profile, _ = UserProfile.objects.get_or_create(user=request.user)
+        profile_completed = author_profile.is_complete
+    else:
+        profile_completed = True
+
     return render(request, 'dashboard/pages/submit_manuscript.html', {
         **_base_context(
             active_page='submit_manuscript',
@@ -1814,6 +1695,7 @@ def submit_manuscript(request):
         ),
         'form': form,
         'is_edit': False,
+        'profile_completed': profile_completed,
     })
 
 
@@ -1850,6 +1732,12 @@ def my_submission_edit(request, pk):
     else:
         form = ManuscriptSubmissionForm(instance=submission)
 
+    if request.user.role == User.Role.AUTHOR:
+        author_profile, _ = UserProfile.objects.get_or_create(user=request.user)
+        profile_completed = author_profile.is_complete
+    else:
+        profile_completed = True
+
     return render(request, 'dashboard/pages/submit_manuscript.html', {
         **_base_context(
             active_page='my_submissions',
@@ -1863,6 +1751,7 @@ def my_submission_edit(request, pk):
         'form': form,
         'submission': submission,
         'is_edit': True,
+        'profile_completed': profile_completed,
     })
 
 
@@ -2098,4 +1987,6 @@ def profile(request):
         ),
         'user_form': user_form,
         'profile_form': profile_form,
+        'user_profile': user_profile,
+        'profile_completed': user_profile.is_complete,
     })

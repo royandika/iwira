@@ -1,0 +1,30 @@
+flowchart TB
+    classDef actor fill:#EFF6FF,stroke:#1D4ED8,stroke-width:2px,color:#1E3A8A
+    classDef system fill:#0F172A,stroke:#0284C7,stroke-width:2px,color:#F8FAFC
+    classDef ext fill:#F8FAFC,stroke:#64748B,stroke-width:1.5px,stroke-dasharray: 5 5,color:#334155
+
+    VIS["Pengunjung Publik<br/>(Calon Pembaca & Calon Penulis)"]:::actor
+    AUT["Penulis / Author<br/>(User.Role.AUTHOR)"]:::actor
+    EDT["Editor Naskah<br/>(User.Role.EDITOR)"]:::actor
+    PUB["Tim Penerbit / Publisher<br/>(User.Role.PUBLISHER)"]:::actor
+    ADM["Administrator Sistem<br/>(User.Role.ADMIN / Superuser)"]:::actor
+
+    SYS["Sistem Informasi Penerbitan Buku<br/>Penerbit Iwira<br/>(Django 6.1.3 / Python 3.15.0)"]:::system
+
+    PG[("Supabase PostgreSQL<br/>Transaction Pooler :6543<br/>(34 Tabel Relasional)")]:::ext
+    SB_PUB["Supabase Storage REST API<br/>Bucket: iwira-public-media<br/>(Sampul, Avatar, Gambar Artikel)"]:::ext
+    SB_PRV["Supabase Storage REST API<br/>Bucket: iwira-private-media<br/>(Naskah & Lampiran Privat)"]:::ext
+    SMTP["Layanan Email SMTP<br/>(Verifikasi Akun, Reset Password,<br/>Notifikasi Workflow)"]:::ext
+    JSON["Berkas Lokal JSON<br/>(private_data/website_seo.json)"]:::ext
+
+    VIS -->|"Jelajah Katalog, Artikel, Kirim Pesan Kontak"| SYS
+    AUT -->|"Registrasi, Ajukan Naskah, Revisi, Pesan Thread"| SYS
+    EDT -->|"Terima/Tolak Tugas, Unduh Naskah, Beri Review"| SYS
+    PUB -->|"Screening, Tugaskan Editor, Kelola ISBN/Buku/Katalog/Artikel"| SYS
+    ADM -->|"Kelola User/Role, SystemSettings, SEO, ActivityLog, Django Admin"| SYS
+
+    SYS <-->|"ORM Query & Transaksi SQL"| PG
+    SYS <-->|"Upload/Delete Media Publik"| SB_PUB
+    SYS <-->|"Upload/Stream Naskah & Lampiran"| SB_PRV
+    SYS -->|"Kirim Email Transaksional"| SMTP
+    SYS <-->|"Baca/Simpan Metadata SEO"| JSON

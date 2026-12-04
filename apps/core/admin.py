@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import ActivityLog, PublicPageContentStore
+from .models import ActivityLog, SystemSettings
 
 
 @admin.register(ActivityLog)
@@ -11,8 +11,7 @@ class ActivityLogAdmin(admin.ModelAdmin):
     readonly_fields = ('actor', 'action', 'target_type', 'target_label', 'description', 'created_at')
 
 
-@admin.register(PublicPageContentStore)
-class PublicPageContentStoreAdmin(admin.ModelAdmin):
-    list_display = ('key', 'updated_at')
-    search_fields = ('key',)
+@admin.register(SystemSettings)
+class SystemSettingsAdmin(admin.ModelAdmin):
+    list_display = ('site_title', 'notification_email', 'updated_at')
     readonly_fields = ('updated_at',)

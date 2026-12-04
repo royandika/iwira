@@ -12,7 +12,6 @@ from django.test import TestCase, override_settings
 from PIL import Image
 
 from apps.content.models import Article
-from apps.core.models import PublicPageContentStore
 from apps.core.storage import (
     DynamicPublicMediaStorage,
     SupabasePrivateStorage,
@@ -20,9 +19,7 @@ from apps.core.storage import (
     _normalize_object_name,
 )
 from apps.public.page_content_store import (
-    get_public_page_content,
     get_website_seo_settings,
-    save_public_page_content,
     save_website_seo_settings,
 )
 from apps.submission.storage import PrivateManuscriptStorage
@@ -152,22 +149,15 @@ class SupabaseStorageTests(TestCase):
                 pub._headers()
 
 
-class DatabasePageContentStoreAndCleanupTests(TestCase):
-    """Tests for DB-backed PublicPageContentStore (Vercel-safe) and post-commit media cleanup."""
+class PrivateSeoStoreAndCleanupTests(TestCase):
+    """Tests for private JSON Metadata & SEO store and post-commit media cleanup."""
 
-    def test_db_page_content_store_persists_without_filesystem_writes_on_vercel(self):
-        with patch.dict(os.environ, {'VERCEL': '1'}):
-            save_public_page_content(
-                'layanan',
-                ['title', 'lead'],
-                {'title': 'Layanan Serverless DB', 'lead': 'Tersimpan aman di PostgreSQL/SQLite'},
-            )
-            save_website_seo_settings({'site_name': 'Iwira Serverless'})
-
-            row = PublicPageContentStore.objects.get(key='layanan')
-            self.assertEqual(row.data['title'], 'Layanan Serverless DB')
-            self.assertEqual(get_public_page_content('layanan')['title'], 'Layanan Serverless DB')
-            self.assertEqual(get_website_seo_settings()['site_name'], 'Iwira Serverless')
+    def test_website_seo_persists_to_private_json(self):
+        tmp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp_dir.cleanup)
+        tmp_root = Path(tmp_dir.name)
+        save_website_seo_settings({'default_meta_title': 'Iwira Private SEO Title'}, base_dir=tmp_root)
+        self.assertEqual(get_website_seo_settings(base_dir=tmp_root)['default_meta_title'], 'Iwira Private SEO Title')
 
     def test_article_cover_cleanup_on_replace_and_delete(self):
         tmp_dir = tempfile.TemporaryDirectory()

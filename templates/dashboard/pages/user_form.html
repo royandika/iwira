@@ -41,7 +41,28 @@
 
     {% include 'dashboard/components/form_field.html' with field=form.role %}
 
-    {% if is_edit %}
+    {% if is_edit and profile_form %}
+      <div class="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+        <h4 class="mb-3 text-sm font-medium text-gray-800 dark:text-white/90">Data Profil Author / Akademik</h4>
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {% include 'dashboard/components/form_field.html' with field=profile_form.front_title %}
+            {% include 'dashboard/components/form_field.html' with field=profile_form.back_title %}
+          </div>
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {% include 'dashboard/components/form_field.html' with field=profile_form.last_education %}
+            {% include 'dashboard/components/form_field.html' with field=profile_form.affiliation %}
+          </div>
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {% include 'dashboard/components/form_field.html' with field=profile_form.expertise %}
+            {% include 'dashboard/components/form_field.html' with field=profile_form.orcid_id %}
+          </div>
+          {% include 'dashboard/components/form_field.html' with field=profile_form.homepage_url %}
+          {% include 'dashboard/components/form_field.html' with field=profile_form.address %}
+          {% include 'dashboard/components/form_field.html' with field=profile_form.bio %}
+        </div>
+      </div>
+
       <div class="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
         <h4 class="mb-3 text-sm font-medium text-gray-800 dark:text-white/90">Change Password (Optional)</h4>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">

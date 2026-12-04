@@ -1,0 +1,89 @@
+classDiagram
+    class User {
+        +BigAutoField id
+        +EmailField email
+        +CharField role
+        +BooleanField email_verified
+        +ImageField avatar
+        +has_role(roles)
+    }
+    class UserProfile {
+        +OneToOneField user
+        +CharField institution
+        +TextField bio
+    }
+    class ManuscriptSubmission {
+        +CharField submission_code
+        +CharField title
+        +CharField current_status
+        +ForeignKey author
+        +ForeignKey assigned_editor
+        +PositiveIntegerField current_version_number
+        +can_transition_to(target)
+    }
+    class ManuscriptVersion {
+        +ForeignKey submission
+        +PositiveIntegerField version_number
+        +FileField file
+        +CharField checksum_sha256
+    }
+    class EditorAssignment {
+        +ForeignKey submission
+        +ForeignKey editor
+        +CharField response_status
+    }
+    class EditorialReview {
+        +ForeignKey submission
+        +ForeignKey reviewer
+        +CharField recommendation
+        +BooleanField is_submitted
+    }
+    class SubmissionHistory {
+        +ForeignKey submission
+        +CharField from_status
+        +CharField to_status
+    }
+    class Book {
+        +CharField title
+        +SlugField slug
+        +ForeignKey category
+        +OneToOneField source_submission
+        +ImageField cover
+    }
+    class Publication {
+        +ForeignKey book
+        +CharField production_status
+        +CharField isbn
+        +CharField e_isbn
+        +BooleanField is_primary
+    }
+    class CatalogListing {
+        +OneToOneField publication
+        +BooleanField is_visible
+        +BooleanField featured
+        +DecimalField price
+        +DecimalField ebook_price
+    }
+    class Conversation {
+        +OneToOneField submission
+        +CharField subject
+        +ManyToMany participants
+    }
+    class Message {
+        +ForeignKey conversation
+        +ForeignKey sender
+        +TextField body
+    }
+
+    User "1" -- "1" UserProfile
+    User "1" -- "0..*" ManuscriptSubmission : author
+    User "0..1" -- "0..*" ManuscriptSubmission : assigned_editor
+    ManuscriptSubmission "1" -- "0..*" ManuscriptVersion
+    ManuscriptSubmission "1" -- "0..*" EditorAssignment
+    ManuscriptSubmission "1" -- "0..*" EditorialReview
+    ManuscriptSubmission "1" -- "0..*" SubmissionHistory
+    ManuscriptSubmission "0..1" -- "0..1" Book : source_submission
+    Book "1" -- "0..*" Publication
+    Publication "1" -- "0..1" CatalogListing
+    ManuscriptSubmission "1" -- "0..1" Conversation
+    Conversation "1" -- "0..*" Message

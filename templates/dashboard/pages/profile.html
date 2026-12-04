@@ -15,20 +15,28 @@
       <div class="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
         <div class="flex flex-col items-center gap-6 xl:flex-row">
           <div class="h-20 w-20 overflow-hidden rounded-full border border-gray-200 dark:border-gray-800">
-            {% if request.user.avatar %}
-              <img src="{{ request.user.avatar.url }}" alt="{{ request.user.display_name }}" class="h-full w-full object-cover" />
-            {% else %}
-              <img src="{% static 'dashboard/images/user/owner.png' %}" alt="{{ request.user.display_name }}" class="h-full w-full object-cover" />
-            {% endif %}
+            <img src="{{ request.user.avatar_url }}" alt="{{ request.user.display_name }}" class="h-full w-full object-cover" />
           </div>
           <div class="text-center xl:text-left">
-            <h4 class="mb-1 text-lg font-semibold text-gray-800 dark:text-white/90">
-              {{ request.user.display_name }}
-            </h4>
+            <div class="mb-1 flex flex-wrap items-center justify-center gap-2 xl:justify-start">
+              <h4 class="text-lg font-semibold text-gray-800 dark:text-white/90">
+                {{ request.user.display_name_with_titles }}
+              </h4>
+              {% if profile_completed %}
+                <span class="inline-flex rounded-lg bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-600 dark:bg-green-500/15 dark:text-green-400">Profil Lengkap</span>
+              {% else %}
+                <span class="inline-flex rounded-lg bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-600 dark:bg-amber-500/15 dark:text-orange-400">Lengkapi Data Profil</span>
+              {% endif %}
+            </div>
             <p class="text-sm text-gray-500 dark:text-gray-400">
               {{ request.user.get_role_display }} • {{ request.user.email }}
               • {% if request.user.email_verified %}Email Verified{% else %}Email Unverified{% endif %}
             </p>
+            {% if user_profile.affiliation or user_profile.last_education %}
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                {% if user_profile.last_education %}{{ user_profile.get_last_education_display }} • {% endif %}Afiliasi: {{ user_profile.affiliation|default:"mandiri" }}
+              </p>
+            {% endif %}
           </div>
         </div>
         <div class="flex flex-wrap gap-3">
@@ -40,24 +48,44 @@
     </div>
 
     <div class="rounded-2xl border border-gray-200 p-5 lg:p-6 dark:border-gray-800">
-      <h4 class="mb-4 text-base font-semibold text-gray-800 dark:text-white/90">Update Account Information</h4>
-      <form method="post" action="{% url 'dashboard:profile' %}" enctype="multipart/form-data" class="space-y-4" data-swal-confirm="edit" data-swal-text="Are you sure you want to update your account information?">
+      <div class="mb-5 border-b border-gray-100 pb-4 dark:border-gray-800">
+        <h4 class="text-base font-semibold text-gray-800 dark:text-white/90">Kelengkapan Data Author &amp; Akun</h4>
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          Lengkapi data identitas, gelar, pendidikan terakhir, afiliasi, keahlian, dan kontak Anda untuk keperluan naskah, buku terbit, serta korespondensi redaksi.
+        </p>
+      </div>
+      <form method="post" action="{% url 'dashboard:profile' %}" enctype="multipart/form-data" class="space-y-5" data-swal-confirm="edit" data-swal-text="Are you sure you want to update your account information?">
         {% csrf_token %}
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {% include 'dashboard/components/form_field.html' with field=profile_form.front_title %}
           {% include 'dashboard/components/form_field.html' with field=user_form.first_name %}
           {% include 'dashboard/components/form_field.html' with field=user_form.last_name %}
+          {% include 'dashboard/components/form_field.html' with field=profile_form.back_title %}
         </div>
+
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {% include 'dashboard/components/form_field.html' with field=user_form.phone %}
-          {% include 'dashboard/components/form_field.html' with field=user_form.avatar %}
-        </div>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {% include 'dashboard/components/form_field.html' with field=profile_form.last_education %}
           {% include 'dashboard/components/form_field.html' with field=profile_form.affiliation %}
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {% include 'dashboard/components/form_field.html' with field=profile_form.expertise %}
           {% include 'dashboard/components/form_field.html' with field=profile_form.orcid_id %}
         </div>
-        {% include 'dashboard/components/form_field.html' with field=profile_form.bio %}
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {% include 'dashboard/components/form_field.html' with field=user_form.email %}
+          {% include 'dashboard/components/form_field.html' with field=user_form.phone %}
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {% include 'dashboard/components/form_field.html' with field=profile_form.homepage_url %}
+          {% include 'dashboard/components/form_field.html' with field=user_form.avatar %}
+        </div>
+
         {% include 'dashboard/components/form_field.html' with field=profile_form.address %}
+        {% include 'dashboard/components/form_field.html' with field=profile_form.bio %}
+
         <div class="flex justify-end">
           <button type="submit" class="rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white shadow-theme-xs hover:bg-brand-600">
             Save Changes
